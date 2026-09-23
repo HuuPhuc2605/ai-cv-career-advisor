@@ -1,0 +1,91 @@
+# API Gateway (BFF) — Architecture Contract
+
+## 1. Responsibility
+
+API Gateway chịu trách nhiệm:
+
+- Là điểm vào REST/WebSocket duy nhất cho Web/Mobile Client.
+- Xác thực JWT Bearer token cho mọi route cần đăng nhập.
+- Định tuyến (route) request tới đúng service phía sau theo path.
+- Forward file upload (multipart/form-data) dạng streaming, không buffer toàn bộ file.
+- Chuẩn hoá lại response/error trả về client theo envelope chung của hệ thống.
+- Relay WebSocket connection cho chat real-time tới Advisor Chatbot Service.
+
+## 2. Out of Scope
+
+API Gateway **không** chịu trách nhiệm:
+
+- Bất kỳ business logic nào (parse CV, matching, chấm điểm, chat AI…).
+- Truy cập trực tiếp PostgreSQL hoặc bất kỳ database nào.
+- Lưu trữ trạng thái (stateless — không giữ session/task state).
+- Tạo/emit event RabbitMQ (không tham gia luồng bất đồng bộ nội bộ của Workflow Orchestrator).
+- Gọi trực tiếp AI/LLM Provider, Object Storage, hay Email Service.
+
+## 3. Input Contract
+
+Nhận **REST/WebSocket request** từ Web/Mobile Client:
+
+```json
+POST /api/v1/cv
+Headers: { "Authorization": "Bearer <JWT>" }
+Body (multipart/form-data): { "file": <binary> }
+```
+
+```json
+POST /api/v1/chat/sessions/{id}/messages
+Headers: { "Authorization": "Bearer <JWT>" }
+Body: { "message": "..." }
+```
+
+| Field                  | Bắt buộc | Ghi chú                          |
+| ------------------------ | -------- | ------------------------------------ |
+| `Authorization` header   | ✅ (trừ public route) | JWT Bearer, verify trước khi route |
+| Body theo route           | ✅       | Validate bằng DTO trước khi forward   |
+
+## 4. Output Contract
+
+**Response thành công:**
+
+```json
+{ "success": true, "data": { }, "meta": { "timestamp": "..." } }
+```
+
+**Response lỗi:**
+
+```json
+{
+  "success": false,
+  "error": { "code": "UNAUTHORIZED", "message": "...", "details": {} },
+  "meta": { "timestamp": "...", "requestId": "req_01K..." }
+}
+```
+
+Mọi response trả về client **phải** đi qua envelope trên — kể cả khi service phía sau trả nguyên trạng khác format.
+
+## 5. Data Contract
+
+**Read:** không có.
+**Write:** không có.
+
+API Gateway **không sở hữu bảng dữ liệu nào** — hoàn toàn stateless, không kết nối PostgreSQL.
+
+## 6. Communication Contract
+
+| Từ              | Đến                       | Cách thức                          |
+| ---------------- | --------------------------- | -------------------------------------- |
+| Web/Mobile Client | API Gateway                 | REST JSON / WebSocket                    |
+| API Gateway       | User Service                 | Sync HTTP (REST)                          |
+| API Gateway       | Workflow Orchestrator         | Sync HTTP (REST), forward file streaming   |
+| API Gateway       | Advisor Chatbot Service        | Sync HTTP (REST) + relay WebSocket          |
+
+API Gateway **không** giao tiếp qua RabbitMQ và **không** gọi trực tiếp Document Parser hay Matcher & Gap Analysis Service (những service đó chỉ nhận lệnh từ Workflow Orchestrator).
+
+## 7. Architecture Constraints
+
+- Stack bắt buộc: Node.js 20 + NestJS (TypeScript).
+- Toàn bộ route cần đăng nhập phải qua `JwtAuthGuard` trước khi tới controller.
+- Prefix cố định: `/api/v1`.
+- Không được thêm business logic vào Gateway — mọi logic nghiệp vụ đặt ở service phía sau.
+- Không được kết nối trực tiếp tới PostgreSQL, RabbitMQ, hay AI/LLM Provider.
+- Mọi lỗi từ service phía sau phải được map lại qua `HttpExceptionFilter` theo đúng envelope lỗi chung, không để lộ nguyên trạng lỗi nội bộ (stack trace, chi tiết service…) ra client.
+- Thêm route mới phải cập nhật bảng route trong `structure.md` và contract này (Input/Output Contract) trước khi merge code.
