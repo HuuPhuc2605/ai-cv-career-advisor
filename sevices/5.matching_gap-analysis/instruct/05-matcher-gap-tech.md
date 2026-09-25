@@ -13,17 +13,26 @@
 
 ## Framework & Thư viện
 
-| Thư viện                     | Mục đích                                              |
-| ------------------------------ | ---------------------------------------------------------- |
-| **FastAPI**                    | REST nội bộ (debug, trigger recompute)                       |
-| **aio-pika**                    | Consume `match.requested`, publish `career.matched`           |
-| **SQLAlchemy**                  | Đọc/ghi `skills`, `careers`, `career_skills`, kết quả matching (không cần pgvector) |
-| **sentence-transformers / transformers (HuggingFace)** | Load pretrained BERT model để tính semantic similarity giữa skill |
-| **torch**                       | Runtime inference cho BERT model                              |
-| **numpy**                       | Tính cosine similarity, tổng hợp điểm                          |
-| **pydantic**                    | Schema cho recommendation/gap output                           |
+| Thư viện                                               | Mục đích                                                                            |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| **FastAPI**                                            | REST nội bộ (debug, trigger recompute)                                              |
+| **aio-pika**                                           | Consume `match.requested`, publish `career.matched`                                 |
+| **SQLAlchemy**                                         | Đọc/ghi `skills`, `careers`, `career_skills`, kết quả matching (không cần pgvector) |
+| **sentence-transformers / transformers (HuggingFace)** | Load pretrained BERT model để tính semantic similarity giữa skill                   |
+| **torch**                                              | Runtime inference cho BERT model                                                    |
+| **numpy**                                              | Tính cosine similarity, tổng hợp điểm                                               |
+| **pydantic**                                           | Schema cho recommendation/gap output                                                |
 
 ## BERT Semantic Matcher
+
+Semantic matching:
+BERT/Sentence Transformer chạy local trong Matcher & Gap Analysis Service.
+
+- Không dùng Vector DB.
+- Không dùng pgvector.
+- Không lưu embedding vào PostgreSQL.
+- BERT chỉ tính semantic similarity on-demand
+  cho các skill chưa exact-match.
 
 ```python
 from sentence_transformers import SentenceTransformer, util
@@ -55,9 +64,17 @@ class BERTSemanticMatcher:
 
 ```python
 # Trọng số khởi điểm — CẦN tinh chỉnh sau khi có dữ liệu test thật
-WEIGHT_EXACT = 0.6
-WEIGHT_SEMANTIC = 0.4
-SEMANTIC_THRESHOLD = 0.75  # dưới ngưỡng này không tính là match
+BERT Model:
+[MODEL TÊN CỤ THỂ SAU KHI THỬ NGHIỆM]
+
+SEMANTIC_THRESHOLD:
+[GIÁ TRỊ SAU KHI TEST]
+
+WEIGHT_EXACT:
+[GIÁ TRỊ SAU KHI TEST]
+
+WEIGHT_SEMANTIC:
+[GIÁ TRỊ SAU KHI TEST]
 
 class MatchingEngine:
     def score(self, candidate_skills: list[str], required_skills: dict[str, dict],
@@ -124,15 +141,23 @@ class MatchResultPublisher:
 ## Đánh giá (Testing) — cập nhật theo mô hình mới
 
 | Thành phần            | Metric đề xuất                          |
-| ------------------------ | ------------------------------------------ |
-| Skill Matching            | Precision / Recall / F1                      |
-| Career Recommendation     | Top-1 / Top-3 / Top-5 Accuracy                |
-| Skill Gap                 | Precision / Recall / F1                       |
-| Matching Score             | So sánh score với ground truth (nếu có)        |
+| --------------------- | --------------------------------------- |
+| Skill Matching        | Precision / Recall / F1                 |
+| Career Recommendation | Top-1 / Top-3 / Top-5 Accuracy          |
+| Skill Gap             | Precision / Recall / F1                 |
+| Matching Score        | So sánh score với ground truth (nếu có) |
 
 Test case gợi ý cho Skill Normalizer + BERT:
+
 ```
 "ReactJS" ↔ "React"
 "SpringBoot" ↔ "Spring Boot"
 "RESTful API" ↔ "REST API"
 ```
+
+Scoring:
+
+- Kết hợp exact match và BERT semantic match.
+- Có thể sử dụng importance/required_level nếu dữ liệu tồn tại.
+- Không được tự suy diễn giá trị khi các field này NULL.
+- Quy tắc fallback phải được cấu hình rõ ràng.
