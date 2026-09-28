@@ -42,12 +42,12 @@ Nhận event:
 }
 ```
 
-| Field      | Type   | Bắt buộc | Ghi chú                          |
-| ---------- | ------ | -------- | ---------------------------------- |
-| `taskId`   | string | ✅       | Dùng để trace xuyên suốt workflow    |
-| `cvId`     | string | ✅       | Tham chiếu bảng `cvs`                |
+| Field      | Type   | Bắt buộc | Ghi chú                                                   |
+| ---------- | ------ | -------- | --------------------------------------------------------- |
+| `taskId`   | string | ✅       | Dùng để trace xuyên suốt workflow                         |
+| `cvId`     | string | ✅       | Tham chiếu bảng `cvs`                                     |
 | `fileUrl`  | string | ✅       | Vị trí file gốc (chưa qua Object Storage của service này) |
-| `fileType` | string | ✅       | `pdf` \| `docx`                       |
+| `fileType` | string | ✅       | `pdf` \| `docx`                                           |
 
 ## 4. Output Contract
 
@@ -78,31 +78,34 @@ Nhận event:
 }
 ```
 
-`reason` dùng mã cố định (enum), không dùng câu tự do — hiện có: `CV_FILE_TYPE_NOT_SUPPORTED`, `CV_FILE_TOO_LARGE`, `LLM_TIMEOUT`. Thêm mã mới phải cập nhật lại contract này.
+`reason` dùng mã cố định (enum), không dùng câu tự do — hiện có: `CV_FILE_TYPE_NOT_SUPPORTED`, `CV_FILE_TOO_LARGE`, `LLM_TIMEOUT`, `LLM_RESPONSE_INVALID`. Thêm mã mới phải cập nhật lại contract này.
 
 ## 5. Data Contract
 
 **Read**
+
 - `skills` — tra cứu skill chuẩn/alias cho Skill Normalizer.
 
 **Write**
+
 - `cvs` — cập nhật metadata file (file_url, file_hash…) sau khi lưu Object Storage.
 - `cv_analyses` — lưu `task_id`, `status`, `extracted_data` (json), `created_at`.
 
 **Ràng buộc:**
+
 - `cv_analyses.extracted_data` lưu Structured CV Data đã chuẩn hoá.
 - **Không** có cột/field `embedding` — service này không sinh vector.
 - Không được ghi vào bất kỳ bảng nào thuộc phạm vi Matcher & Gap (`career_recommendations`, `skill_gaps`, `career_skills`…).
 
 ## 6. Communication Contract
 
-| Từ              | Đến                     | Cách thức                          |
-| ---------------- | ------------------------- | -------------------------------------- |
-| Workflow Orchestrator | Document Parser       | RabbitMQ event (`cv.parse.requested`)   |
-| Document Parser   | Workflow Orchestrator      | RabbitMQ event (`cv.parsed` / `cv.parse.failed`) |
-| Document Parser   | AI/LLM Provider             | Synchronous HTTP API call (timeout 30s)  |
-| Document Parser   | Object Storage (S3/MinIO)   | SDK client (boto3)                        |
-| Document Parser   | PostgreSQL                  | SQLAlchemy (đọc `skills`, ghi `cvs`/`cv_analyses`) |
+| Từ                    | Đến                       | Cách thức                                          |
+| --------------------- | ------------------------- | -------------------------------------------------- |
+| Workflow Orchestrator | Document Parser           | RabbitMQ event (`cv.parse.requested`)              |
+| Document Parser       | Workflow Orchestrator     | RabbitMQ event (`cv.parsed` / `cv.parse.failed`)   |
+| Document Parser       | AI/LLM Provider           | Synchronous HTTP API call (timeout 30s)            |
+| Document Parser       | Object Storage (S3/MinIO) | SDK client (boto3)                                 |
+| Document Parser       | PostgreSQL                | SQLAlchemy (đọc `skills`, ghi `cvs`/`cv_analyses`) |
 
 Document Parser **không** gọi trực tiếp Matcher & Gap Analysis Service hay Advisor Chatbot Service — mọi điều phối đi qua Workflow Orchestrator.
 

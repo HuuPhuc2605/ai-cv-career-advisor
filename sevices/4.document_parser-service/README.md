@@ -19,9 +19,9 @@ Configure these values through environment variables; secrets are not committed:
 - `S3_ACCESS_KEY`
 - `S3_SECRET_KEY`
 - `S3_BUCKET`
-- `LLM_API_KEY`
-- `LLM_MODEL`
-- `LLM_ENDPOINT`
+- `GOOGLE_AI_API_KEY`
+- `GOOGLE_AI_MODEL` (default `gemini-2.5-flash`)
+- `GOOGLE_AI_ENDPOINT` (default `https://generativelanguage.googleapis.com/v1beta`)
 - `LLM_TIMEOUT_SECONDS` (default `30`)
 - `MAX_FILE_SIZE_MB` (default `10`)
 
@@ -35,7 +35,7 @@ celery -A app.workers.parse_worker.celery_app worker --loglevel=INFO
 
 Health check: `GET /health`.
 
-Internal routes are under `/internal/parse`. The status route uses the verified PostgreSQL schema. Retry dispatch still requires the RabbitMQ publisher/runtime wiring.
+Internal routes are under `/internal/parse`. The status route uses the verified PostgreSQL schema. FastAPI starts the RabbitMQ parse consumer during application lifespan; Celery workers build the pipeline from the configured runtime dependencies.
 
 ## Verified database mapping
 
@@ -52,7 +52,7 @@ No migration was created. The conceptual `data.sql` still contains vector fields
 
 ## Runtime configuration still required
 
-`build_pipeline()` intentionally requires the deployment-specific LLM provider and object-storage wiring. Configure the documented environment variables before starting workers. No provider, endpoint, credential, queue topology, or secret value is hard-coded by this service.
+Configure the documented environment variables before starting the API and workers. The runtime calls Google AI Studio Gemini using `GOOGLE_AI_MODEL` and `GOOGLE_AI_ENDPOINT`. The API key must remain in the environment; it is never hard-coded or logged. The runtime also builds the object-storage client, PostgreSQL repositories, and result publisher from configuration.
 
 ## Tests
 

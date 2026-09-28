@@ -10,7 +10,7 @@ from app.schemas.events import CvParseFailed, CvParsed
 from app.schemas.extracted_data import ExtractedCvData
 from app.services.document_normalizer import DocumentNormalizer
 from app.services.file_validator import FileValidator
-from app.services.llm_client import LlmClient, LlmTimeoutError
+from app.services.llm_client import LlmClient, LlmResponseError, LlmTimeoutError
 from app.services.skill_normalizer import SkillNormalizer
 from app.services.text_extractor import TextExtractor
 
@@ -94,6 +94,16 @@ class ParsePipeline:
                     cvId=cv_id,
                     reason="LLM_TIMEOUT",
                     message="LLM request timed out after 30 seconds",
+                )
+            )
+            return
+        except LlmResponseError as exc:
+            self.publisher.publish_failed(
+                CvParseFailed(
+                    taskId=task_id,
+                    cvId=cv_id,
+                    reason="LLM_RESPONSE_INVALID",
+                    message=str(exc),
                 )
             )
             return

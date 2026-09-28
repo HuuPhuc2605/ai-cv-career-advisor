@@ -43,10 +43,10 @@ app/
 
 ## API Endpoints (internal)
 
-| Method | Path                         | Mô tả                                   |
-| ------ | ------------------------------ | ------------------------------------------ |
-| GET    | `/internal/parse/{cvId}`       | Debug/kiểm tra trạng thái parse của 1 CV     |
-| POST   | `/internal/parse/{cvId}/retry` | Kích hoạt parse lại thủ công (vd sau lỗi)     |
+| Method | Path                           | Mô tả                                     |
+| ------ | ------------------------------ | ----------------------------------------- |
+| GET    | `/internal/parse/{cvId}`       | Debug/kiểm tra trạng thái parse của 1 CV  |
+| POST   | `/internal/parse/{cvId}/retry` | Kích hoạt parse lại thủ công (vd sau lỗi) |
 
 > Luồng chính không đi qua REST — được kích hoạt bởi message `cv.parse.requested` từ Workflow Orchestrator (xem tech.md).
 
@@ -75,26 +75,31 @@ My SQL        → MySQL
 ## Luồng dữ liệu — Pipeline xử lý một CV
 
 ```
-Workflow Orchestrator --parse job--> Upload/Parse API
-Upload/Parse API --upload--> File Validation
-File Validation --accepted file--> Upload/Parse API --raw file--> Object Storage
-File Validation --enqueue job--> Async Job Status
-Async Job Status --process--> Text Extraction --plain text--> Document Normalizer
+Workflow Orchestrator --cv.parse.requested--> RabbitMQ --event--> Parse Request Consumer
+Parse Request Consumer --dispatch--> Celery Worker --execute--> File Downloader
+File Downloader --file content--> File Validation
+File Validation --valid file--> Checksum & Duplicate Check
+Checksum & Duplicate Check --new file--> Raw File Upload --raw file--> Object Storage
+Checksum & Duplicate Check --duplicate checksum--> Reuse Previous Result
+File Validation / LLM failure --cv.parse.failed--> Result Publisher
+Celery Worker --process--> Text Extraction --plain text--> Document Normalizer
 Document Normalizer --normalized document--> LLM Client (extraction request)
 LLM Client --extraction request--> AI/LLM Provider (external)
 AI/LLM Provider --structured data--> LLM Client (Structured CV Extractor)
 LLM Client --raw skills--> Skill Normalizer
 Skill Normalizer --normalized skills--> Parser Result Store --metadata/result--> PostgreSQL
-Parser Result Store --result event (Parsed)--> Workflow Orchestrator
+Parser Result Store / Reuse Previous Result --cv.parsed--> Result Publisher --result event--> RabbitMQ --> Workflow Orchestrator
 ```
 
 ## Giao tiếp với service khác
+
 - Workflow Orchestrator ↔ Document Parser: **async event** (parse job / result event "Parsed").
 - Document Parser → AI/LLM Provider: **sync request** ra ngoài hệ thống (external dependency).
 - Document Parser → Object Storage: lưu raw file (external dependency).
 - Document Parser đọc bảng `skills` (danh mục skill chuẩn) để Skill Normalizer tra cứu — **không** tạo/lưu embedding.
 
 ## Dữ liệu liên quan (data.sql)
+
 - `cvs` (file_url, file_type, version, file_hash, uploaded_at)
 - `cv_analyses` (task_id, status, `extracted_data` json, created_at) — **không còn cột `embedding`**
 - `skills` (đọc để tra cứu skill chuẩn/alias)

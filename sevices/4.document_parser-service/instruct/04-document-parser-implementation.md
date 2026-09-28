@@ -1,34 +1,22 @@
 \# Document Parser Service — Implementation Guide
 
-
-
 \## 1. Mục đích tài liệu
-
-
 
 Tài liệu này là hướng dẫn triển khai dành cho Developer/Copilot.
 
-
-
 Developer phải đọc các tài liệu sau trước khi viết code:
 
+1\. `04-document-parser-product.md`
 
+2\. `04-document-parser-structure.md`
 
-1\. `03-document-parser-product.md`
+3\. `04-document-parser-tech.md`
 
-2\. `03-document-parser-structure.md`
+4\. `04-document-parser-contract.md`
 
-3\. `03-document-parser-tech.md`
-
-4\. `03-document-parser-contract.md`
-
-5\. `03-document-parser-implementation.md`
-
-
+5\. `04-document-parser-implementation.md`
 
 Trong đó:
-
-
 
 \* `product.md` xác định nghiệp vụ và workflow.
 
@@ -40,27 +28,15 @@ Trong đó:
 
 \* File này xác định cách triển khai các component.
 
-
-
 Nếu có mâu thuẫn giữa code hiện tại và các tài liệu trên, không tự ý thay đổi architecture. Phải báo lại Architect trước.
-
-
 
 \---
 
-
-
 \# 2. Vai trò của Document Parser Service
-
-
 
 Document Parser chịu trách nhiệm biến CV dạng PDF/DOCX thành Structured CV Data.
 
-
-
 Input:
-
-
 
 ```text
 
@@ -68,11 +44,7 @@ cv.parse.requested
 
 ```
 
-
-
 Output thành công:
-
-
 
 ```text
 
@@ -80,11 +52,7 @@ cv.parsed
 
 ```
 
-
-
 Output thất bại:
-
-
 
 ```text
 
@@ -92,11 +60,7 @@ cv.parse.failed
 
 ```
 
-
-
 Pipeline chính:
-
-
 
 ```text
 
@@ -148,27 +112,15 @@ Parse Worker
 
 ```
 
-
-
 Document Parser là một pipeline processor.
-
-
 
 Service chỉ xử lý bước parse CV.
 
-
-
 \---
-
-
 
 \# 3. Những việc Developer được phép triển khai
 
-
-
 Developer được triển khai:
-
-
 
 \* Nhận `cv.parse.requested`.
 
@@ -218,19 +170,11 @@ Developer được triển khai:
 
 \* Dockerize service.
 
-
-
 \---
-
-
 
 \# 4. Những việc Developer KHÔNG được triển khai
 
-
-
 Không implement các logic sau trong Document Parser:
-
-
 
 ```text
 
@@ -256,15 +200,9 @@ Career Skill Matching
 
 ```
 
-
-
 Không tạo các bảng thuộc Matcher \& Gap Analysis.
 
-
-
 Không gọi trực tiếp:
-
-
 
 ```text
 
@@ -274,23 +212,13 @@ Document Parser → Advisor Chatbot
 
 ```
 
-
-
 Communication với các service workflow phải thông qua event contract.
-
-
 
 \---
 
-
-
 \# 5. Input Event
 
-
-
 Document Parser nhận RabbitMQ event:
-
-
 
 ```text
 
@@ -298,11 +226,7 @@ cv.parse.requested
 
 ```
 
-
-
 Payload:
-
-
 
 ```json
 
@@ -320,33 +244,23 @@ Payload:
 
 ```
 
-
-
 Schema:
 
-
-
-| Field    | Type   | Required | Description                   |
+| Field | Type | Required | Description |
 
 | -------- | ------ | -------: | ----------------------------- |
 
-| taskId   | string |      Yes | ID dùng để trace workflow     |
+| taskId | string | Yes | ID dùng để trace workflow |
 
-| cvId     | string |      Yes | ID của CV                     |
+| cvId | string | Yes | ID của CV |
 
-| fileUrl  | string |      Yes | URL/location của file đầu vào |
+| fileUrl | string | Yes | URL/location của file đầu vào |
 
-| fileType | string |      Yes | `pdf` hoặc `docx`             |
-
-
+| fileType | string | Yes | `pdf` hoặc `docx` |
 
 Developer phải tạo Pydantic schema để validate event.
 
-
-
 Ví dụ:
-
-
 
 ```python
 
@@ -362,11 +276,7 @@ class CvParseRequested(BaseModel):
 
 ```
 
-
-
 Tên field trong Python có thể dùng `snake\_case`, nhưng JSON event phải giữ contract:
-
-
 
 ```json
 
@@ -384,23 +294,13 @@ Tên field trong Python có thể dùng `snake\_case`, nhưng JSON event phải 
 
 ```
 
-
-
 Không tự ý đổi contract.
-
-
 
 \---
 
-
-
 \# 6. Parse Request Consumer
 
-
-
 File:
-
-
 
 ```text
 
@@ -408,11 +308,7 @@ app/consumers/parse\_request\_consumer.py
 
 ```
 
-
-
 Responsibility:
-
-
 
 1\. Connect RabbitMQ.
 
@@ -426,11 +322,7 @@ Responsibility:
 
 6\. Acknowledge message sau khi dispatch thành công.
 
-
-
 Flow:
-
-
 
 ```text
 
@@ -456,35 +348,19 @@ Celery process\_cv.delay(...)
 
 ```
 
-
-
 Consumer không thực hiện toàn bộ parsing.
-
-
 
 Consumer không gọi LLM.
 
-
-
 Consumer không xử lý PDF/DOCX.
-
-
 
 Consumer chỉ nhận message và dispatch background task.
 
-
-
 \---
-
-
 
 \# 7. Celery Worker
 
-
-
 File:
-
-
 
 ```text
 
@@ -492,11 +368,7 @@ app/workers/parse\_worker.py
 
 ```
 
-
-
 Task chính:
-
-
 
 ```python
 
@@ -504,15 +376,9 @@ process\_cv(task\_id, cv\_id, file\_url, file\_type)
 
 ```
 
-
-
 Worker chịu trách nhiệm chạy pipeline.
 
-
-
 Flow bắt buộc:
-
-
 
 ```text
 
@@ -600,19 +466,11 @@ Check Duplicate
 
 ```
 
-
-
 \---
-
-
 
 \# 8. File Validation
 
-
-
 File:
-
-
 
 ```text
 
@@ -620,19 +478,11 @@ app/services/file\_validator.py
 
 ```
 
-
-
 Validator phải kiểm tra:
-
-
 
 \### 8.1 File type
 
-
-
 Cho phép:
-
-
 
 ```text
 
@@ -642,11 +492,7 @@ docx
 
 ```
 
-
-
 Không cho phép:
-
-
 
 ```text
 
@@ -666,11 +512,7 @@ zip
 
 ```
 
-
-
 Nếu không hợp lệ:
-
-
 
 ```text
 
@@ -678,15 +520,9 @@ CV\_FILE\_TYPE\_NOT\_SUPPORTED
 
 ```
 
-
-
 \### 8.2 File size
 
-
-
 Maximum:
-
-
 
 ```text
 
@@ -694,11 +530,7 @@ Maximum:
 
 ```
 
-
-
 Nếu vượt quá:
-
-
 
 ```text
 
@@ -706,15 +538,9 @@ CV\_FILE\_TOO\_LARGE
 
 ```
 
-
-
 \### 8.3 Checksum
 
-
-
 Tính:
-
-
 
 ```text
 
@@ -722,27 +548,15 @@ SHA-256
 
 ```
 
-
-
 Checksum được dùng để phát hiện CV đã upload trước đó.
-
-
 
 Không dùng checksum để tạo embedding.
 
-
-
 \---
-
-
 
 \# 9. Duplicate CV
 
-
-
 Business rule:
-
-
 
 ```text
 
@@ -762,11 +576,7 @@ Publish cv.parsed
 
 ```
 
-
-
 Không gọi:
-
-
 
 ```text
 
@@ -778,15 +588,9 @@ SkillNormalizer
 
 ```
 
-
-
 cho CV đã có kết quả hợp lệ.
 
-
-
 Ví dụ:
-
-
 
 ```text
 
@@ -798,11 +602,7 @@ analysis = DONE
 
 ```
 
-
-
 User upload lại cùng nội dung:
-
-
 
 ```text
 
@@ -812,27 +612,15 @@ hash = abc123
 
 ```
 
-
-
 System phải sử dụng kết quả của CV A thay vì gọi LLM lại.
-
-
 
 Nếu không tìm thấy analysis hợp lệ tương ứng với checksum, tiếp tục pipeline bình thường.
 
-
-
 \---
-
-
 
 \# 10. Object Storage
 
-
-
 File:
-
-
 
 ```text
 
@@ -840,11 +628,7 @@ app/storage/object\_storage\_client.py
 
 ```
 
-
-
 Sử dụng:
-
-
 
 ```text
 
@@ -852,11 +636,7 @@ S3 / MinIO
 
 ```
 
-
-
 SDK:
-
-
 
 ```text
 
@@ -864,11 +644,7 @@ boto3
 
 ```
 
-
-
 Responsibility:
-
-
 
 \* Upload raw CV.
 
@@ -876,19 +652,11 @@ Responsibility:
 
 \* Trả về storage URL/key.
 
-
-
 Không đưa business logic parse vào storage client.
-
-
 
 Storage client chỉ xử lý storage.
 
-
-
 Ví dụ:
-
-
 
 ```python
 
@@ -912,11 +680,7 @@ class ObjectStorageClient:
 
 ```
 
-
-
 Object key nên có cấu trúc rõ ràng, ví dụ:
-
-
 
 ```text
 
@@ -924,23 +688,13 @@ cvs/{cv\_id}/{file\_hash}.{extension}
 
 ```
 
-
-
 Developer có thể điều chỉnh implementation nhưng không thay đổi business contract.
-
-
 
 \---
 
-
-
 \# 11. Text Extractor
 
-
-
 File:
-
-
 
 ```text
 
@@ -948,11 +702,7 @@ app/services/text\_extractor.py
 
 ```
 
-
-
 Responsibility:
-
-
 
 ```text
 
@@ -964,11 +714,7 @@ Plain Text
 
 ```
 
-
-
 PDF:
-
-
 
 ```text
 
@@ -976,11 +722,7 @@ pdfplumber
 
 ```
 
-
-
 DOCX:
-
-
 
 ```text
 
@@ -988,11 +730,7 @@ python-docx
 
 ```
 
-
-
 Interface đề xuất:
-
-
 
 ```python
 
@@ -1014,31 +752,17 @@ class TextExtractor:
 
 ```
 
-
-
 Không đưa LLM vào TextExtractor.
-
-
 
 Không normalize skill trong TextExtractor.
 
-
-
 Không thực hiện matching trong TextExtractor.
-
-
 
 \---
 
-
-
 \# 12. Document Normalizer
 
-
-
 File:
-
-
 
 ```text
 
@@ -1046,11 +770,7 @@ app/services/document\_normalizer.py
 
 ```
 
-
-
 Input:
-
-
 
 ```text
 
@@ -1058,11 +778,7 @@ plain\_text
 
 ```
 
-
-
 Output:
-
-
 
 ```text
 
@@ -1070,11 +786,7 @@ normalized\_text
 
 ```
 
-
-
 Mục đích:
-
-
 
 \* Loại bỏ khoảng trắng dư thừa.
 
@@ -1086,11 +798,7 @@ Mục đích:
 
 \* Không làm thay đổi nội dung skill thành canonical skill.
 
-
-
 Ví dụ:
-
-
 
 ```text
 
@@ -1098,11 +806,7 @@ Ví dụ:
 
 ```
 
-
-
 có thể trở thành:
-
-
 
 ```text
 
@@ -1110,11 +814,7 @@ có thể trở thành:
 
 ```
 
-
-
 DocumentNormalizer không được làm:
-
-
 
 ```text
 
@@ -1122,23 +822,13 @@ ReactJS → React
 
 ```
 
-
-
 Việc này thuộc SkillNormalizer.
-
-
 
 \---
 
-
-
 \# 13. LLM Client
 
-
-
 File:
-
-
 
 ```text
 
@@ -1146,11 +836,7 @@ app/services/llm\_client.py
 
 ```
 
-
-
 Responsibility:
-
-
 
 ```text
 
@@ -1166,15 +852,9 @@ Structured CV Data
 
 ```
 
-
-
 LLM chỉ thực hiện extraction.
 
-
-
 Expected structure:
-
-
 
 ```json
 
@@ -1190,11 +870,7 @@ Expected structure:
 
 ```
 
-
-
 LLM không thực hiện:
-
-
 
 ```text
 
@@ -1210,19 +886,11 @@ Embedding
 
 ```
 
-
-
 \---
-
-
 
 \# 14. Structured CV Data
 
-
-
 Structured CV Data tối thiểu phải có:
-
-
 
 ```json
 
@@ -1238,11 +906,7 @@ Structured CV Data tối thiểu phải có:
 
 ```
 
-
-
 Ví dụ:
-
-
 
 ```json
 
@@ -1292,11 +956,7 @@ Ví dụ:
 
 ```
 
-
-
 Sau Skill Normalizer:
-
-
 
 ```json
 
@@ -1346,27 +1006,15 @@ Sau Skill Normalizer:
 
 ```
 
-
-
 `skills` trong output cuối cùng không được chứa alias nếu alias đó đã map được về canonical skill.
-
-
 
 \---
 
-
-
 \# 15. LLM Response Validation
-
-
 
 Không được tin tưởng trực tiếp response của LLM.
 
-
-
 Flow:
-
-
 
 ```text
 
@@ -1394,11 +1042,7 @@ Validate Pydantic Schema
 
 ```
 
-
-
 Developer phải xử lý tối thiểu:
-
-
 
 ```text
 
@@ -1418,11 +1062,7 @@ Empty response
 
 ```
 
-
-
 Không được dùng:
-
-
 
 ```python
 
@@ -1430,19 +1070,11 @@ json.loads(response.text)
 
 ```
 
-
-
 mà không có validation phía sau.
-
-
 
 Nên sử dụng Pydantic schema.
 
-
-
 Ví dụ:
-
-
 
 ```python
 
@@ -1480,23 +1112,13 @@ class ExtractedCvData(BaseModel):
 
 ```
 
-
-
 Nếu schema LLM thay đổi, phải cập nhật contract trước.
-
-
 
 \---
 
-
-
 \# 16. LLM Timeout
 
-
-
 Timeout:
-
-
 
 ```text
 
@@ -1504,11 +1126,7 @@ Timeout:
 
 ```
 
-
-
 Nếu LLM không trả kết quả trong 30 giây:
-
-
 
 ```text
 
@@ -1516,11 +1134,7 @@ cv.parse.failed
 
 ```
 
-
-
 với:
-
-
 
 ```json
 
@@ -1532,27 +1146,15 @@ với:
 
 ```
 
-
-
 Không publish `cv.parsed`.
-
-
 
 Không lưu status `done`.
 
-
-
 \---
-
-
 
 \# 17. Skill Normalizer
 
-
-
 File:
-
-
 
 ```text
 
@@ -1560,11 +1162,7 @@ app/services/skill\_normalizer.py
 
 ```
 
-
-
 Responsibility:
-
-
 
 ```text
 
@@ -1580,11 +1178,7 @@ Canonical Skills
 
 ```
 
-
-
 Các bước:
-
-
 
 1\. Trim whitespace.
 
@@ -1600,11 +1194,7 @@ Các bước:
 
 7\. Return canonical skill list.
 
-
-
 Ví dụ:
-
-
 
 ```text
 
@@ -1616,11 +1206,7 @@ react js
 
 ```
 
-
-
 →
-
-
 
 ```text
 
@@ -1628,11 +1214,7 @@ React
 
 ```
 
-
-
 Ví dụ:
-
-
 
 ```text
 
@@ -1642,11 +1224,7 @@ spring boot
 
 ```
 
-
-
 →
-
-
 
 ```text
 
@@ -1654,11 +1232,7 @@ Spring Boot
 
 ```
 
-
-
 Ví dụ:
-
-
 
 ```text
 
@@ -1670,11 +1244,7 @@ MySQL
 
 ```
 
-
-
 →
-
-
 
 ```text
 
@@ -1682,19 +1252,11 @@ MySQL
 
 ```
 
-
-
 \---
-
-
 
 \# 18. Skill Catalog
 
-
-
 Repository:
-
-
 
 ```text
 
@@ -1702,11 +1264,7 @@ app/repositories/skill\_catalog\_repository.py
 
 ```
 
-
-
 Document Parser chỉ đọc:
-
-
 
 ```text
 
@@ -1714,19 +1272,11 @@ skills
 
 ```
 
-
-
 Không tạo skill mới trong quá trình parse.
-
-
 
 Không tự động insert skill mới từ LLM vào database.
 
-
-
 Nếu skill không tồn tại trong catalog:
-
-
 
 ```text
 
@@ -1734,27 +1284,15 @@ canonical = None
 
 ```
 
-
-
 Developer phải tuân theo business rule đã thống nhất cho unknown skill.
-
-
 
 Không được tự ý đưa unknown skill vào Matcher database.
 
-
-
 \---
-
-
 
 \# 19. PostgreSQL Repository
 
-
-
 Repositories:
-
-
 
 ```text
 
@@ -1766,15 +1304,9 @@ app/repositories/
 
 ```
 
-
-
 Document Parser cần:
 
-
-
 \### Read
-
-
 
 ```text
 
@@ -1782,11 +1314,7 @@ skills
 
 ```
 
-
-
 \### Write
-
-
 
 ```text
 
@@ -1796,11 +1324,7 @@ cv\_analyses
 
 ```
 
-
-
 Không truy cập:
-
-
 
 ```text
 
@@ -1812,23 +1336,13 @@ career\_recommendations
 
 ```
 
-
-
 hoặc các bảng thuộc Matcher \& Gap Analysis.
-
-
 
 \---
 
-
-
-\# 20. cv\_analyses
-
-
+\# 20. cv_analyses
 
 Repository chịu trách nhiệm lưu:
-
-
 
 ```text
 
@@ -1844,15 +1358,9 @@ created\_at
 
 ```
 
-
-
 `extracted\_data` phải là Structured CV Data sau khi normalize skill.
 
-
-
 Ví dụ:
-
-
 
 ```json
 
@@ -1876,11 +1384,7 @@ Ví dụ:
 
 ```
 
-
-
 Không lưu:
-
-
 
 ```text
 
@@ -1896,19 +1400,11 @@ career\_score
 
 ```
 
-
-
 \---
-
-
 
 \# 21. Parse Status
 
-
-
 Tối thiểu cần hỗ trợ:
-
-
 
 ```text
 
@@ -1920,11 +1416,7 @@ failed
 
 ```
 
-
-
 Flow:
-
-
 
 ```text
 
@@ -1940,27 +1432,15 @@ processing
 
 ```
 
-
-
 Không dùng status của `cv\_analyses` để quản lý toàn bộ workflow.
-
-
 
 Workflow status thuộc Workflow Orchestrator.
 
-
-
 \---
-
-
 
 \# 22. Event Publisher
 
-
-
 File:
-
-
 
 ```text
 
@@ -1968,19 +1448,11 @@ app/publishers/parse\_result\_publisher.py
 
 ```
 
-
-
 Publisher có 2 loại message.
-
-
 
 \## Success
 
-
-
 Event:
-
-
 
 ```text
 
@@ -1988,11 +1460,7 @@ cv.parsed
 
 ```
 
-
-
 Payload:
-
-
 
 ```json
 
@@ -2016,15 +1484,9 @@ Payload:
 
 ```
 
-
-
 \## Failure
 
-
-
 Event:
-
-
 
 ```text
 
@@ -2032,11 +1494,7 @@ cv.parse.failed
 
 ```
 
-
-
 Payload:
-
-
 
 ```json
 
@@ -2054,19 +1512,11 @@ Payload:
 
 ```
 
-
-
 \---
-
-
 
 \# 23. Error Codes
 
-
-
 Các error code hiện tại:
-
-
 
 ```text
 
@@ -2078,11 +1528,7 @@ LLM\_TIMEOUT
 
 ```
 
-
-
 Không dùng:
-
-
 
 ```text
 
@@ -2090,15 +1536,9 @@ reason = "something went wrong"
 
 ```
 
-
-
 `reason` phải là enum.
 
-
-
 Nếu cần thêm error code:
-
-
 
 1\. Xác định business requirement.
 
@@ -2110,23 +1550,13 @@ Nếu cần thêm error code:
 
 5\. Cập nhật documentation.
 
-
-
 Không tự ý thêm error code chỉ vì implementation gặp exception.
-
-
 
 \---
 
-
-
 \# 24. Unexpected Exception
 
-
-
 Các exception kỹ thuật như:
-
-
 
 ```text
 
@@ -2144,15 +1574,9 @@ Invalid JSON
 
 ```
 
-
-
 không được tự ý biến thành một business error code mới.
 
-
-
 Developer phải:
-
-
 
 \* log exception.
 
@@ -2164,23 +1588,13 @@ Developer phải:
 
 \* báo Architect nếu cần một error code nghiệp vụ mới.
 
-
-
 \---
-
-
 
 \# 25. Retry
 
-
-
 Celery task có thể retry các lỗi hạ tầng transient.
 
-
-
 Ví dụ:
-
-
 
 ```text
 
@@ -2192,15 +1606,9 @@ Temporary RabbitMQ error
 
 ```
 
-
-
 Không retry vô hạn.
 
-
-
 Maximum:
-
-
 
 ```text
 
@@ -2208,11 +1616,7 @@ Maximum:
 
 ```
 
-
-
 Các lỗi business validation như:
-
-
 
 ```text
 
@@ -2222,15 +1626,9 @@ CV\_FILE\_TOO\_LARGE
 
 ```
 
-
-
 không retry.
 
-
-
 LLM timeout hiện tại publish:
-
-
 
 ```text
 
@@ -2238,63 +1636,37 @@ cv.parse.failed
 
 ```
 
-
-
 Nếu sau này muốn retry LLM timeout tự động, phải cập nhật architecture/contract trước.
-
-
 
 \---
 
-
-
 \# 26. Idempotency
-
-
 
 Message RabbitMQ có thể được giao lại.
 
-
-
 Do đó processing phải idempotent.
-
-
 
 Identity chính của một processing request:
 
-
-
 ```text
 
 taskId + cvId
 
 ```
-
-
 
 Nếu request đã hoàn thành:
 
-
-
 ```text
 
 taskId + cvId
 
 ```
 
-
-
 thì không được tạo thêm một analysis duplicate.
-
-
 
 Developer phải kiểm tra trạng thái trước khi thực hiện các bước có side effect.
 
-
-
 Các side effect cần chú ý:
-
-
 
 ```text
 
@@ -2308,19 +1680,11 @@ event publish
 
 ```
 
-
-
 \---
-
-
 
 \# 27. Internal API
 
-
-
 File:
-
-
 
 ```text
 
@@ -2328,11 +1692,7 @@ app/api/internal\_router.py
 
 ```
 
-
-
 API:
-
-
 
 ```http
 
@@ -2340,25 +1700,15 @@ GET /internal/parse/{cvId}
 
 ```
 
-
-
 Dùng để:
-
-
 
 \* kiểm tra trạng thái parse.
 
 \* debug nội bộ.
 
-
-
 Không dùng API này làm workflow chính.
 
-
-
 API:
-
-
 
 ```http
 
@@ -2366,37 +1716,21 @@ POST /internal/parse/{cvId}/retry
 
 ```
 
-
-
 Dùng để:
-
-
 
 \* kích hoạt parse lại thủ công.
 
 \* chủ yếu phục vụ trường hợp parse failed.
 
-
-
 Retry phải tạo/dispatch lại parse request theo đúng event contract.
-
-
 
 Không gọi trực tiếp `process\_cv()` từ API bằng cách bypass kiến trúc event nếu không có lý do rõ ràng.
 
-
-
 \---
-
-
 
 \# 28. FastAPI
 
-
-
 `main.py` chịu trách nhiệm:
-
-
 
 \* Create FastAPI application.
 
@@ -2406,15 +1740,9 @@ Không gọi trực tiếp `process\_cv()` từ API bằng cách bypass kiến t
 
 \* Initialize dependencies cần thiết.
 
-
-
 FastAPI không thực hiện pipeline parsing trực tiếp.
 
-
-
 Không viết:
-
-
 
 ```python
 
@@ -2430,15 +1758,9 @@ async def parse():
 
 ```
 
-
-
 vì điều này làm REST trở thành workflow chính.
 
-
-
 Workflow chính phải đi qua:
-
-
 
 ```text
 
@@ -2446,23 +1768,13 @@ RabbitMQ → Consumer → Celery Worker
 
 ```
 
-
-
 \---
-
-
 
 \# 29. Configuration
 
-
-
 Không hard-code credentials.
 
-
-
 Các giá trị cần lấy từ environment variables:
-
-
 
 ```text
 
@@ -2490,11 +1802,7 @@ MAX\_FILE\_SIZE\_MB
 
 ```
 
-
-
 Default:
-
-
 
 ```text
 
@@ -2504,23 +1812,13 @@ MAX\_FILE\_SIZE\_MB=10
 
 ```
 
-
-
 Không commit API key/password vào Git.
-
-
 
 \---
 
-
-
 \# 30. Logging
 
-
-
 Mỗi processing request phải log tối thiểu:
-
-
 
 ```text
 
@@ -2538,11 +1836,7 @@ error
 
 ```
 
-
-
 Ví dụ:
-
-
 
 ```text
 
@@ -2558,23 +1852,13 @@ duration=1.24s
 
 ```
 
-
-
 LLM request log không được ghi toàn bộ CV hoặc API key vào log.
-
-
 
 \---
 
-
-
 \# 31. Dependency Direction
 
-
-
 Các component nên phụ thuộc theo hướng:
-
-
 
 ```text
 
@@ -2594,11 +1878,7 @@ Repositories / Storage / External Provider
 
 ```
 
-
-
 Không để:
-
-
 
 ```text
 
@@ -2612,27 +1892,15 @@ TextExtractor → Database
 
 ```
 
-
-
 Service business logic không được phụ thuộc trực tiếp vào FastAPI request object.
-
-
 
 \---
 
-
-
 \# 32. Suggested Interfaces
-
-
 
 Developer nên tạo interface rõ ràng cho các dependency chính.
 
-
-
 Ví dụ:
-
-
 
 ```python
 
@@ -2714,27 +1982,15 @@ class ObjectStorageClient:
 
 ```
 
-
-
 Mục tiêu là từng component có trách nhiệm rõ ràng và dễ unit test.
-
-
 
 \---
 
-
-
 \# 33. Dependency Injection
-
-
 
 Không khởi tạo trực tiếp toàn bộ dependency bên trong business logic.
 
-
-
 Không nên:
-
-
 
 ```python
 
@@ -2748,11 +2004,7 @@ def process\_cv():
 
 ```
 
-
-
 Nên sử dụng dependency/configuration layer để dễ:
-
-
 
 \* testing.
 
@@ -2762,23 +2014,13 @@ Nên sử dụng dependency/configuration layer để dễ:
 
 \* thay database/storage.
 
-
-
 \---
-
-
 
 \# 34. Testing Requirements
 
-
-
 Developer phải viết test cho các trường hợp chính.
 
-
-
 \## File Validator
-
-
 
 ```text
 
@@ -2794,11 +2036,7 @@ File <= 10MB
 
 ```
 
-
-
 \## Skill Normalizer
-
-
 
 ```text
 
@@ -2814,11 +2052,7 @@ Duplicate skills → một skill
 
 ```
 
-
-
 \## Text Extractor
-
-
 
 ```text
 
@@ -2830,11 +2064,7 @@ Unsupported type → error
 
 ```
 
-
-
 \## LLM Client
-
-
 
 ```text
 
@@ -2852,11 +2082,7 @@ Empty response
 
 ```
 
-
-
 \## Duplicate
-
-
 
 ```text
 
@@ -2868,11 +2094,7 @@ Same checksum + existing analysis
 
 ```
 
-
-
 \## Pipeline
-
-
 
 ```text
 
@@ -2886,15 +2108,9 @@ Unexpected exception
 
 ```
 
-
-
 \## Contract Test
 
-
-
 Verify:
-
-
 
 ```text
 
@@ -2906,23 +2122,13 @@ cv.parse.failed
 
 ```
 
-
-
 đúng schema.
-
-
 
 \---
 
-
-
 \# 35. Definition of Done
 
-
-
 Document Parser chỉ được xem là hoàn thành khi:
-
-
 
 \* \[ ] Service chạy được bằng Python 3.11.
 
@@ -2990,27 +2196,15 @@ Document Parser chỉ được xem là hoàn thành khi:
 
 \* \[ ] Không có secret/API key trong source code.
 
-
-
 \---
-
-
 
 \# 36. Thứ tự triển khai
 
-
-
 Developer không nên viết toàn bộ service một lần.
-
-
 
 Triển khai theo thứ tự:
 
-
-
 \### Phase 1 — Project Setup
-
-
 
 ```text
 
@@ -3032,11 +2226,7 @@ logging
 
 ```
 
-
-
 \### Phase 2 — Database
-
-
 
 ```text
 
@@ -3048,11 +2238,7 @@ repositories
 
 ```
 
-
-
 \### Phase 3 — Messaging
-
-
 
 ```text
 
@@ -3064,11 +2250,7 @@ publisher
 
 ```
 
-
-
 \### Phase 4 — File Processing
-
-
 
 ```text
 
@@ -3082,11 +2264,7 @@ Document Normalizer
 
 ```
 
-
-
 \### Phase 5 — AI
-
-
 
 ```text
 
@@ -3100,11 +2278,7 @@ LLM response validation
 
 ```
 
-
-
 \### Phase 6 — Skill
-
-
 
 ```text
 
@@ -3114,11 +2288,7 @@ Skill Normalizer
 
 ```
 
-
-
 \### Phase 7 — Pipeline
-
-
 
 ```text
 
@@ -3132,11 +2302,7 @@ error handling
 
 ```
 
-
-
 \### Phase 8 — Internal API
-
-
 
 ```text
 
@@ -3146,11 +2312,7 @@ POST /internal/parse/{cvId}/retry
 
 ```
 
-
-
 \### Phase 9 — Testing
-
-
 
 ```text
 
@@ -3162,11 +2324,7 @@ Contract
 
 ```
 
-
-
 \### Phase 10 — Docker
-
-
 
 ```text
 
@@ -3178,27 +2336,15 @@ local integration
 
 ```
 
-
-
 \---
-
-
 
 \# 37. Quy tắc khi Copilot gặp yêu cầu chưa rõ
 
-
-
 Nếu Developer/Copilot gặp một requirement chưa được định nghĩa rõ:
-
-
 
 Không tự suy đoán business rule.
 
-
-
 Ví dụ không tự quyết định:
-
-
 
 ```text
 
@@ -3214,11 +2360,7 @@ Có nên thêm database column không?
 
 ```
 
-
-
 Thay vào đó:
-
-
 
 ```text
 
@@ -3232,19 +2374,11 @@ Thay vào đó:
 
 ```
 
-
-
 \---
-
-
 
 \# 38. Architecture Invariants
 
-
-
 Các rule sau được xem là bất biến trong phiên bản hiện tại:
-
-
 
 ```text
 
@@ -3292,23 +2426,13 @@ Workflow Orchestrator = quản lý workflow tổng thể
 
 ```
 
-
-
 Developer không được phá vỡ các invariant này khi implement.
-
-
 
 \---
 
-
-
 \# 39. Expected Final Architecture
 
-
-
 Sau khi implementation hoàn thành, architecture phải tương ứng với:
-
-
 
 ```text
 
@@ -3410,15 +2534,9 @@ Sau khi implementation hoàn thành, architecture phải tương ứng với:
 
 ```
 
-
-
 Đây là architecture mà implementation phải hướng tới.
 
-
-
 Không được tự ý chuyển pipeline thành:
-
-
 
 ```text
 
@@ -3426,11 +2544,7 @@ REST → Document Parser → Matcher
 
 ```
 
-
-
 hoặc:
-
-
 
 ```text
 
@@ -3438,11 +2552,7 @@ Document Parser → BERT
 
 ```
 
-
-
 hoặc:
-
-
 
 ```text
 
@@ -3450,19 +2560,11 @@ Document Parser → Vector DB
 
 ```
 
-
-
 \---
-
-
 
 \# 40. Developer Instruction
 
-
-
 Developer/Copilot phải thực hiện theo nguyên tắc:
-
-
 
 ```text
 
@@ -3498,11 +2600,7 @@ VERIFY AGAINST CONTRACT
 
 ```
 
-
-
 Trước khi viết code lớn, Developer phải kiểm tra:
-
-
 
 ```text
 
@@ -3520,31 +2618,17 @@ Trước khi viết code lớn, Developer phải kiểm tra:
 
 ```
 
-
-
 Không tạo lại infrastructure đã tồn tại nếu có thể tái sử dụng.
-
-
 
 Không thay đổi service khác chỉ để làm Document Parser dễ implement hơn.
 
-
-
 Nếu cần thay đổi contract hoặc architecture, phải dừng và báo Architect.
-
-
 
 \---
 
-
-
 \# 41. Final Developer Goal
 
-
-
 Mục tiêu cuối cùng của Developer là tạo ra một Document Parser Service có thể:
-
-
 
 ```text
 
@@ -3584,11 +2668,7 @@ Publish Parse Result
 
 ```
 
-
-
 và đảm bảo:
-
-
 
 ```text
 
@@ -3606,9 +2686,4 @@ Contract-compliant
 
 ```
 
-
-
 Trong mọi trường hợp, Developer phải ưu tiên các tài liệu architecture contract làm source of truth thay vì tự đưa ra quyết định kiến trúc mới.
-
-
-

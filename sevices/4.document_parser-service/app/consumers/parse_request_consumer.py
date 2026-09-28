@@ -21,15 +21,18 @@ async def consume_parse_requests(settings: Settings) -> None:
     queue = await channel.declare_queue(settings.rabbitmq_request_queue, durable=True)
     await queue.bind(exchange, routing_key=settings.rabbitmq_request_routing_key)
 
-    async with queue.iterator() as messages:
-        async for message in messages:
-            async with message.process(requeue=True):
-                event = CvParseRequested.model_validate(json.loads(message.body))
-                process_cv.delay(
-                    event.task_id, event.cv_id, event.file_url, event.file_type
-                )
-                logger.info(
-                    "taskId=%s cvId=%s step=CONSUME status=DISPATCHED",
-                    event.task_id,
-                    event.cv_id,
-                )
+    try:
+        async with queue.iterator() as messages:
+            async for message in messages:
+                async with message.process(requeue=True):
+                    event = CvParseRequested.model_validate(json.loads(message.body))
+                    process_cv.delay(
+                        event.task_id, event.cv_id, event.file_url, event.file_type
+                    )
+                    logger.info(
+                        "taskId=%s cvId=%s step=CONSUME status=DISPATCHED",
+                        event.task_id,
+                        event.cv_id,
+                    )
+    finally:
+        await connection.close()
