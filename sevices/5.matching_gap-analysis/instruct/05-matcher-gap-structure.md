@@ -40,10 +40,10 @@ app/
 
 ## API Endpoints (internal)
 
-| Method | Path                                  | Mô tả                                    |
-| ------ | --------------------------------------- | ------------------------------------------- |
-| GET    | `/internal/recommendations/{userId}`    | Xem lại kết quả gợi ý nghề nghiệp gần nhất    |
-| POST   | `/internal/recompute/{careerId}`        | Kích hoạt batch recompute khi catalog đổi     |
+| Method | Path                                 | Mô tả                                      |
+| ------ | ------------------------------------ | ------------------------------------------ |
+| GET    | `/internal/recommendations/{userId}` | Xem lại kết quả gợi ý nghề nghiệp gần nhất |
+| POST   | `/internal/recompute/{careerId}`     | Kích hoạt batch recompute khi catalog đổi  |
 
 > Luồng chính không đi qua REST — kích hoạt bởi message `match.requested` từ Workflow Orchestrator.
 
@@ -73,7 +73,11 @@ Workflow Orchestrator --request match--> Matching API --> Application Service
     │       └── candidate_skills[] (đã chuẩn hoá)
     │
     ├─→ Application Service --build inputs--> Job Requirement Builder
-    │       └── required_skills[] (kèm required_level, importance)
+    │       └── required_skills[]
+(kèm required_level, importance nếu có dữ liệu)
+Nếu required_level hoặc importance = NULL,
+Matcher không được tự suy diễn giá trị.
+Phải sử dụng rule/fallback đã được cấu hình.
     │
     ├─→ Skill Normalizer (đảm bảo 2 danh sách cùng chuẩn tên)
     │
@@ -92,11 +96,13 @@ Workflow Orchestrator --request match--> Matching API --> Application Service
 ```
 
 ## Giao tiếp với service khác
+
 - Workflow Orchestrator ↔ Matcher & Gap: **async event** (match command / result event "Matched").
 - Document Parser → Matcher & Gap: cung cấp Structured CV Data đã chuẩn hoá skill (qua Orchestrator).
 - Matcher & Gap → Advisor Chatbot: cung cấp match result để làm ngữ cảnh tư vấn.
 
 ## Dữ liệu liên quan (data.sql)
+
 - `skills`, `user_skills`, `careers`, `career_skills`
 - `career_recommendations` (matching_score, rank)
 - `skill_gaps` (current_level, required_level, priority)

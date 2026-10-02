@@ -14,6 +14,11 @@ class LlmResponseError(ValueError):
     pass
 
 
+class LlmProviderResponse:
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+
 class LlmClient:
     def __init__(
         self,

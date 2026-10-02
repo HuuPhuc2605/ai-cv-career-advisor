@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,9 +24,18 @@ class Settings(BaseSettings):
     s3_bucket: str | None = None
     s3_region: str = "us-east-1"
 
-    llm_api_key: str | None = None
-    llm_model: str | None = None
-    llm_endpoint: str | None = None
+    llm_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("GOOGLE_AI_API_KEY", "LLM_API_KEY"),
+    )
+    llm_model: str = Field(
+        default="gemini-2.5-flash",
+        validation_alias=AliasChoices("GOOGLE_AI_MODEL", "LLM_MODEL"),
+    )
+    llm_endpoint: str = Field(
+        default="https://generativelanguage.googleapis.com/v1beta",
+        validation_alias=AliasChoices("GOOGLE_AI_ENDPOINT", "LLM_ENDPOINT"),
+    )
     llm_timeout_seconds: float = 30.0
     max_file_size_mb: int = Field(default=10, ge=1)
     celery_task_max_retries: int = Field(default=3, ge=0)
