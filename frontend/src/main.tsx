@@ -5,6 +5,9 @@ import { ThemeToggle } from './shared/ui/ThemeToggle';
 import './shared/styles/app.css';
 import './shared/styles/theme.css';
 
-createRoot(document.getElementById('root')!).render(<><App /><ThemeToggle /></>);
-
-
+createRoot(document.getElementById('root')!).render(
+  <>
+    <App />
+    <ThemeToggle />
+  </>,
+);

@@ -1,14 +1,9 @@
-const logger = require("../utils/logger");
+﻿const logger = require('../utils/logger');
 
 function errorHandler(error, _req, res, _next) {
-  const statusCode = error.statusCode || 500;
-  const message = error.message || "Internal server error";
-
-  if (statusCode >= 500) {
-    logger.error(error);
-  }
-
-  return res.status(statusCode).json({ error: message });
+  const status = error.statusCode || error.status || 500;
+  if (status >= 500) logger.error({ message: 'User service request failed', status });
+  const message = status === 500 ? 'Lỗi máy chủ.' : error.type === 'entity.parse.failed' ? 'JSON không hợp lệ.' : error.type === 'entity.too.large' ? 'Yêu cầu quá lớn.' : error.message;
+  res.status(status).json({ error: message });
 }
-
 module.exports = errorHandler;

@@ -1,4 +1,4 @@
-# Thiết kế frontend CViva
+﻿# Thiết kế frontend CViva
 
 Ngày chốt: 2026-10-02. Thiết kế đã được người dùng xác nhận qua brainstorming. Đã có UI React demo theo [ghi chú triển khai](ui-implementation.md); chưa tích hợp hoặc thay đổi backend.
 
@@ -185,3 +185,16 @@ Kiểm thử tích hợp/toàn luồng với hồ sơ giả lập và mock dịc
 Chốt topology và cookie/CSRF/CORS; cập nhật login/refresh/logout; chốt API/event cho JD, xác nhận trích xuất/vị trí, version, duyệt sửa, export, delete và consent; streaming authentication/resume/idempotency. Hợp đồng cũ Workflow/Advisor chưa bao phủ đầy đủ scope mới; cần đồng bộ trước tích hợp.
 
 Chưa chọn thư viện frontend, đường dẫn route, thời hạn lưu dữ liệu, SLA hoặc retry timing mới. Model, ba nhóm vị trí cuối cùng và nguồn dữ liệu vẫn theo danh sách việc mở của kiến trúc tổng thể. Rủi ro đã được trao đổi: chất lượng song ngữ, nội dung thiếu căn cứ, timeout, quyền truy cập và tính nhất quán phiên bản; thiết kế có biện pháp xử lý nhưng chưa là bằng chứng chúng đã được kiểm chứng.
+
+## Cập nhật xác thực ngày 2026-10-02
+
+Người dùng đã chọn User Service kết nối Supabase Auth. Supabase quản lý danh tính, mật khẩu và xác minh email; Supabase PostgreSQL giữ hồ sơ ứng dụng và consent, liên kết bằng UUID Supabase; luồng auth/tài khoản mới không dùng MySQL. Quyết định này thay thế phần MySQL tự quản lý auth trước đây. Access token trong bộ nhớ, refresh cookie HttpOnly/Secure vẫn giữ nguyên. Không tự di chuyển tài khoản cũ. Phạm vi: đăng ký/xác minh, đăng nhập, recovery, phiên/logout, sửa họ tên, email chỉ đọc, đổi mật khẩu và consent. CV/AI và xóa dữ liệu liên service vẫn demo.
+
+Thiết kế và kế hoạch: [Supabase Auth](../../architecture/supabase-auth-design.md). Trạng thái: đã chọn phương án, chưa triển khai; cần kiểm chứng schema, SMTP/mẫu email và cấu hình deployment.
+
+
+## Tích hợp demo local ngày 2026-10-03
+
+Frontend đã gọi User Service thật qua Vite proxy /auth và /health ở 127.0.0.1:5173 → 127.0.0.1:3001. Có đăng ký/xác minh/gửi lại/login/recovery, khôi phục phiên cookie khi reload, logout, sửa tên, consent và đổi mật khẩu. Access token chỉ ở bộ nhớ; request đồng thời refresh dùng chung, thử lại tối đa một lần; đổi mật khẩu không tự retry. CV/AI/chat/phiên bản vẫn demo riêng, không fallback API lỗi sang dữ liệu giả.
+
+Hướng dẫn: frontend/docs/local-demo.md; launcher: scripts/start-demo.ps1; User Service có npm run doctor chỉ đọc cấu hình. Đã chuẩn bị migration và hai mẫu email OTP. 10 test frontend và 23 test backend đạt, frontend build đạt; frontend/proxy health HTTP 200, session không cookie 401, thiếu CSRF 403. Chưa có trình duyệt điều khiển để kiểm tra UI/E2E. Supabase Auth/JWKS hoạt động nhưng profiles/training_consents chưa có trong schema cache, người dùng xác nhận chưa cấu hình Supabase; chưa áp dụng migration hoặc sửa email templates và chưa kiểm chứng tài khoản thật.

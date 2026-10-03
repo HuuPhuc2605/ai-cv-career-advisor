@@ -33,8 +33,14 @@ Khi thay tài liệu từ kết quả, tăng phiên bản và bỏ khả năng �
 
 API client thật, runtime validation payload server, session/cookie refresh, ownership, trích xuất, timeout/retry server, resume streaming, ACK duyệt/lưu, xuất PDF backend, xóa server và consent thực. Các trạng thái này vẫn theo frontend-design.md và cần hợp đồng backend trước triển khai.
 
-Các file app.js và styles.css tại gốc là tài nguyên landing cũ, không được entry React sử dụng. Không thay đổi backend, schema hoặc dữ liệu SQL trong nhiệm vụ này.
+Không thay đổi backend, schema hoặc dữ liệu SQL trong nhiệm vụ này.
 
 ## C?p nh?t light/dark v? hover
 
 N?n t?m nh? trong hero/workspace, hover tr?n CTA/th? t?nh n?ng/v?ng upload; ch? ?p d?ng hi?u ?ng di chuy?n v?i chu?t ch?nh x?c v? t?t khi reduced motion. FAQ d?ng details/summary h? tr? b?n ph?m. Theme kh?i t?o theo preference ?? l?u ho?c h? ?i?u h?nh, gi? qua ?i?u h??ng; PDF m?u v?n in n?n tr?ng. Build/typecheck ?? ??t; ki?m tra tr?c quan tr?nh duy?t v?n ch?a th?c hi?n.
+
+## Tích hợp demo local ngày 2026-10-03
+
+Frontend đã gọi User Service thật qua Vite proxy /auth và /health ở 127.0.0.1:5173 → 127.0.0.1:3001. Có đăng ký/xác minh/gửi lại/login/recovery, khôi phục phiên cookie khi reload, logout, sửa tên, consent và đổi mật khẩu. Access token chỉ ở bộ nhớ; request đồng thời refresh dùng chung, thử lại tối đa một lần; đổi mật khẩu không tự retry. CV/AI/chat/phiên bản vẫn demo riêng, không fallback API lỗi sang dữ liệu giả.
+
+Hướng dẫn: frontend/docs/local-demo.md; launcher: scripts/start-demo.ps1; User Service có npm run doctor chỉ đọc cấu hình. Đã chuẩn bị migration và hai mẫu email OTP. 10 test frontend và 23 test backend đạt, frontend build đạt; frontend/proxy health HTTP 200, session không cookie 401, thiếu CSRF 403. Chưa có trình duyệt điều khiển để kiểm tra UI/E2E. Supabase Auth/JWKS hoạt động nhưng profiles/training_consents chưa có trong schema cache, người dùng xác nhận chưa cấu hình Supabase; chưa áp dụng migration hoặc sửa email templates và chưa kiểm chứng tài khoản thật.

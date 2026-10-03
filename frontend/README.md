@@ -1,41 +1,30 @@
-# CViva — Giao diện React
+﻿# CViva — React và Supabase Auth local
 
-UI tương tác bằng React + TypeScript + Vite theo [thiết kế đã chốt](docs/frontend-design.md) và [rule frontend](AGENTS.md).
+React + TypeScript + Vite. Login/register/OTP/recovery, hồ sơ, consent và đổi mật khẩu gọi User Service thật qua proxy local. CV/AI/chat/phiên bản vẫn là demo dữ liệu mẫu.
 
-## Chạy
+Hướng dẫn đầy đủ: [Demo local](docs/local-demo.md), [thiết kế frontend](docs/frontend-design.md), [User Service](../sevices/3.user-service/docs/supabase-setup.md).
 
-Trong thư mục frontend:
+Từ repository:
 
 ```powershell
-npm ci
-npm run dev
+.\scripts\start-demo.ps1 -Install
 ```
 
-Mở địa chỉ Vite in trong terminal (mặc định http://127.0.0.1:5173). Không mở index.html trực tiếp hoặc dùng Python server cho mã TSX.
+Mở http://127.0.0.1:5173. Trước khi dùng tài khoản thật, tạo bảng/RLS và cấu hình mẫu email OTP trên Supabase theo hướng dẫn. Khi chưa cấu hình, “Khám phá bản demo” vẫn dùng được; lỗi API không fallback sang phiên giả.
+
+Trong frontend:
 
 ```powershell
+npm run dev
 npm run typecheck
 npm test
 npm run build
 ```
 
-## Màn hình và cách thử
+User Service cần chạy ở cổng 3001. Vite dùng cổng 5173 cố định và proxy /auth, /health. Không mở index.html trực tiếp. Preview/build không thay thế backend/proxy deployment.
 
-- Landing → Tối ưu CV ngay → đăng nhập/đăng ký/OTP/quên/reset mật khẩu. Các form chỉ minh họa, chưa gửi xác thực.
-- Nút “Khám phá bản demo” hoặc “Mở workspace demo” mở phiên giả lập rõ nhãn.
-- Vùng CV/JD riêng, PDF/DOCX tối đa 10 MB; chế độ tự suy ra theo JD. JD lỗi phải thay hoặc bỏ, không fallback ngầm.
-- Dùng CV & JD mẫu → kiểm tra nội dung → xác nhận → phân tích mẫu.
-- Bỏ JD để thử chỉ CV; cần chọn vị trí và xác nhận.
-- Mở dẫn chứng kỹ năng, chat theo chủ đề với streaming có nút dừng.
-- Duyệt/giữ nguyên từng đề xuất, lưu trạng thái mẫu và mở hộp thoại in để lưu PDF mẫu.
-- Tài khoản có consent mặc định tắt và xác nhận xóa demo.
+Tài khoản thật được giữ qua refresh cookie HttpOnly; access token chỉ ở bộ nhớ. Hồ sơ/consent lưu Supabase khi server xác nhận. Logout/đổi tài khoản đặt lại dữ liệu phiên. Không lưu CV/JD/chat/token vào localStorage; chỉ preference giao diện được lưu.
 
-## Giới hạn
+CV/JD PDF/DOCX tối đa 10 MB ở UI; tên/dung lượng chỉ là metadata trong bộ nhớ. Nội dung trích xuất, điểm, chat và đề xuất vẫn là fixtures, không phân tích tệp cá nhân. In PDF là mẫu. Demo mất dữ liệu CV khi reload; chưa có lịch sử server, router/deep link, upload/AI/export/xóa server thật.
 
-Chưa kết nối Gateway, AI, OTP, cookie refresh, lưu server hoặc export PDF backend. Không upload/đọc nội dung tệp; chỉ kiểm tra tên/dung lượng và giữ metadata trong bộ nhớ. Nội dung kiểm tra và kết quả luôn từ fixtures giả lập; sửa nội dung mẫu chưa làm AI phân tích lại. Dữ liệu mất khi tải lại; điều hướng hiện dùng state trong bộ nhớ, chưa có URL router/deep link. Chat/duyệt được giữ khi đổi tab kết quả nhưng đặt lại khi rời màn hình hoặc tạo phiên mới. Dữ liệu mẫu của một phiên, chưa hỗ trợ lịch sử nhiều phiên.
-
-Mock là chế độ duy nhất và được ghi nhãn, không fallback khi API lỗi. Không lưu token, CV hoặc chat vào localStorage. Các tệp app.js/styles.css cũ không còn được index.html sử dụng. Font Inter tải tùy chọn từ Google Fonts, có fallback Segoe UI. Xem [ghi chú UI](docs/ui-implementation.md).
-
-## Giao di?n s?ng/t?i
-
-N?t g?c ph?i d??i chuy?n light/dark v? nh? l?a ch?n; m?c ??nh theo h? ?i?u h?nh n?u ch?a ch?n. Hover nh? tr?n n?t, th? t?nh n?ng v? v?ng upload, h? tr? reduced motion. Landing c? FAQ m?/??ng. Ch? preference giao di?n ???c l?u trong localStorage.
+Light/dark có toggle góc phải dưới; mặc định theo hệ điều hành nếu chưa chọn. Hỗ trợ reduced motion, hover nhẹ, FAQ, bàn phím và nhãn form.

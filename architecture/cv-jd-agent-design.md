@@ -51,14 +51,14 @@ Giữ sáu service trong `sevices/`; `frontend/` cho giao diện, bổ sung `res
 | Thành phần | Trách nhiệm và dữ liệu sở hữu ghi |
 | --- | --- |
 | API Gateway | Xác thực tại biên, kiểm tra quyền truy cập, routing |
-| User Service — MySQL | Tài khoản và consent dùng dữ liệu huấn luyện |
+| User Service — Supabase | Supabase Auth quản lý danh tính; Supabase PostgreSQL lưu hồ sơ và consent |
 | Workflow — PostgreSQL | Phiên phân tích, trạng thái bước, yêu cầu và tiến trình xóa |
 | Document Parser — PostgreSQL | CV/JD người dùng, dữ liệu trích xuất và bản hiệu chỉnh |
 | Matcher — PostgreSQL | Danh mục nghề/kỹ năng, JD mẫu, kết quả so khớp, khoảng thiếu và dẫn chứng |
 | Advisor — PostgreSQL | Agent, đề xuất, trạng thái duyệt, phiên bản CV sau sửa và metadata tệp xuất |
 | Object storage | Tệp CV gốc và PDF xuất; thao tác được thực hiện bởi service sở hữu metadata tương ứng |
 
-Mỗi bảng có một chủ sở hữu ghi; tách trạng thái workflow khỏi `cv_analyses`. Liên kết tài khoản MySQL với hồ sơ PostgreSQL bằng userId; không giả định khóa ngoại xuyên database.
+Mỗi bảng có một chủ sở hữu ghi; tách trạng thái workflow khỏi `cv_analyses`. Liên kết tài khoản Supabase với dữ liệu nghiệp vụ bằng userId UUID; không giả định khóa ngoại xuyên database.
 
 Huấn luyện chạy riêng khỏi request web. Kết quả lưu phiên bản mô hình, schema và quy tắc chấm điểm. Giữ điều phối nghiệp vụ qua Workflow/event; không để agent tùy ý gọi HTTP giữa service.
 
@@ -137,7 +137,7 @@ Baseline và mô hình tinh chỉnh dùng cùng tập test. Kiểm thử thêm q
 | Đề xuất theo ngôn ngữ CV, tùy chọn bản dịch | Một ngôn ngữ cố định | Phù hợp hồ sơ và mục tiêu ứng tuyển |
 | Duyệt từng đề xuất | Agent tự sửa hoặc tạo toàn CV | Kiểm soát sự thật và phiên bản |
 | Giữ sáu service, research riêng | Tách service agent/huấn luyện | Tận dụng repository, giới hạn vận hành |
-| MySQL auth, PostgreSQL nghiệp vụ | Hợp nhất toàn bộ DB | Giữ auth hiện có trong bản đầu |
+| Supabase Auth/PostgreSQL cho tài khoản | Giữ MySQL | Người dùng yêu cầu bỏ MySQL trong auth/tài khoản; nghiệp vụ giữ ownership riêng |
 | Một owner mỗi bảng | Chia ghi trạng thái/nội dung cùng bảng | Trách nhiệm rõ, giảm xung đột |
 | Lưu/xóa CV, consent riêng cho training | Chỉ phiên; chỉ dữ liệu giả lập | Cho xem lại và bảo vệ quyền người dùng |
 | Demo nhỏ, không OCR | Pilot rộng, có OCR | Phù hợp thời gian/tài nguyên |
@@ -155,3 +155,22 @@ Tài liệu này ghi thiết kế đã chốt, chưa sửa schema, code hoặc t
 
 Tham chiếu frontend/docs/frontend-design.md và frontend/AGENTS.md. Landing/demo công khai; đăng nhập trước upload thật. Luồng auth gồm đăng ký OTP, đăng nhập, khôi phục mật khẩu, kiểm tra phiên, refresh dùng chung và logout. Access token trong bộ nhớ, refresh qua cookie HttpOnly/Secure, không localStorage; SameSite/CSRF/CORS cần chốt theo deployment. Backend hiện dùng refreshToken JSON/body, chưa hỗ trợ thiết kế mới. UI lấy trạng thái từ server, giữ kết quả từng bước và phân biệt mất mạng với lỗi xử lý; chat ngắt đánh dấu chưa hoàn tất. Xóa hồ sơ chỉ hoàn tất khi server xác nhận mọi bước. Không tự sửa schema/code backend trong nhiệm vụ tài liệu này.
 
+
+## Cập nhật xác thực ngày 2026-10-02
+
+Người dùng đã chọn User Service kết nối Supabase Auth. Supabase quản lý danh tính, mật khẩu và xác minh email; Supabase PostgreSQL giữ hồ sơ ứng dụng và consent, liên kết bằng UUID Supabase; luồng auth/tài khoản mới không dùng MySQL. Quyết định này thay thế phần MySQL tự quản lý auth trước đây. Access token trong bộ nhớ, refresh cookie HttpOnly/Secure vẫn giữ nguyên. Không tự di chuyển tài khoản cũ. Phạm vi: đăng ký/xác minh, đăng nhập, recovery, phiên/logout, sửa họ tên, email chỉ đọc, đổi mật khẩu và consent. CV/AI và xóa dữ liệu liên service vẫn demo.
+
+Thiết kế và kế hoạch: [Supabase Auth](supabase-auth-design.md). Trạng thái: đã chọn phương án, chưa triển khai; cần kiểm chứng schema, SMTP/mẫu email và cấu hình deployment.
+
+
+## User Service Supabase — triển khai backend ngày 2026-10-02
+
+`sevices/3.user-service` đã chuyển auth và tài khoản sang Supabase Auth/PostgreSQL, bỏ MySQL/Redis/OTP-JWT tự quản lý và AWS avatar. Đã có đăng ký/xác minh/gửi lại, login, recovery, đổi mật khẩu, refresh/session qua cookie HttpOnly, logout local, hồ sơ và consent dùng UUID/RLS. API yêu cầu header chống CSRF và Origin allowlist; refresh token không trả trong JSON. Frontend chưa tích hợp.
+
+Migration và hướng dẫn: [User Service Supabase](../sevices/3.user-service/docs/supabase-setup.md). 23 kiểm thử backend mock/JWKS ký thật đạt; health 200 và Compose config hợp lệ. JWKS project thực tế là ES256. Kiểm tra chỉ đọc profiles/training_consents trả PGRST205: chưa sẵn sàng trong schema cache. Chưa áp dụng migration, cấu hình email OTP hoặc chạy E2E trên Supabase thật. Docker daemon chưa chạy nên chưa build/run image. Không tự di chuyển hoặc xóa database cũ.
+
+## Tích hợp demo local ngày 2026-10-03
+
+Frontend đã gọi User Service thật qua Vite proxy /auth và /health ở 127.0.0.1:5173 → 127.0.0.1:3001. Có đăng ký/xác minh/gửi lại/login/recovery, khôi phục phiên cookie khi reload, logout, sửa tên, consent và đổi mật khẩu. Access token chỉ ở bộ nhớ; request đồng thời refresh dùng chung, thử lại tối đa một lần; đổi mật khẩu không tự retry. CV/AI/chat/phiên bản vẫn demo riêng, không fallback API lỗi sang dữ liệu giả.
+
+Hướng dẫn: frontend/docs/local-demo.md; launcher: scripts/start-demo.ps1; User Service có npm run doctor chỉ đọc cấu hình. Đã chuẩn bị migration và hai mẫu email OTP. 10 test frontend và 23 test backend đạt, frontend build đạt; frontend/proxy health HTTP 200, session không cookie 401, thiếu CSRF 403. Chưa có trình duyệt điều khiển để kiểm tra UI/E2E. Supabase Auth/JWKS hoạt động nhưng profiles/training_consents chưa có trong schema cache, người dùng xác nhận chưa cấu hình Supabase; chưa áp dụng migration hoặc sửa email templates và chưa kiểm chứng tài khoản thật.
