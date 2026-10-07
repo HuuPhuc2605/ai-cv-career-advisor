@@ -70,6 +70,7 @@ class ParsePipeline:
         existing = self.repository.find_completed_by_hash(file_hash)
         if existing:
             extracted_data = ExtractedCvData.model_validate(existing["extracted_data"])
+            self.repository.save_extracted_data(task_id, cv_id, extracted_data.model_dump(mode="json"))
             self.publisher.publish_parsed(
                 CvParsed(taskId=task_id, cvId=cv_id, extractedData=extracted_data)
             )

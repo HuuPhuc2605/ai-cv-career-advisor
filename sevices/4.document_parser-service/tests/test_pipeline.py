@@ -92,7 +92,7 @@ def make_pipeline(storage, repository, publisher, extractor, llm):
 
 def test_duplicate_checksum_publishes_existing_result_without_parsing() -> None:
     existing = {"extracted_data": {"education": [], "experience": [], "skills": ["React"]}}
-    storage = FakeStorage(b"same cv")
+    storage = FakeStorage(b"%PDF-same cv")
     repository = FakeRepository(existing)
     publisher = FakePublisher()
     extractor = FakeExtractor()
@@ -106,6 +106,21 @@ def test_duplicate_checksum_publishes_existing_result_without_parsing() -> None:
     assert not storage.uploaded
     assert not extractor.called
     assert not llm.called
+    assert repository.saved is not None
+
+
+def test_invalid_llm_response_publishes_failure() -> None:
+    storage = FakeStorage(b"%PDF-new cv")
+    repository = FakeRepository()
+    publisher = FakePublisher()
+    extractor = FakeExtractor()
+
+    make_pipeline(storage, repository, publisher, extractor, InvalidLlm()).process(
+        "task", "cv", "https://input/cv.pdf", "pdf"
+    )
+
+    assert len(publisher.failed) == 1
+    assert publisher.failed[0].reason.value == "LLM_RESPONSE_INVALID"
     assert repository.saved is None
 
 

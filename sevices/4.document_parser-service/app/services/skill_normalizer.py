@@ -25,6 +25,5 @@ class SkillNormalizer:
             if not key:
                 continue
             canonical = SKILL_ALIASES.get(key) or self.find_canonical(key)
-            if canonical:
-                normalized.add(canonical)
+            normalized.add(canonical or skill.strip())
         return sorted(normalized)

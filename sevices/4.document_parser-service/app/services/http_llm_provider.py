@@ -4,6 +4,7 @@ from typing import Any
 import httpx
 
 from app.services.llm_client import LlmProviderResponse
+from app.schemas.extracted_data import ExtractedCvData
 
 
 class HttpLlmProvider:
@@ -35,9 +36,11 @@ class HttpLlmProvider:
                 }
             ],
             "generationConfig": {
-                "temperature": 0.2,
+                "temperature": 0.0,
                 "topP": 0.8,
-                "maxOutputTokens": 2048,
+                "maxOutputTokens": 8192,
+                "responseMimeType": "application/json",
+                "responseJsonSchema": ExtractedCvData.model_json_schema(by_alias=True),
             },
         }
         url = (
