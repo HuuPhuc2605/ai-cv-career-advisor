@@ -9,7 +9,7 @@
 - Hệ sinh thái xử lý văn bản/AI mạnh (pdfplumber, python-docx, các SDK LLM đều native Python).
 - Celery + broker (RabbitMQ/Redis) phù hợp cho job nặng, chạy lâu (extract + gọi LLM) mà không block service.
 
-> **Không dùng Vector DB/pgvector** ở service này (và cả hệ thống, cho phiên bản đồ án hiện tại). BERT semantic matching chỉ được dùng bên **Matcher & Gap Analysis Service** — xem `04-matcher-gap-tech.md`.
+> **Không dùng Vector DB/pgvector** ở service này (và cả hệ thống, cho phiên bản đồ án hiện tại). BERT semantic matching chỉ được dùng bên **Matcher & Gap Analysis Service** — xem `05-matcher-gap-tech.md`.
 
 ## Framework & Thư viện
 
@@ -276,6 +276,9 @@ def process_cv(self, cv_id: str, task_id: str):
         extracted_data = asyncio.run(llm_client.extract_structured_data(normalized))
     except asyncio.TimeoutError:
         publisher.publish_failed(task_id, cv_id, "LLM_TIMEOUT")
+        return
+    except LlmResponseError:
+        publisher.publish_failed(task_id, cv_id, "LLM_RESPONSE_INVALID")
         return
 
     extracted_data["skills"] = skill_normalizer.normalize(extracted_data["skills"])

@@ -17,8 +17,15 @@ class ParseResultPublisher:
         self._publish("cv.parse.failed", event.model_dump(by_alias=True))
 
     def _publish(self, routing_key: str, payload: dict[str, object]) -> None:
-        with Connection(self.broker_url) as connection:
-            producer = Producer(connection)
+        self.publish(routing_key, payload)
+
+    def publish(self, routing_key: str, payload: dict[str, object]) -> None:
+        returned = []
+        def on_return(*args):
+            returned.append(True)
+        with Connection(self.broker_url, connect_timeout=5,
+                        transport_options={"confirm_publish": True}) as connection:
+            producer = Producer(connection, on_return=on_return)
             producer.publish(
                 json.dumps(payload),
                 exchange=self.exchange,
@@ -27,4 +34,8 @@ class ParseResultPublisher:
                 content_type="application/json",
                 delivery_mode=2,
                 declare=[self.exchange],
+                mandatory=True,
+                timeout=10,
             )
+            if returned:
+                raise ConnectionError("Result has no bound queue")

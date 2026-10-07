@@ -2,6 +2,9 @@ from io import BytesIO
 
 import pdfplumber
 from docx import Document
+from docx.oxml.ns import qn
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 
 
 class TextExtractor:
@@ -21,4 +24,36 @@ class TextExtractor:
     @staticmethod
     def _extract_docx(file_content: bytes) -> str:
         document = Document(BytesIO(file_content))
-        return "\n".join(paragraph.text for paragraph in document.paragraphs)
+        blocks = []
+        for child in document.element.body:
+            if child.tag == qn("w:p"):
+                blocks.append(Paragraph(child, document).text)
+            elif child.tag == qn("w:tbl"):
+                table = Table(child, document)
+                blocks.extend(" | ".join(cell.text for cell in row.cells) for row in table.rows)
+        return "\n".join(blocks)
+
+    def extract_segments(self, content: bytes, file_type: str) -> list[dict[str, object]]:
+        if file_type == "pdf":
+            with pdfplumber.open(BytesIO(content)) as document:
+                if len(document.pages) > 100:
+                    raise ValueError("Too many pages")
+                return [
+                    {"sourceId": f"page-{i + 1}", "text": page.extract_text() or "",
+                     "location": {"page": i + 1}}
+                    for i, page in enumerate(document.pages)
+                ]
+        document = Document(BytesIO(content))
+        segments = []
+        for index, child in enumerate(document.element.body):
+            if child.tag == qn("w:p"):
+                segments.append({"sourceId": f"paragraph-{index}",
+                                 "text": Paragraph(child, document).text,
+                                 "location": {"paragraph": index}})
+            elif child.tag == qn("w:tbl"):
+                for row_index, row in enumerate(Table(child, document).rows):
+                    for cell_index, cell in enumerate(row.cells):
+                        segments.append({"sourceId": f"table-{index}-{row_index}-{cell_index}",
+                                         "text": cell.text,
+                                         "location": {"table": index, "row": row_index, "cell": cell_index}})
+        return segments

@@ -15,6 +15,11 @@ class SqlAlchemyParserRepository:
         self.session_factory = session_factory
 
     def find_completed_by_hash(self, file_hash: str) -> Mapping[str, object] | None:
+        # Cross-document hash reuse is disabled until owner/model/catalog cache
+        # scoping is represented in the persistence contract.
+        return None
+
+    def _legacy_unscoped_lookup(self, file_hash: str) -> Mapping[str, object] | None:
         with self.session_factory() as session:
             statement = (
                 select(CvAnalysis)

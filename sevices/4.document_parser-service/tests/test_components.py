@@ -11,7 +11,7 @@ from app.services.skill_normalizer import SkillNormalizer
 
 def test_file_validator_accepts_pdf_and_hashes_content() -> None:
     validator = FileValidator(10)
-    assert validator.validate(b"pdf", "pdf").ok
+    assert validator.validate(b"%PDF-1", "pdf").ok
     assert len(validator.checksum(b"pdf")) == 64
 
 
@@ -36,7 +36,7 @@ def test_requested_event_keeps_contract_field_names() -> None:
     event = CvParseRequested.model_validate(
         {"taskId": "t", "cvId": "c", "fileUrl": "u", "fileType": "docx"}
     )
-    assert event.model_dump(by_alias=True) == {
+    assert event.model_dump(by_alias=True, include={"task_id", "cv_id", "file_url", "file_type"}) == {
         "taskId": "t",
         "cvId": "c",
         "fileUrl": "u",

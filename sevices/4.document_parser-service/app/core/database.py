@@ -20,7 +20,9 @@ def get_engine():
         database_url = get_settings().database_url
         if not database_url:
             raise RuntimeError("DATABASE_URL is required for database access")
-        _engine = create_engine(database_url, pool_pre_ping=True)
+        options = {"connect_timeout": 5} if database_url.startswith("postgresql") else {}
+        _engine = create_engine(database_url, pool_pre_ping=True, pool_timeout=5,
+                                connect_args=options)
     return _engine
 
 
