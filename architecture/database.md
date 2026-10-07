@@ -1,5 +1,5 @@
-# Database Architecture
 
+ # Database Architecture
 ## 1. Tổng quan
 
 Hệ thống dùng **một PostgreSQL dùng chung** cho toàn bộ service nghiệp vụ (không tách DB theo từng service — phù hợp quy mô đồ án). Ranh giới trách nhiệm được giữ ở mức **logic**: mỗi bảng chỉ có đúng 1 service được phép ghi (write owner), các service khác chỉ được đọc (xem mục 3).

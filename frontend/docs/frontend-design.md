@@ -1,0 +1,200 @@
+﻿# Thiết kế frontend CViva
+
+Ngày chốt: 2026-10-02. Thiết kế đã được người dùng xác nhận qua brainstorming. Đã có UI React demo theo [ghi chú triển khai](ui-implementation.md); chưa tích hợp hoặc thay đổi backend.
+
+## 1. Phạm vi và giới hạn
+
+- React + TypeScript + Vite cho sinh viên IT/fresher; giữ phong cách trung tính, tím AI của landing page.
+- Landing/demo công khai; đăng nhập trước khi upload hồ sơ thật.
+- CV bắt buộc, JD tùy chọn; hệ thống tự suy ra chế độ, không có bộ chọn chế độ.
+- Kiểm tra nội dung trích xuất → xác nhận mục tiêu → phân tích → chat → duyệt sửa → lưu phiên bản → xuất PDF.
+- Giữ dữ kiện và bản CV gốc; consent huấn luyện riêng, mặc định không chọn.
+- Nhóm 2–3 người bảo trì; demo tối đa 10 người đồng thời. Mục tiêu xử lý dưới 60 giây cần đo thực tế, không tính thời gian chờ người dùng.
+- Không OCR, đa ngành, tự nộp hồ sơ, tạo thêm thành tích hoặc tích hợp tuyển dụng trong bản đầu; chưa yêu cầu hoạt động 24/7.
+
+Frontend hiện tại là UI React/TypeScript/Vite demo. Cấu trúc, trạng thái và đường dẫn bên dưới mô tả thiết kế đích; không phải bằng chứng API đã tồn tại. Giới hạn bản demo được ghi trong README.md và ui-implementation.md.
+
+## 2. Cấu trúc và phụ thuộc
+
+```text
+frontend/
+├── public/
+├── src/
+│   ├── app/                 # Router, providers, layouts
+│   ├── pages/               # Ghép các tính năng thành trang
+│   ├── features/
+│   │   ├── auth/
+│   │   ├── documents/
+│   │   ├── analysis/
+│   │   ├── chat/
+│   │   ├── cv-editor/
+│   │   └── account/
+│   ├── shared/
+│   │   ├── ui/
+│   │   ├── api/
+│   │   ├── config/
+│   │   ├── lib/
+│   │   └── styles/
+│   └── mocks/
+├── docs/
+└── AGENTS.md
+```
+
+Trong feature chỉ tạo `components`, `api`, `hooks`, `types`, `schemas` khi cần. `app/pages` ghép feature; feature sử dụng shared; shared không import ngược app/pages/features. Tránh import nội bộ chéo feature; phối hợp ở page hoặc lớp điều phối ứng dụng.
+
+Component không gọi fetch trực tiếp. Feature API đi qua HTTP client chung và Gateway, không gọi trực tiếp các service nội bộ. TypeScript strict; kiểm tra dữ liệu API lúc chạy. Tách trạng thái server, trạng thái phiên xác thực và trạng thái UI; không đưa tất cả vào global store. Cache dữ liệu server gắn với user và phiên bản đầu vào.
+
+Thư viện router, cache, form, validation và bộ icon chưa chốt; chọn khi lập kế hoạch triển khai, tránh coi đây là dependency đã được cài.
+
+## 3. Trang và điều hướng
+
+| Màn hình | Quyền truy cập | Trách nhiệm |
+| --- | --- | --- |
+| Landing/demo | Công khai | Giới thiệu và minh họa, phân biệt rõ với dữ liệu thật |
+| Đăng nhập/đăng ký/OTP/quên mật khẩu | Công khai | Tạo và khôi phục phiên |
+| Workspace | Đã đăng nhập | Danh sách phiên, tạo phân tích mới |
+| Chuẩn bị và kiểm tra tài liệu | Chủ sở hữu phiên | Upload và xác nhận dữ liệu trích xuất |
+| Kết quả và chat | Chủ sở hữu phiên | Dẫn chứng, gap, điểm, phản hồi streaming |
+| Chỉnh sửa và phiên bản | Chủ sở hữu phiên | So sánh, duyệt, lưu, xuất |
+| Tài khoản và dữ liệu | Đã đăng nhập | Hồ sơ, consent, xóa hồ sơ |
+
+Route guard hỗ trợ UX; backend kiểm tra ownership của tài liệu, phiên, chat, đề xuất và tệp xuất. ID trên URL không cấp quyền truy cập. Đường dẫn route cụ thể được chốt khi triển khai router.
+
+## 4. Xác thực
+
+```mermaid
+flowchart LR
+    A[Landing] --> B[Đăng nhập]
+    A --> D[Đăng ký: họ tên, email, mật khẩu]
+    D --> E[Xác minh OTP email]
+    E --> B
+    B --> C[Workspace hoặc trang nội bộ đang chờ]
+    B --> F[Quên mật khẩu]
+    F --> G[OTP và mật khẩu mới]
+    G --> B
+```
+
+- Xác nhận mật khẩu là kiểm tra frontend, không cần gửi lại backend. Thời hạn/gửi lại OTP do server quyết định; không tự đặt quyền gửi lại.
+- Chỉ cho redirect nội bộ sau đăng nhập. Khởi động ứng dụng có trạng thái kiểm tra phiên trước khi render trang bảo vệ.
+- Access token trong bộ nhớ. Refresh token qua cookie HttpOnly, Secure; SameSite, CORS và chống CSRF theo topology deployment được chốt sau. Không lưu token vào localStorage.
+- Request cần xác thực gặp 401 có thể refresh một lần; các request đồng thời dùng chung một tác vụ refresh. Không refresh lặp trên chính endpoint login/refresh. Thử lại request gốc tối đa một lần; mutation cần quy tắc idempotency từ backend.
+- Refresh thất bại: đóng stream, xóa dữ liệu cá nhân khỏi cache, yêu cầu đăng nhập. Khôi phục phiên phân tích thuộc đúng user từ server sau đăng nhập, không khôi phục cache của tài khoản khác.
+- Đăng xuất yêu cầu backend thu hồi refresh token, xóa cookie; frontend luôn xóa phiên/cache và đóng stream. Nếu mất mạng, không tuyên bố backend đã thu hồi thành công.
+
+Hiện User Service trả refreshToken trong JSON và nhận qua body; cookie là thiết kế mới cần cập nhật backend và hợp đồng. API đăng ký OTP, đăng nhập, quên/reset mật khẩu đã có code nhưng khả năng vận hành còn phụ thuộc cấu hình. Không giả định endpoint gửi lại OTP đã tồn tại.
+
+## 5. Tự xác định chế độ và xử lý tài liệu
+
+| Đầu vào | Chế độ/kết quả |
+| --- | --- |
+| CV, không JD | career_reference; xác nhận vị trí trước phân tích chi tiết |
+| CV và JD | specific_jd; JD tải lên là nguồn yêu cầu chính |
+| Chỉ JD hoặc không CV | Yêu cầu bổ sung CV, chưa tiếp tục |
+| Có JD nhưng JD lỗi | Sửa/tải lại/bỏ JD rõ ràng; không âm thầm chuyển chế độ |
+
+Frontend hiển thị chế độ suy ra; backend xác định lại từ tài liệu gắn với phiên, không tin mode client. Tách vùng chọn CV/JD, không suy ra vai trò tệp theo thứ tự kéo-thả. CV/JD PDF hoặc DOCX, tối đa 10 MB/tệp; backend kiểm tra lại. TXT của demo chưa là định dạng chính thức.
+
+```mermaid
+flowchart TD
+    A[Đăng nhập, tạo phiên] --> B[Upload CV bắt buộc, JD tùy chọn]
+    B --> C[Trích xuất và nhận diện ngôn ngữ]
+    C --> D[Người dùng kiểm tra, hiệu chỉnh, xác nhận]
+    D --> E{Có JD trong phiên?}
+    E -->|Không| F[Xác nhận vị trí mục tiêu]
+    E -->|Có| G[Làm rõ và xác nhận yêu cầu JD]
+    F --> H[Đối chiếu danh mục và JD mẫu đã duyệt]
+    G --> I[Đối chiếu JD tải lên]
+    H --> J[Kết quả và chat]
+    I --> J
+    J --> K[So sánh và duyệt từng đề xuất]
+    K --> L[Lưu phiên bản và xuất PDF]
+```
+
+Chỉ CV: người dùng chọn vị trí hoặc xác nhận tối đa ba gợi ý có lý do; không đủ bằng chứng thì chọn thủ công. CV + JD: yêu cầu thiếu/mâu thuẫn cần làm rõ trước chấm. Hỗ trợ Việt/Anh và khác ngôn ngữ; đề xuất mặc định theo CV, chọn ngôn ngữ giải thích riêng và tùy chọn bản dịch.
+
+Mỗi nhận xét gắn nguồn, yêu cầu và đoạn CV. Phân biệt có bằng chứng / bằng chứng chưa đủ / chưa thấy bằng chứng, không khẳng định ứng viên thiếu kỹ năng chỉ vì CV không nêu. Điểm theo tiêu chí hệ thống, không phải xác suất trúng tuyển.
+
+## 6. Phiên bản, chỉnh sửa và streaming
+
+- Phiên tham chiếu analysisId/taskId, phiên bản CV và JD nếu có. Thêm/bỏ JD hoặc sửa nội dung đầu vào tạo phiên bản mới; kết quả cũ chỉ xem lịch sử, không áp dụng vào bản mới.
+- Mỗi đề xuất gồm nội dung gốc/mới, lý do, dẫn chứng, mục CV, phiên bản đầu vào và trạng thái duyệt. Người dùng chấp nhận/từ chối từng mục; backend lưu quyết định. Chưa có ACK thì chưa hiển thị đã lưu thành công.
+- Duyệt đề xuất không ghi đè bản gốc. Chỉ phiên bản đã duyệt được xuất PDF; dùng một mẫu trong bản đầu. Đề xuất thiếu căn cứ chuyển thành câu hỏi bổ sung.
+- Chat gắn đúng phiên và đầu vào. Không tự áp dụng sửa, không tự tính lại điểm thay Matcher. Render dữ liệu và Markdown an toàn, không thực thi HTML/chỉ dẫn trong CV/JD.
+- Streaming giữ phần nhận được khi ngắt và đánh dấu chưa hoàn tất. Reconnect lấy trạng thái server trước gửi tiếp, tránh gửi trùng. Resume cần contract messageId/thứ tự/chunk và xác thực kết nối; chưa coi contract chunk/done hiện tại đủ cho resume.
+- Không đưa access token dài hạn vào URL streaming. Cơ chế xác thực qua Gateway cần chốt cùng backend; tài liệu cũ dùng query token không tự động đáp ứng thiết kế phiên mới.
+
+## 7. Trạng thái và lỗi
+
+Đây là trạng thái UX, không tự thay enum backend; cần ánh xạ contract khi triển khai.
+
+| Trạng thái | Giao diện/hành động |
+| --- | --- |
+| Chuẩn bị | CV bắt buộc, JD tùy chọn, chế độ suy ra |
+| Upload/trích xuất | Bước hiện tại, ngăn gửi trùng |
+| Chờ xác nhận | Kiểm tra/sửa nội dung, xác nhận vị trí hoặc yêu cầu JD |
+| Phân tích | Tiến trình server, không tạo phần trăm giả |
+| Có kết quả | Điểm, dẫn chứng, gap, chat |
+| Duyệt sửa | So sánh, chấp nhận/từ chối từng mục |
+| Lưu/xuất | Trạng thái lưu phiên bản/tạo PDF |
+| Lỗi | Bước lỗi, kết quả đã giữ, hành động thử lại phù hợp |
+
+Lỗi validation ở cạnh trường nhập; giữ dữ liệu form phù hợp, không lưu mật khẩu/OTP. Lỗi quyền không retry như lỗi mạng. Mất mạng không đồng nghĩa workflow thất bại; tải lại/reconnect đọc trạng thái server. Timeout không khởi tạo phiên trùng; cần contract idempotency và tìm lại request đã gửi. Retry có giới hạn do contract quyết định.
+
+PDF ảnh/lỗi trích xuất: báo phần không đọc được, cho nhập/sửa thủ công, chưa OCR. Xóa hồ sơ có xác nhận, báo đang xóa/lỗi/hoàn tất theo server; chỉ hoàn tất khi dữ liệu và object storage liên quan đã được xử lý.
+
+## 8. UI và dữ liệu cá nhân
+
+Design tokens nền trung tính/tím AI; UI dùng component chung, icon nhất quán. Label rõ, focus bàn phím, alternative cho kéo-thả, lỗi không chỉ biểu thị bằng màu, reduced motion và streaming thông báo theo cụm thay vì từng ký tự. Kiểm tra mobile/desktop, không tràn ngang.
+
+Không lưu token, CV, JD, nội dung chat vào localStorage hoặc log/analytics. Không đưa CV thật vào Git hoặc fixtures. Biến Vite là công khai, không chứa secret. Consent huấn luyện tách thao tác upload, mặc định tắt. Không hứa xóa hồ sơ sẽ loại bỏ ảnh hưởng khỏi mô hình đã huấn luyện.
+
+## 9. Kiểm thử và tiêu chí nghiệm thu
+
+Khi triển khai, kiểm thử quy tắc suy ra mode; runtime validation; refresh dùng chung và retry giới hạn; route/ownership; đề xuất theo phiên bản; ngắt streaming; xóa cache khi đổi tài khoản.
+
+Kiểm thử tích hợp/toàn luồng với hồ sơ giả lập và mock dịch vụ ngoài:
+
+- Đăng ký → OTP → đăng nhập; quên mật khẩu; hết phiên và logout.
+- Chỉ CV → kiểm tra trích xuất → xác nhận vị trí → kết quả → duyệt → xuất.
+- CV + JD, bốn tổ hợp Việt/Anh; JD thiếu/mâu thuẫn; JD lỗi không đổi mode ngầm.
+- Thêm/bỏ JD sau kết quả, chặn áp dụng đề xuất cũ.
+- File sai/quá lớn, PDF ảnh, timeout, tải lại, mất mạng, stream gián đoạn.
+- Truy cập hồ sơ người khác bị backend từ chối; không rò dữ liệu qua cache.
+- Xóa thất bại một bước không báo hoàn tất; consent không được chọn sẵn.
+- Keyboard, reduced motion, màn hình 375/768/1024/1440 px.
+
+Đo độ trễ từng bước và tổng với tải demo; không công bố đạt dưới 60 giây khi chưa đo. Không yêu cầu coverage tùy ý. UI demo đã qua typecheck/build và hai kiểm thử quy tắc đầu vào; ma trận tích hợp/E2E này chưa được thực hiện đầy đủ.
+
+## 10. Nhật ký quyết định
+
+| Chốt | Phương án khác | Lý do |
+| --- | --- | --- |
+| React + TypeScript + Vite | JS thuần; Next.js | UI nhiều trạng thái, type rõ, vận hành phù hợp demo |
+| Cấu trúc theo feature | Chia toàn bộ theo loại tệp | Dễ phân công và giữ ranh giới nghiệp vụ |
+| Access token bộ nhớ, refresh cookie | Token trong localStorage; JSON refresh hiện tại | Giảm phơi bày token; cần thay đổi backend |
+| Đăng nhập trước upload thật | Upload công khai | Quản lý ownership, lịch sử, dữ liệu cá nhân |
+| Mode tự suy ra theo JD | Chọn chế độ thủ công | Giảm thao tác và tránh mode mâu thuẫn đầu vào |
+| JD lỗi phải sửa/bỏ rõ ràng | Tự chuyển chỉ CV | Giữ đúng mục tiêu phân tích của người dùng |
+| Xác nhận trích xuất/mục tiêu trước phân tích | Phân tích tự động ngay upload | Kiểm soát đầu vào và dẫn chứng |
+| Duyệt từng mục, giữ bản gốc | AI tự áp dụng | Giữ sự thật, kiểm soát phiên bản |
+| Trạng thái server là nguồn chuẩn | State frontend quyết định tiến trình | Khôi phục sau reload/mất kết nối |
+| Mock bật rõ ràng | Fallback sang demo khi API lỗi | Không làm người dùng hiểu nhầm kết quả thật |
+
+## 11. Việc còn mở và phụ thuộc backend
+
+Chốt topology và cookie/CSRF/CORS; cập nhật login/refresh/logout; chốt API/event cho JD, xác nhận trích xuất/vị trí, version, duyệt sửa, export, delete và consent; streaming authentication/resume/idempotency. Hợp đồng cũ Workflow/Advisor chưa bao phủ đầy đủ scope mới; cần đồng bộ trước tích hợp.
+
+Chưa chọn thư viện frontend, đường dẫn route, thời hạn lưu dữ liệu, SLA hoặc retry timing mới. Model, ba nhóm vị trí cuối cùng và nguồn dữ liệu vẫn theo danh sách việc mở của kiến trúc tổng thể. Rủi ro đã được trao đổi: chất lượng song ngữ, nội dung thiếu căn cứ, timeout, quyền truy cập và tính nhất quán phiên bản; thiết kế có biện pháp xử lý nhưng chưa là bằng chứng chúng đã được kiểm chứng.
+
+## Cập nhật xác thực ngày 2026-10-02
+
+Người dùng đã chọn User Service kết nối Supabase Auth. Supabase quản lý danh tính, mật khẩu và xác minh email; Supabase PostgreSQL giữ hồ sơ ứng dụng và consent, liên kết bằng UUID Supabase; luồng auth/tài khoản mới không dùng MySQL. Quyết định này thay thế phần MySQL tự quản lý auth trước đây. Access token trong bộ nhớ, refresh cookie HttpOnly/Secure vẫn giữ nguyên. Không tự di chuyển tài khoản cũ. Phạm vi: đăng ký/xác minh, đăng nhập, recovery, phiên/logout, sửa họ tên, email chỉ đọc, đổi mật khẩu và consent. CV/AI và xóa dữ liệu liên service vẫn demo.
+
+Thiết kế và kế hoạch: [Supabase Auth](../../architecture/supabase-auth-design.md). Trạng thái: đã chọn phương án, chưa triển khai; cần kiểm chứng schema, SMTP/mẫu email và cấu hình deployment.
+
+
+## Tích hợp demo local ngày 2026-10-03
+
+Frontend đã gọi User Service thật qua Vite proxy /auth và /health ở 127.0.0.1:5173 → 127.0.0.1:3001. Có đăng ký/xác minh/gửi lại/login/recovery, khôi phục phiên cookie khi reload, logout, sửa tên, consent và đổi mật khẩu. Access token chỉ ở bộ nhớ; request đồng thời refresh dùng chung, thử lại tối đa một lần; đổi mật khẩu không tự retry. CV/AI/chat/phiên bản vẫn demo riêng, không fallback API lỗi sang dữ liệu giả.
+
+Hướng dẫn: frontend/docs/local-demo.md; launcher: scripts/start-demo.ps1; User Service có npm run doctor chỉ đọc cấu hình. Đã chuẩn bị migration và hai mẫu email OTP. 10 test frontend và 23 test backend đạt, frontend build đạt; frontend/proxy health HTTP 200, session không cookie 401, thiếu CSRF 403. Chưa có trình duyệt điều khiển để kiểm tra UI/E2E. Supabase Auth/JWKS hoạt động nhưng profiles/training_consents chưa có trong schema cache, người dùng xác nhận chưa cấu hình Supabase; chưa áp dụng migration hoặc sửa email templates và chưa kiểm chứng tài khoản thật.

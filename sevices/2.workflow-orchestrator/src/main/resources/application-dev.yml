@@ -1,0 +1,11 @@
+spring:
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+
+logging:
+  level:
+    com.aicv.workflow: DEBUG
+    org.springframework.statemachine: INFO
+    org.springframework.amqp: INFO

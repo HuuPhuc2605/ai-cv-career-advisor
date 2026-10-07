@@ -1,4 +1,19 @@
 # Matcher & Gap Analysis Service — Architecture Contract
+## Matching Algorithm Rules
+
+1. Normalize candidate skills và required skills trước khi matching.
+2. Exact Match được thực hiện trước.
+3. Chỉ các required skill chưa exact-match mới được đưa vào BERT.
+4. BERT trả semantic_score từ 0–1 bằng cosine similarity.
+5. Nếu semantic_score >= SEMANTIC_THRESHOLD → semantic match.
+6. Matching Score:
+   final_score =
+   WEIGHT_EXACT * exact_score +
+   WEIGHT_SEMANTIC * semantic_score
+7. Threshold và weight phải lấy từ config.
+8. Không tự suy diễn required_level hoặc importance nếu DB là NULL.
+9. Không tự dùng BERT để xác định proficiency.
+10. Gap Analysis dùng rule-based, không dùng AI để quyết định gap.
 
 ## 1. Responsibility
 

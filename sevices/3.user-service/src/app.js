@@ -1,30 +1,37 @@
-const express = require("express");
-const cors = require("cors");
-const fs = require("fs");
-const path = require("path");
+﻿const express = require('express');
+const cors = require('cors');
+const { loadEnv } = require('./config/env');
+const { createSupabase } = require('./config/supabase');
+const { createVerifier } = require('./utils/jwt.utils');
+const { createUserRepository } = require('./repositories/user.repository');
+const { createAuthService } = require('./services/auth.service');
+const { createAuthController } = require('./controllers/auth.controller');
+const { createAuthRoutes } = require('./routes/auth.routes');
+const errorHandler = require('./middlewares/errorHandler');
 
-const authRoutes = require("./routes/auth.routes");
-const errorHandler = require("./middlewares/errorHandler");
-
-function createApp() {
+function createApp({ config = loadEnv(), supabase = createSupabase(config), verifyJwt = createVerifier(config) } = {}) {
+  const users = createUserRepository(supabase);
+  const auth = createAuthService(supabase, users, verifyJwt);
   const app = express();
-
-  const uploadsDir = path.join(__dirname, "../uploads");
-  const avatarUploadsDir = path.join(uploadsDir, "avatars");
-  fs.mkdirSync(avatarUploadsDir, { recursive: true });
-
-  app.use(cors());
-  app.use(express.json());
-  app.use("/uploads", express.static(uploadsDir));
-
-  app.get("/health", (_req, res) => {
-    res.json({ status: "ok" });
+  app.disable('x-powered-by');
+  app.use(cors({
+    origin: (origin, callback) => callback(null, !origin || config.origins.includes(origin)),
+    credentials: true, methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Protection'],
+  }));
+  app.use('/auth', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  app.use('/auth', (req, res, next) => {
+    if (req.headers.origin && !config.origins.includes(req.headers.origin)) return res.status(403).json({ error: 'Origin không được phép.' });
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('X-CSRF-Protection') !== '1') {
+      return res.status(403).json({ error: 'Thiếu header chống CSRF.' });
+    }
+    next();
   });
-
-  app.use("/auth", authRoutes);
+  app.use(express.json({ limit: '16kb', strict: true }));
+  app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'user-service' }));
+  app.use('/auth', createAuthRoutes(createAuthController(auth, users, config), config));
+  app.use((_req, res) => res.status(404).json({ error: 'API không tồn tại.' }));
   app.use(errorHandler);
-
   return app;
 }
-
 module.exports = { createApp };

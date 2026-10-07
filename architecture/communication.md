@@ -95,3 +95,7 @@
 
 - `taskId`: sinh tại Workflow Orchestrator khi bắt đầu workflow, truyền xuyên suốt mọi event liên quan (parse, match, notification) — dùng để trace 1 lượt xử lý CV trong log.
 - `requestId`: sinh tại API Gateway cho mỗi request REST, chỉ xuất hiện trong response lỗi (`meta.requestId`) — dùng để tra log 1 request cụ thể từ phía client.
+
+## Hợp đồng User Service Supabase (2026-10-02)
+
+API trực tiếp dưới /auth được mô tả tại [User Service Supabase](../sevices/3.user-service/docs/supabase-setup.md). Trong service này response JSON trực tiếp; envelope /api/v1 ở trên vẫn là thiết kế Gateway chưa triển khai. userId là UUID Supabase; token kiểm tra qua JWKS. Refresh/session nhận cookie HttpOnly, không nhận refreshToken body; mọi POST/PUT yêu cầu X-CSRF-Protection: 1. Recovery, gửi lại và xác minh email là endpoint công khai có rate limit; profile/consent yêu cầu Bearer JWT. Gateway/proxy cần giữ Set-Cookie, Cookie, Origin và header CSRF, đồng thời ánh xạ prefix/path cookie theo topology. Avatar API cũ trả 410; contract mới thay thế luồng JWT/refresh JSON cũ của User Service.
