@@ -29,7 +29,6 @@ public class StateMachineConfig extends EnumStateMachineConfigurerAdapter<Workfl
                 .initial(WorkflowState.PENDING)
                 .states(EnumSet.allOf(WorkflowState.class))
                 .end(WorkflowState.COMPLETED)
-                .end(WorkflowState.FAILED)
                 .end(WorkflowState.CANCELLED);
     }
 

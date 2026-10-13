@@ -11,6 +11,13 @@ class UploadValidationError(ValueError):
 
 
 class UploadRepository:
+    def register_document(self, cv_id: str, owner: str, reference: str, kind: str,
+                          digest: str, document_type: str) -> dict:
+        return get_supabase().request("POST", "rpc/parser_register_document", {
+            "p_cv_id": cv_id, "p_user_id": owner, "p_file_url": reference,
+            "p_file_type": kind.upper(), "p_file_hash": digest, "p_document_type": document_type,
+        })
+
     def check_schema(self) -> None:
         result = get_supabase().request("POST", "rpc/parser_upload_health", {})
         if not isinstance(result, dict) or result.get("status") != "ready" or result.get("contractVersion") != 1:
@@ -29,7 +36,10 @@ class DocumentUploadService:
         self.storage = storage or build_storage()
         self.repository = repository or UploadRepository()
 
-    def upload(self, content: bytes, filename: str, owner: str, upload_id: str) -> dict:
+    def upload(self, content: bytes, filename: str, owner: str, upload_id: str,
+               document_type: str = "cv") -> dict:
+        if document_type not in ("cv", "jd"):
+            raise UploadValidationError("DOCUMENT_ROLE_INVALID")
         identity = UUID(upload_id)
         kind = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
         validation = self.validator.validate(content, kind)
@@ -43,7 +53,10 @@ class DocumentUploadService:
         mime = "application/pdf" if kind == "pdf" else (
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
         reference = self.storage.upload(content, key, mime)
-        row = self.repository.register("cv_" + identity.hex, owner, reference, kind, digest)
+        if document_type == "jd":
+            row = self.repository.register_document("cv_" + identity.hex, owner, reference, kind, digest, document_type)
+        else:
+            row = self.repository.register("cv_" + identity.hex, owner, reference, kind, digest)
         if row["file_url"] != reference:
             # A confirmed deduplication result makes this candidate unreferenced.
             self.storage.delete(reference)

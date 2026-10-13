@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif:wght@400;600;700&family=Public+Sans:wght@400;500;600&display=swap');
 :root {
   font-family: Inter, 'Segoe UI', sans-serif;
   font-synthesis: none;
@@ -241,7 +241,7 @@ button:disabled {
 .panel {
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 8px 30px #28213f05;
+  box-shadow: var(--subtle-shadow);
   padding: 25px;
   background: var(--surface);
   transition:
@@ -305,7 +305,7 @@ button:disabled {
 }
 .form-message {
   padding: 12px 15px;
-  border: 1px solid #dfd3f4;
+  border: 1px solid var(--accent-border);
   font-size: 12px;
   border-radius: 8px;
   line-height: 1.7;
@@ -470,7 +470,7 @@ hr {
 }
 .sidebar-tip {
   margin: auto 0 25px;
-  border: 1px solid #e7ddf8;
+  border: 1px solid var(--accent-border);
   border-radius: 11px;
   padding: 18px 15px;
   background: var(--surface-alt);
@@ -515,7 +515,7 @@ hr {
   place-items: center;
   width: 34px;
   height: 34px;
-  background: #eae1fa;
+  background: var(--soft);
   color: var(--primary);
   border-radius: 50%;
   font-size: 12px;
@@ -680,7 +680,7 @@ hr {
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  border: 1.5px dashed #cbb9ec;
+  border: 1.5px dashed var(--accent-border);
   border-radius: 10px;
   padding: 25px;
   color: var(--primary);
@@ -733,7 +733,7 @@ hr {
   display: flex;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid #ebe4f5;
+  border: 1px solid var(--line);
   border-radius: 8px;
   margin-top: 20px;
   background: var(--soft);
@@ -1539,17 +1539,17 @@ hr {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #e4d7ef;
+  background: var(--soft);
   display: grid;
   place-items: center;
   font-size: 8px;
-  color: #5f447b;
+  color: var(--accent-text);
 }
 .avatar-stack span:nth-child(2) {
-  background: #dbe8e2;
+  background: var(--green-bg);
 }
 .avatar-stack span:nth-child(3) {
-  background: #ead6d9;
+  background: var(--danger-bg);
 }
 .hero-preview {
   position: relative;
@@ -1579,7 +1579,7 @@ hr {
   align-items: center;
   gap: 14px;
   justify-content: center;
-  border: 1.5px dashed #cbb9ec;
+  border: 1.5px dashed var(--accent-border);
   border-radius: 11px;
   padding: 28px 16px;
   color: var(--primary);
@@ -1740,7 +1740,7 @@ hr {
 }
 .landing-end {
   text-align: center;
-  border: 1px solid #e3d7f4;
+  border: 1px solid var(--accent-border);
   border-radius: 17px;
   padding: 45px 20px;
   color: var(--primary);
@@ -1843,7 +1843,7 @@ hr {
     position: fixed;
     inset: 0;
     z-index: 25;
-    background: #24183566;
+    background: var(--overlay);
   }
   .workspace-body {
     margin: 0;
@@ -2316,7 +2316,7 @@ hr {
 @media (hover: hover) and (pointer: fine) {
   .button:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 6px 18px #743ee827;
+    box-shadow: var(--cta-shadow);
   }
   .button:hover:not(:disabled) svg:last-child {
     transform: translateX(2px);
@@ -2399,3 +2399,6 @@ hr {
 .form-fields:disabled { opacity: .7; }
 button:disabled { cursor: wait; }
 .session-status { max-width: 620px; margin: 4rem auto; padding: 2rem; }
+.live-parser-panel { padding: 24px; display: grid; gap: 16px; }
+.live-parser-panel input[type="file"] { max-width: 100%; }
+.parser-json { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow: auto; padding: 20px; border-radius: 12px; background: var(--surface, #f5f3f4); font-size: 13px; }

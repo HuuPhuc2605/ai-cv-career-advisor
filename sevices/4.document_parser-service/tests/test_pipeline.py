@@ -122,18 +122,3 @@ def test_invalid_llm_response_publishes_failure() -> None:
     assert len(publisher.failed) == 1
     assert publisher.failed[0].reason.value == "LLM_RESPONSE_INVALID"
     assert repository.saved is None
-
-
-def test_invalid_llm_response_publishes_failure() -> None:
-    storage = FakeStorage(b"new cv")
-    repository = FakeRepository()
-    publisher = FakePublisher()
-    extractor = FakeExtractor()
-
-    make_pipeline(storage, repository, publisher, extractor, InvalidLlm()).process(
-        "task", "cv", "https://input/cv.pdf", "pdf"
-    )
-
-    assert len(publisher.failed) == 1
-    assert publisher.failed[0].reason.value == "LLM_RESPONSE_INVALID"
-    assert repository.saved is None

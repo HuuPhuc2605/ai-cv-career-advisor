@@ -99,3 +99,25 @@ python -m pytest -q
 ```
 
 10 tests hiện tại dùng mock, chưa có bằng chứng E2E Workflow/Parser/Matcher. Xem bộ testcase V01–V22 và ghi PASS/FAIL/BLOCKED/NOT_RUN riêng cho từng lớp; mục tiêu demo 10 phiên đồng thời dưới 60 giây cần đo thực tế. Không sử dụng CV thật hoặc log secret khi kiểm chứng.
+# Tối ưu độ trễ (2026-10-12)
+
+Runtime dùng citation ID nội bộ và batch lookup skill, giữ public JSON/event hiện tại. Migration 005 thêm RPC đọc catalog; khi RPC chưa có runtime fallback lookup cũ và ghi warning. `LLM_COMPACT_CITATIONS=false` / `SKILL_BATCH_LOOKUP=false` quay về chế độ cũ; `LLM_THINKING_BUDGET=0` là lựa chọn thử nghiệm trên Gemini hỗ trợ. Không đổi `.env` thật. Xem [kết quả đo, cấu hình và rollout](docs/latency-optimization.md); chưa chứng minh SLO upload-to-JSON 10–15 giây.
+## Sửa lỗi nhận job và chạy local
+
+Từ root chạy `./scripts/start-parser.ps1 -RestartApi -RestartWorker` để nạp code mới và giữ một worker đang nhận queue. Worker chạy nền, logs ở `.local/parser/`. Intake dispatch ngay; recovery không enqueue job của Workflow đã dừng. Thiếu RPC005 vẫn normalize qua catalog theo lô. Quota Gemini theo ngày trả LLM_QUOTA_EXHAUSTED và dừng retry, không trả JSON giả. Xem [báo cáo sửa lỗi](../../doc/parser-reliability-fix-report.md); hai lượt DOCX synthetic đã đạt 14,579s/9,516s, quota hết nên chưa thể bảo đảm mọi PDF/CV dưới15s.
+
+## Khởi động Service 2/4 — 2026-10-12
+
+Dùng scripts/start-workflow.ps1 và scripts/start-parser.ps1 từ root để giữ tiến trình hiện có; không chạy thêm Maven/Uvicorn/Celery trên cùng cổng hoặc cùng hostname. Thêm -Restart hoặc -RestartApi -RestartWorker khi cần nạp cấu hình/code. Launcher kiểm tra owner cổng và worker hostname riêng; consumer RabbitMQ đóng connection kể cả cancellation trong initial connect. 104 Parser tests PASS, health Service2/4 và Parser ready HTTP200; không đo lại Gemini. Chi tiết doc/service-startup-fix.md.
+
+## Gemini model access fix — 2026-10-12
+
+HTTP404 LLM_UNAVAILABLE đã xác nhận model gemini-2.5-flash-lite không còn khả dụng cho tài khoản mới; GET metadata vẫn200 nên không chứng minh generateContent. Đổi model local/default/example sang gemini-3.1-flash-lite, giữ key/endpoint. HTTP404 reason LLM_MODEL_UNAVAILABLE không retry nội bộ; Workflow permanent failure để ngừng retry nghiệp vụ; UI thông báo dễ hiểu. Synthetic LlmClient schema/evidence PASS15,92s, chưa đạt dưới15s hoặc E2E. Parser105 PASS, Workflow31 PASS/3 SKIPPED. Xem doc/gemini-model-access-fix.md. Không thay quota/billing hoặc gửi CV thật.
+
+## Evidence schema fix — 2026-10-12
+
+Đã tái hiện LLM_RESPONSE_INVALID: model trả STOP nhưng bỏ evidence do provider schema cho phép default []. Sửa CompactExtraction evidence required/min_length1 và provider schema compact/legacy required/minItems1. Giữ exact evidence/source validation và public contract. 107 Parser tests PASS; kiểm chứng Gemini trên tài liệu của lượt lỗi trả2 evidence, validation PASS23 skills. Không lưu/in CV/JSON thô, không sửa Workflow đãfailed, không chứng minh upload E2E hoặc latency dưới15s. Xem doc/parser-evidence-schema-fix.md.
+
+## Parser latency runtime update — 2026-10-12
+
+Tối ưu dispatch qua kênh aio-pika confirmed đang mở, Gemini3 sampling/minimal, model gemini-3.5-flash-lite, worker Windows threads/concurrency1/heartbeat30, catalog metadata snapshot30s và warmup trước readiness. Không cache CV hoặc JSON, giữ schema/evidence/ownership/outbox. Ba lượt core backend upload→JSON với DOCX giả lập đạt12,859s/10,578s/9,687s; không phải HTTP/JWT/UI E2E hoặc p95/10 phiên.111 tests PASS. Xem doc/parser-under-15s.md; cập nhật này thay ghi chú model3.1/solo/no-catalog-cache cũ trong runtime.

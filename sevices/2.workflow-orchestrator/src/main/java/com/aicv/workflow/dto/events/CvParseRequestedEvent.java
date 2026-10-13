@@ -14,5 +14,7 @@ import lombok.experimental.SuperBuilder;
 public class CvParseRequestedEvent extends BaseEvent {
 
     private String cvId;
+    private String fileUrl;
+    private String fileType;
     private String targetCareerId;
 }

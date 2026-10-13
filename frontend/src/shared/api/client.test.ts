@@ -6,6 +6,29 @@ const user = { id: 'user-1', email: 'fake@example.com', fullName: 'Fake' };
 const session = (token = 'access') => ({ accessToken: token, expiresIn: 3600, user });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+test('binary upload preserves body and idempotency key across a shared auth refresh', async () => {
+  const bodies: unknown[] = [];
+  const keys: (string | null)[] = [];
+  let refreshes = 0;
+  const client = createApiClient(async (input, init) => {
+    if (String(input).endsWith('/login')) return json(session('old'));
+    if (String(input).endsWith('/session')) { refreshes++; return json(session('new')); }
+    assert.equal(String(input), '/api/documents?filename=fake.pdf');
+    bodies.push(init?.body); keys.push(new Headers(init?.headers).get('Idempotency-Key'));
+    assert.equal(new Headers(init?.headers).get('Content-Type'), 'application/octet-stream');
+    return new Headers(init?.headers).get('Authorization') === 'Bearer new' ? json({ cvId: 'cv' }, 201) : json({ detail: 'expired' }, 401);
+  });
+  await client.login('fake@example.com', 'fake');
+  const body = new Blob(['%PDF-test']);
+  await client.request('/documents?filename=fake.pdf', { method: 'POST', authenticated: true, gateway: true, body, idempotencyKey: 'same-id' });
+  assert.equal(refreshes, 1); assert.deepEqual(bodies, [body, body]); assert.deepEqual(keys, ['same-id', 'same-id']);
+});
+
+test('workflow structured error is displayed without mock fallback', async () => {
+  const client = createApiClient(async () => json({ error: { code: 'CONFLICT', message: 'requestId conflict' } }, 409));
+  await assert.rejects(client.request('/workflows', { gateway: true }), (error: unknown) => error instanceof ApiError && error.message === 'requestId conflict');
+});
+
 test('login keeps tokens in memory and sends CSRF and cookie credentials', async () => {
   let options: RequestInit | undefined;
   const client = createApiClient(async (_input, init) => { options = init; return json(session()); });

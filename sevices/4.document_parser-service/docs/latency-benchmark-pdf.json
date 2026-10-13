@@ -1,0 +1,153 @@
+{
+  "scope": "synthetic PDF extraction+LLM, not E2E",
+  "model": "gemini-2.5-flash-lite",
+  "concurrency": 1,
+  "rows": [
+    {
+      "variant": "baseline",
+      "language": "en",
+      "iteration": 0,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "httpStatus": 429,
+      "seconds": 1.047,
+      "usage": {}
+    },
+    {
+      "variant": "baseline",
+      "language": "vi",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 6,
+      "seconds": 2.688,
+      "usage": {
+        "promptTokenCount": 1504,
+        "candidatesTokenCount": 482,
+        "totalTokenCount": 1986,
+        "cachedContentTokenCount": 933,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1504
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 933
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "thinking-zero",
+      "language": "en",
+      "iteration": 0,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "httpStatus": 429,
+      "seconds": 0.89,
+      "usage": {}
+    },
+    {
+      "variant": "thinking-zero",
+      "language": "vi",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 6,
+      "seconds": 2.281,
+      "usage": {
+        "promptTokenCount": 1504,
+        "candidatesTokenCount": 482,
+        "totalTokenCount": 1986,
+        "cachedContentTokenCount": 1400,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1504
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1400
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "compact-zero",
+      "language": "en",
+      "iteration": 0,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "httpStatus": 429,
+      "seconds": 0.907,
+      "usage": {}
+    },
+    {
+      "variant": "compact-zero",
+      "language": "vi",
+      "iteration": 0,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "httpStatus": 429,
+      "seconds": 0.922,
+      "usage": {}
+    },
+    {
+      "variant": "compact-default",
+      "language": "en",
+      "iteration": 0,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "httpStatus": 429,
+      "seconds": 0.906,
+      "usage": {}
+    },
+    {
+      "variant": "compact-default",
+      "language": "vi",
+      "iteration": 0,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "httpStatus": 429,
+      "seconds": 0.922,
+      "usage": {}
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "samples": 2,
+      "passed": 1,
+      "failed": 1,
+      "successP50": 2.688,
+      "successP95": 2.688
+    },
+    "thinking-zero": {
+      "samples": 2,
+      "passed": 1,
+      "failed": 1,
+      "successP50": 2.281,
+      "successP95": 2.281
+    },
+    "compact-zero": {
+      "samples": 2,
+      "passed": 0,
+      "failed": 2,
+      "successP50": null,
+      "successP95": null
+    },
+    "compact-default": {
+      "samples": 2,
+      "passed": 0,
+      "failed": 2,
+      "successP50": null,
+      "successP95": null
+    }
+  }
+}

@@ -14,5 +14,6 @@ import lombok.experimental.SuperBuilder;
 public class MatchRequestedEvent extends BaseEvent {
 
     private String cvId;
+    private String userId;
     private Object extractedData;
 }

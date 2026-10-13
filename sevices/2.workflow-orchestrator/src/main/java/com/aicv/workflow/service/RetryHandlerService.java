@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -30,7 +29,6 @@ public class RetryHandlerService {
     @Value("${app.workflow.retry.max-budget-minutes:5}")
     private int maxBudgetMinutes;
 
-    @Transactional
     public void handleFailure(String taskId, String failedStep, ErrorCode errorCode) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
 
@@ -45,54 +43,25 @@ public class RetryHandlerService {
             workflow = stateMachineService.applyTransition(taskId, failEvent, failedStep, errorCode);
         }
 
-        int currentRetries = workflow.getRetryCount();
-        int nextAttempt = currentRetries + 1;
-        Instant startedAt = workflow.getStartedAt();
-        Duration elapsed = Duration.between(startedAt, Instant.now());
-
-        boolean budgetExhausted = elapsed.toMinutes() >= maxBudgetMinutes;
-        boolean attemptsExhausted = nextAttempt > maxAttempts;
-
-        if (attemptsExhausted || budgetExhausted) {
-            log.warn("Retry exhausted for taskId={}: attempt={}/{}, elapsedMinutes={}/{}",
-                    taskId, nextAttempt, maxAttempts, elapsed.toMinutes(), maxBudgetMinutes);
-
-            // Fail the workflow
+        // Retry count/history/nextRetryAt are written in the transition transaction by migration003.
+        boolean exhausted = workflow.getRetryCount() >= maxAttempts;
+        boolean budget = Duration.between(workflow.getStartedAt(), Instant.now()).toMinutes() >= maxBudgetMinutes;
+        var retries = stateService.getRetries(taskId);
+        var last = retries.isEmpty() ? null : retries.get(retries.size()-1);
+        if(last==null) throw new AppException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                ErrorCode.SYSTEM_ERROR,"Retry metadata unavailable; check runtime migration");
+        if (budget || (exhausted && last != null && last.getNextRetryAt() == null)) {
             stateMachineService.applyTransition(taskId, WorkflowEvent.FAIL, "RETRY_EXHAUSTED", ErrorCode.RETRY_EXHAUSTED);
-            stateService.recordRetry(taskId, nextAttempt, failedStep, ErrorCode.RETRY_EXHAUSTED, null);
-
-            // Notify & dispatch
-            notificationService.createNotification(
-                    workflow.getUserId(),
-                    taskId,
-                    NotificationType.WORKFLOW_FAILED,
-                    "Phân tích CV không thành công",
-                    "Hệ thống đã thử lại tối đa nhưng không thành công. Mã lỗi: " + errorCode
-            );
-            taskDispatcherService.dispatchWorkflowFailed(taskId, workflow.getUserId(), ErrorCode.RETRY_EXHAUSTED);
             return;
         }
-
-        // Calculate backoff: 1s, 2s, 4s
-        long delayMs = calculateDelayMs(nextAttempt);
-        Instant nextRetryAt = Instant.now().plusMillis(delayMs);
-
-        workflow.setRetryCount(nextAttempt);
-        workflow.setLastErrorCode(errorCode);
-        stateService.saveWorkflow(workflow);
-        stateService.recordRetry(taskId, nextAttempt, failedStep, errorCode, nextRetryAt);
-
-        log.info("Scheduled retry for taskId={}: attempt={}, delayMs={}, nextRetryAt={}",
-                taskId, nextAttempt, delayMs, nextRetryAt);
-
-        taskScheduler.schedule(() -> executeScheduledRetry(taskId), nextRetryAt);
+        Instant due = last == null || last.getNextRetryAt() == null ? Instant.now() : last.getNextRetryAt();
+        taskScheduler.schedule(() -> executeScheduledRetry(taskId), due);
     }
 
     public long calculateDelayMs(int attempt) {
         return Math.min(1000L * (1L << (attempt - 1)), 4000L);
     }
 
-    @Transactional
     public void executeImmediateRetry(String taskId) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         if (workflow.getCurrentState() != WorkflowState.RETRYING) {
@@ -116,9 +85,17 @@ public class RetryHandlerService {
         }
     }
 
-    @Transactional
     public void executeRetryTransitionAndDispatch(WorkflowEntity workflow) {
         String taskId = workflow.getTaskId();
+        var retries = stateService.getRetries(taskId);
+        if(retries.isEmpty()) throw new AppException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                ErrorCode.SYSTEM_ERROR,"Retry metadata unavailable; check runtime migration");
+        boolean expired = Duration.between(workflow.getStartedAt(), Instant.now()).toMinutes() >= maxBudgetMinutes;
+        boolean exhausted = !retries.isEmpty() && retries.get(retries.size() - 1).getNextRetryAt() == null;
+        if (expired || exhausted) {
+            stateMachineService.applyTransition(taskId, WorkflowEvent.FAIL, "RETRY_EXHAUSTED", ErrorCode.RETRY_EXHAUSTED);
+            return;
+        }
         log.info("Executing retry transition for taskId={}", taskId);
         stateMachineService.applyTransition(taskId, WorkflowEvent.RETRY, "RETRY_SCHEDULER", null);
         taskDispatcherService.dispatchParseTask(taskId, workflow.getCvId(), null);

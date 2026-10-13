@@ -1,5 +1,10 @@
 # Demo local với tài khoản Supabase
 
+## Real upload/JSON flow (2026-10-07)
+
+See [complete local runbook](../../LOCAL_DEMO_README.md). Authenticated UI now uses real Gateway/User/Workflow/Parser APIs; public samples remain labeled. Apply Parser migrations 003/004, restart API/worker, and verify readiness before demo. Historical test/dependency notes below are not the latest deployment status.
+
+
 Ngày kiểm tra: 2026-10-03. Frontend/auth/account đã tích hợp. CV, AI, chat, phiên bản và xuất PDF vẫn dùng dữ liệu mẫu. Không upload CV thật lên backend trong demo này.
 
 ## 1. Chuẩn bị project Supabase một lần

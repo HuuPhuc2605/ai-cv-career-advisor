@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -26,7 +25,6 @@ public class WorkflowStateService {
     private final WorkflowHistoryRepository historyRepository;
     private final WorkflowRetryRepository retryRepository;
 
-    @Transactional
     public WorkflowEntity createWorkflow(String taskId, String userId, String cvId) {
         WorkflowEntity entity = WorkflowEntity.builder()
                 .taskId(taskId)
@@ -38,24 +36,24 @@ public class WorkflowStateService {
                 .startedAt(Instant.now())
                 .build();
 
-        WorkflowEntity saved = workflowRepository.save(entity);
-
-        recordHistory(taskId, null, WorkflowState.PENDING, "INIT", userId, null);
+        WorkflowEntity saved = workflowRepository.createWithHistory(entity);
         return saved;
     }
 
-    @Transactional(readOnly = true)
     public WorkflowEntity getWorkflow(String taskId) {
         return workflowRepository.findByTaskIdAndDeletedAtIsNull(taskId)
                 .orElseThrow(() -> AppException.notFound(ErrorCode.WORKFLOW_NOT_FOUND, "Workflow not found with taskId=" + taskId));
     }
 
-    @Transactional
+    public WorkflowEntity transitionWithHistory(WorkflowEntity entity, WorkflowState expected,
+                                                java.util.List<java.util.Map<String, Object>> history) {
+        return workflowRepository.transition(entity, expected, history);
+    }
+
     public WorkflowEntity saveWorkflow(WorkflowEntity entity) {
         return workflowRepository.save(entity);
     }
 
-    @Transactional
     public WorkflowHistoryEntity recordHistory(String taskId, WorkflowState fromState, WorkflowState toState,
                                                String event, String triggeredBy, ErrorCode errorCode) {
         WorkflowHistoryEntity history = WorkflowHistoryEntity.builder()
@@ -70,7 +68,6 @@ public class WorkflowStateService {
         return historyRepository.save(history);
     }
 
-    @Transactional
     public WorkflowRetryEntity recordRetry(String taskId, int attemptNumber, String failedStep,
                                            ErrorCode errorCode, Instant nextRetryAt) {
         WorkflowRetryEntity retry = WorkflowRetryEntity.builder()
@@ -84,22 +81,18 @@ public class WorkflowStateService {
         return retryRepository.save(retry);
     }
 
-    @Transactional(readOnly = true)
     public List<WorkflowHistoryEntity> getHistories(String taskId) {
         return historyRepository.findByTaskIdOrderByCreatedAtAsc(taskId);
     }
 
-    @Transactional(readOnly = true)
     public List<WorkflowRetryEntity> getRetries(String taskId) {
         return retryRepository.findByTaskIdOrderByAttemptNumberAsc(taskId);
     }
 
-    @Transactional(readOnly = true)
     public Page<WorkflowEntity> listUserWorkflows(String userId, Pageable pageable) {
         return workflowRepository.findByUserIdAndDeletedAtIsNull(userId, pageable);
     }
 
-    @Transactional(readOnly = true)
     public Page<WorkflowEntity> listAdminWorkflows(WorkflowStatus status, Pageable pageable) {
         if (status != null) {
             return workflowRepository.findByStatusAndDeletedAtIsNull(status, pageable);
@@ -107,17 +100,14 @@ public class WorkflowStateService {
         return workflowRepository.findByDeletedAtIsNull(pageable);
     }
 
-    @Transactional(readOnly = true)
     public List<WorkflowEntity> findActiveWorkflows(Collection<WorkflowState> states) {
         return workflowRepository.findByCurrentStateInAndDeletedAtIsNull(states);
     }
 
-    @Transactional(readOnly = true)
     public long countByStatus(WorkflowStatus status) {
         return workflowRepository.countByStatusAndDeletedAtIsNull(status);
     }
 
-    @Transactional
     public void anonymizeAndSoftDeleteUserWorkflows(String userId, String pseudonym) {
         List<WorkflowEntity> workflows = workflowRepository.findByUserIdAndDeletedAtIsNull(userId);
         Instant now = Instant.now();

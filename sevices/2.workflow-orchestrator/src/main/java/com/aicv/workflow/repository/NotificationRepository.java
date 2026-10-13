@@ -1,20 +1,17 @@
 package com.aicv.workflow.repository;
-
-import com.aicv.workflow.entity.NotificationEntity;
-import com.aicv.workflow.entity.NotificationType;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
+import com.aicv.workflow.entity.*;
+import com.aicv.workflow.messaging.SupabaseClient;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
-
+import java.util.*;
 @Repository
-public interface NotificationRepository extends JpaRepository<NotificationEntity, Long> {
-
-    Page<NotificationEntity> findByUserIdOrderByCreatedAtDesc(String userId, Pageable pageable);
-
-    List<NotificationEntity> findByUserId(String userId);
-
-    long countByType(NotificationType type);
+public class NotificationRepository extends SupabaseRepository<NotificationEntity> {
+    public NotificationRepository(SupabaseClient client) { super(client, "notifications", NotificationEntity.class); }
+    public Page<NotificationEntity> findByUserIdOrderByCreatedAtDesc(String userId, Pageable p) {
+        return page("user_id=" + SupabaseClient.eq(userId) + "&order=created_at.desc,id.asc", p);
+    }
+    public List<NotificationEntity> findByUserId(String userId) {
+        return list("user_id=" + SupabaseClient.eq(userId) + "&order=id.asc");
+    }
+    public long countByType(NotificationType type) { return count("type=" + SupabaseClient.eq(type.name())); }
 }

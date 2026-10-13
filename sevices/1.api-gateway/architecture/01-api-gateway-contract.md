@@ -89,3 +89,7 @@ API Gateway **không** giao tiếp qua RabbitMQ và **không** gọi trực ti�
 - Không được kết nối trực tiếp tới PostgreSQL, RabbitMQ, hay AI/LLM Provider.
 - Mọi lỗi từ service phía sau phải được map lại qua `HttpExceptionFilter` theo đúng envelope lỗi chung, không để lộ nguyên trạng lỗi nội bộ (stack trace, chi tiết service…) ra client.
 - Thêm route mới phải cập nhật bảng route trong `structure.md` và contract này (Input/Output Contract) trước khi merge code.
+
+## Local upload/JSON contract - 2026-10-07
+
+POST /api/documents?filename=cv.pdf forwards raw binary to Parser POST /documents (not multipart); JWT Bearer and Idempotency-Key UUID required. Backend enforces <=10 MB and PDF/DOCX signatures. Returns cvId/documentVersion/fileType after S3+metadata registration; it does not start Workflow. Frontend subsequently POSTs /api/workflows with cvId and optional UUID requestId; Workflow deduplicates requestId per owner and rejects reuse for a different CV. GET /api/documents/{cvId}?taskId=... returns owner/task-scoped job state and result envelope (JSON in result.extractedData). Gateway preserves distinct existing response shapes; it does not invent a unified envelope. JWT validation is repeated at backend. Internal/admin routes are not exposed. See root LOCAL_DEMO_README.md.

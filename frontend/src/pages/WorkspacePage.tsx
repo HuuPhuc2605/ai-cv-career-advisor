@@ -6,6 +6,7 @@ import { AnalysisPanel } from '../features/analysis/AnalysisPanel';
 import { ChatPanel } from '../features/chat/ChatPanel';
 import { EditorPanel } from '../features/cv-editor/EditorPanel';
 import { AccountPanel } from '../features/account/AccountPanel';
+import { LiveParserPanel } from '../features/documents/LiveParserPanel';
 import type { AccountUser } from '../shared/api/client';
 import {
   sampleCv,
@@ -62,6 +63,15 @@ export function WorkspacePage({
   }
   const hasJd = Boolean(jd);
   const completed = step === 'result';
+  if (user) {
+    return <>
+      <div hidden={view === 'account' || view === 'versions'}><LiveParserPanel /></div>
+      {view === 'account' && <><div className="page-heading"><div><span className="eyebrow">TÀI KHOẢN & QUYỀN RIÊNG TƯ</span>
+        <h1>Thông tin và lựa chọn của bạn.</h1><p>Quản lý hồ sơ và quyền sử dụng dữ liệu tại một nơi.</p></div></div>
+        <AccountPanel user={user} onUserChange={onUserChange} onDelete={reset} /></>}
+      {view === 'versions' && <section className="panel"><h1>Phiên bản CV</h1><p>Quản lý phiên bản chưa được kết nối trong luồng trích xuất này.</p></section>}
+    </>;
+  }
   if (view === 'account')
     return (
       <>

@@ -25,20 +25,21 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
   const listeners = new Set<() => void>();
   const publish = (next: AuthSession | null) => { session = next; listeners.forEach((listener) => listener()); };
   const clear = () => { generation++; refreshing = null; publish(null); };
-  async function raw(path: string, method: string, body?: unknown, token?: string): Promise<unknown> {
+  async function raw(path: string, method: string, body?: unknown, token?: string, gateway = false, idempotencyKey?: string): Promise<unknown> {
     let response: Response;
     try {
-      response = await fetchImpl(`/auth${path}`, {
-        method, credentials: 'include', signal: AbortSignal.timeout(20000),
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      response = await fetchImpl(gateway ? `/api${path}` : `/auth${path}`, {
+        method, credentials: 'include', signal: AbortSignal.timeout(body instanceof Blob ? 90000 : 20000),
+        headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-CSRF-Protection': '1', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
+        ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
       });
     } catch { throw new ApiError('Không kết nối được máy chủ. Kiểm tra kết nối và thử lại.'); }
     let value: unknown;
     try { value = await response.json(); } catch { throw new ApiError('Máy chủ không trả JSON hợp lệ.', response.status); }
     if (!response.ok) {
       const error = record(value);
-      throw new ApiError(typeof error.error === 'string' ? error.error : 'Không thể hoàn tất yêu cầu.', response.status);
+      const nested = error.error && typeof error.error === 'object' ? record(error.error) : null;
+      throw new ApiError(typeof error.error === 'string' ? error.error : typeof error.detail === 'string' ? error.detail : typeof nested?.message === 'string' ? nested.message : typeof error.message === 'string' ? error.message : 'Không thể hoàn tất yêu cầu.', response.status);
     }
     return value;
   }
@@ -60,12 +61,12 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
     task.then(() => { if (refreshing === task) refreshing = null; }, () => { if (refreshing === task) refreshing = null; });
     return task;
   }
-  async function request(path: string, { method = 'GET', body, authenticated = false, retry = true }: { method?: string; body?: unknown; authenticated?: boolean; retry?: boolean } = {}): Promise<unknown> {
-    if (!authenticated) return raw(path, method, body);
+  async function request(path: string, { method = 'GET', body, authenticated = false, retry = true, gateway = false, idempotencyKey }: { method?: string; body?: unknown; authenticated?: boolean; retry?: boolean; gateway?: boolean; idempotencyKey?: string } = {}): Promise<unknown> {
+    if (!authenticated) return raw(path, method, body, undefined, gateway, idempotencyKey);
     const before = session || await refresh();
     const started = generation;
     try {
-      const value = await raw(path, method, body, before.accessToken);
+      const value = await raw(path, method, body, before.accessToken, gateway, idempotencyKey);
       if (started !== generation) throw new ApiError('Phiên đã thay đổi.', 401);
       return value;
     } catch (error) {
@@ -74,7 +75,7 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
       const next = session?.accessToken !== before.accessToken && session ? session : await refresh();
       if (next.user.id !== before.user.id || started !== generation) throw new ApiError('Tài khoản đã thay đổi.', 401);
       try {
-        const value = await raw(path, method, body, next.accessToken);
+        const value = await raw(path, method, body, next.accessToken, gateway, idempotencyKey);
         if (started !== generation) throw new ApiError('Phiên đã thay đổi.', 401);
         return value;
       }

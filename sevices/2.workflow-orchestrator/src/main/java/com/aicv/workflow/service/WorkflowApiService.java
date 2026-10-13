@@ -12,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,38 +28,61 @@ public class WorkflowApiService {
     private final TaskDispatcherService taskDispatcherService;
     private final RetryHandlerService retryHandlerService;
     private final NotificationRepository notificationRepository;
+    private final com.aicv.workflow.repository.CvRepository cvRepository;
 
-    @Transactional
     public WorkflowResponse createWorkflow(CreateWorkflowRequest request, UserPrincipal principal) {
         String userId = principal.getUserId();
-        String taskId = "task_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        cvRepository.owned(request.getCvId(), userId);
+        String taskId = "task_" + (request.getRequestId() == null ? UUID.randomUUID() :
+                UUID.nameUUIDFromBytes((userId + ":" + request.getRequestId())
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8))).toString().replace("-", "");
 
-        log.info("Creating workflow: taskId={}, userId={}, cvId={}", taskId, userId, request.getCvId());
+        log.info("Creating workflow: taskId={}, cvId={}", taskId, request.getCvId());
 
-        WorkflowEntity workflow = stateService.createWorkflow(taskId, userId, request.getCvId());
+        WorkflowEntity workflow;
+        try {
+            workflow = stateService.getWorkflow(taskId);
+        } catch (AppException error) {
+            if (error.getStatus() != org.springframework.http.HttpStatus.NOT_FOUND) throw error;
+            try {
+                workflow = stateService.createWorkflow(taskId, userId, request.getCvId());
+            } catch (AppException creationError) {
+                // A concurrent identical request may have committed the same ID.
+                try { workflow = stateService.getWorkflow(taskId); }
+                catch (AppException lookupError) { throw creationError; }
+            }
+        }
+        checkOwnership(workflow, principal);
+        if (!request.getCvId().equals(workflow.getCvId())) {
+            throw AppException.conflict(ErrorCode.INVALID_PAYLOAD, "requestId is already used for another CV");
+        }
+        if (workflow.getCurrentState() != WorkflowState.PENDING) return WorkflowResponse.fromEntity(workflow);
 
         // Transition from PENDING to PARSING and dispatch parse task
-        stateMachineService.applyTransition(taskId, WorkflowEvent.START, "API_START", null);
+        try {
+            stateMachineService.applyTransition(taskId, WorkflowEvent.START, "API_START", null);
+        } catch (AppException transitionError) {
+            workflow = stateService.getWorkflow(taskId);
+            if (workflow.getCurrentState() == WorkflowState.PENDING) throw transitionError;
+            return WorkflowResponse.fromEntity(workflow);
+        }
         taskDispatcherService.dispatchParseTask(taskId, request.getCvId(), request.getTargetCareerId());
 
         workflow = stateService.getWorkflow(taskId);
         return WorkflowResponse.fromEntity(workflow);
     }
 
-    @Transactional(readOnly = true)
     public WorkflowResponse getWorkflowStatus(String taskId, UserPrincipal principal) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         checkOwnership(workflow, principal);
         return WorkflowResponse.fromEntity(workflow);
     }
 
-    @Transactional(readOnly = true)
     public PageResponse<WorkflowResponse> listUserWorkflows(UserPrincipal principal, Pageable pageable) {
         Page<WorkflowEntity> page = stateService.listUserWorkflows(principal.getUserId(), pageable);
         return PageResponse.from(page.map(WorkflowResponse::fromEntity));
     }
 
-    @Transactional(readOnly = true)
     public List<WorkflowHistoryResponse> getWorkflowHistory(String taskId, UserPrincipal principal) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         checkOwnership(workflow, principal);
@@ -69,7 +91,6 @@ public class WorkflowApiService {
         return histories.stream().map(WorkflowHistoryResponse::fromEntity).toList();
     }
 
-    @Transactional(readOnly = true)
     public List<WorkflowRetryResponse> getWorkflowRetries(String taskId, UserPrincipal principal) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         checkOwnership(workflow, principal);
@@ -78,7 +99,6 @@ public class WorkflowApiService {
         return retries.stream().map(WorkflowRetryResponse::fromEntity).toList();
     }
 
-    @Transactional
     public WorkflowResponse retryWorkflow(String taskId, UserPrincipal principal) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         checkOwnership(workflow, principal);
@@ -93,7 +113,6 @@ public class WorkflowApiService {
         return WorkflowResponse.fromEntity(workflow);
     }
 
-    @Transactional
     public WorkflowResponse cancelWorkflow(String taskId, UserPrincipal principal) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         checkOwnership(workflow, principal);
@@ -110,13 +129,12 @@ public class WorkflowApiService {
     }
 
     // Admin operations
-    @Transactional(readOnly = true)
+
     public PageResponse<WorkflowResponse> adminListWorkflows(WorkflowStatus status, Pageable pageable) {
         Page<WorkflowEntity> page = stateService.listAdminWorkflows(status, pageable);
         return PageResponse.from(page.map(WorkflowResponse::fromEntity));
     }
 
-    @Transactional
     public WorkflowResponse adminForceRetry(String taskId, UserPrincipal principal) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
 
@@ -127,11 +145,6 @@ public class WorkflowApiService {
 
         log.info("Admin force-retry initiated by {} for taskId={}", principal.getUserId(), taskId);
 
-        // Reset retry count
-        workflow.setRetryCount(0);
-        workflow.setLastErrorCode(null);
-        stateService.saveWorkflow(workflow);
-
         // Apply FORCE_RETRY transition: FAILED -> PARSING
         workflow = stateMachineService.applyTransition(taskId, WorkflowEvent.FORCE_RETRY, "ADMIN:" + principal.getUserId(), null);
         taskDispatcherService.dispatchParseTask(taskId, workflow.getCvId(), null);
@@ -139,7 +152,6 @@ public class WorkflowApiService {
         return WorkflowResponse.fromEntity(workflow);
     }
 
-    @Transactional(readOnly = true)
     public AdminWorkflowStatsResponse adminGetStats() {
         Map<String, Long> statusCounts = new HashMap<>();
         for (WorkflowStatus status : WorkflowStatus.values()) {

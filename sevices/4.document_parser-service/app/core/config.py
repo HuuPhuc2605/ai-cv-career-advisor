@@ -38,7 +38,7 @@ class Settings(BaseSettings):
         repr=False,
     )
     llm_model: str = Field(
-        default="gemini-2.5-flash",
+        default="gemini-3.5-flash-lite",
         validation_alias=AliasChoices("GOOGLE_AI_MODEL", "LLM_MODEL"),
     )
     llm_endpoint: str = Field(
@@ -46,6 +46,9 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("GOOGLE_AI_ENDPOINT", "LLM_ENDPOINT"),
     )
     llm_timeout_seconds: float = 30.0
+    llm_thinking_budget: int | None = Field(default=None, ge=0, le=24576)
+    llm_compact_citations: bool = True
+    skill_batch_lookup: bool = True
     max_file_size_mb: int = Field(default=10, ge=1)
     celery_task_max_retries: int = Field(default=3, ge=0)
     internal_api_token: str | None = Field(default=None, repr=False)

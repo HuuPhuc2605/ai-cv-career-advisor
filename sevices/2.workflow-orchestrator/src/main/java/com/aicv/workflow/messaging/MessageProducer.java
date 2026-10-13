@@ -22,12 +22,27 @@ public class MessageProducer {
     private final RabbitTemplate rabbitTemplate;
     private final ObjectMapper objectMapper;
 
+    private final SupabaseClient client;
+    @org.springframework.beans.factory.annotation.Value("${MATCHER_EXCHANGE:career_matching}")
+    private String matcherExchange;
+    @org.springframework.beans.factory.annotation.Value("${PARSER_EXCHANGE:document_parsing}")
+    private String parserExchange;
+
     public void send(String routingKey, Object payload, String taskId) {
+        java.util.Map<String,Object> fields = new java.util.HashMap<>();
+        fields.put("event_key", routingKey + ":" + taskId + ":" + java.util.UUID.randomUUID());
+        fields.put("routing_key", routingKey); fields.put("task_id", taskId);
+        fields.put("payload", objectMapper.valueToTree(payload));
+        client.request("POST", "workflow_outbox", fields);
+    }
+
+    public void publishConfirmed(String routingKey, Object payload, String taskId) {
         try {
             String json = objectMapper.writeValueAsString(payload);
             String correlationId = (taskId != null) ? taskId : UUID.randomUUID().toString();
 
             Message message = MessageBuilder.withBody(json.getBytes(StandardCharsets.UTF_8))
+                    .setDeliveryMode(org.springframework.amqp.core.MessageDeliveryMode.PERSISTENT)
                     .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                     .setContentEncoding(StandardCharsets.UTF_8.name())
                     .setCorrelationId(correlationId)
@@ -40,10 +55,16 @@ public class MessageProducer {
             log.info("Publishing message: exchange={}, routingKey={}, taskId={}",
                     QueueNames.EXCHANGE_WORKFLOW, routingKey, taskId);
 
-            rabbitTemplate.send(QueueNames.EXCHANGE_WORKFLOW, routingKey, message, correlationData);
-        } catch (JsonProcessingException e) {
-            log.error("Failed to serialize message payload for taskId={}", taskId, e);
-            throw new RuntimeException("Failed to serialize AMQP message", e);
+            rabbitTemplate.send(RoutingKeys.RK_MATCHING_REQUESTED.equals(routingKey) ? matcherExchange
+                    : RoutingKeys.RK_CV_PARSE_REQUESTED.equals(routingKey) ? parserExchange : QueueNames.EXCHANGE_WORKFLOW,
+                    routingKey, message, correlationData);
+            var confirm = correlationData.getFuture().get(10, java.util.concurrent.TimeUnit.SECONDS);
+            if (!confirm.isAck() || correlationData.getReturned() != null)
+                throw new IllegalStateException("Broker rejected or returned message");
+        } catch (Exception e) {
+            log.error("Publish deferred: taskId={}, failureType={}", taskId, e.getClass().getSimpleName());
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            throw new RuntimeException("AMQP delivery was not confirmed");
         }
     }
 }

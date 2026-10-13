@@ -4,7 +4,7 @@ from typing import Any
 import httpx
 
 from app.services.llm_client import LlmProviderResponse
-from app.schemas.extracted_data import ExtractedCvData
+from app.schemas.llm_extraction import extraction_schema
 
 
 class HttpLlmProvider:
@@ -14,11 +14,17 @@ class HttpLlmProvider:
         api_key: str | None,
         model: str | None,
         timeout_seconds: float,
+        thinking_budget: int | None = None,
+        compact_citations: bool = False,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.endpoint = endpoint
         self.api_key = api_key
         self.model = model
         self.timeout_seconds = timeout_seconds
+        self.thinking_budget = thinking_budget
+        self.compact_citations = compact_citations
+        self.transport = transport
 
     async def generate_content(self, prompt: str) -> LlmProviderResponse:
         if not self.api_key:
@@ -40,15 +46,23 @@ class HttpLlmProvider:
                 "topP": 0.8,
                 "maxOutputTokens": 8192,
                 "responseMimeType": "application/json",
-                "responseJsonSchema": ExtractedCvData.model_json_schema(by_alias=True),
+                "responseJsonSchema": extraction_schema(self.compact_citations),
             },
         }
+        if self.thinking_budget is not None:
+            payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": self.thinking_budget}
+        if self.model and self.model.startswith("gemini-3."):
+            # Gemini 3 recommends its default sampling; 2.5 settings can hurt latency.
+            payload["generationConfig"]["temperature"] = 1.0
+            payload["generationConfig"].pop("topP", None)
+            if "flash-lite" in self.model and self.thinking_budget in (None, 0):
+                payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "minimal"}
         url = (
             f"{self.endpoint.rstrip('/')}/models/"
             f"{self.model}:generateContent"
         )
 
-        async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+        async with httpx.AsyncClient(timeout=self.timeout_seconds, transport=self.transport) as client:
             response = await client.post(
                 url,
                 json=payload,
@@ -56,7 +70,11 @@ class HttpLlmProvider:
             )
             response.raise_for_status()
 
-        return LlmProviderResponse(self._extract_text(response.json()))
+        data = response.json()
+        candidate = (data.get("candidates") or [{}])[0] if isinstance(data, dict) else {}
+        return LlmProviderResponse(self._extract_text(data),
+                                   data.get("usageMetadata", {}) if isinstance(data, dict) else {},
+                                   candidate.get("finishReason"))
 
     @staticmethod
     def _extract_text(payload: Any) -> str:
@@ -87,7 +105,7 @@ class HttpLlmProvider:
                         text = "".join(
                             part.get("text", "")
                             for part in parts
-                            if isinstance(part, dict)
+                            if isinstance(part, dict) and not part.get("thought")
                         )
                         if text:
                             return text

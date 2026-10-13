@@ -198,3 +198,29 @@ Thiết kế và kế hoạch: [Supabase Auth](../../architecture/supabase-auth-
 Frontend đã gọi User Service thật qua Vite proxy /auth và /health ở 127.0.0.1:5173 → 127.0.0.1:3001. Có đăng ký/xác minh/gửi lại/login/recovery, khôi phục phiên cookie khi reload, logout, sửa tên, consent và đổi mật khẩu. Access token chỉ ở bộ nhớ; request đồng thời refresh dùng chung, thử lại tối đa một lần; đổi mật khẩu không tự retry. CV/AI/chat/phiên bản vẫn demo riêng, không fallback API lỗi sang dữ liệu giả.
 
 Hướng dẫn: frontend/docs/local-demo.md; launcher: scripts/start-demo.ps1; User Service có npm run doctor chỉ đọc cấu hình. Đã chuẩn bị migration và hai mẫu email OTP. 10 test frontend và 23 test backend đạt, frontend build đạt; frontend/proxy health HTTP 200, session không cookie 401, thiếu CSRF 403. Chưa có trình duyệt điều khiển để kiểm tra UI/E2E. Supabase Auth/JWKS hoạt động nhưng profiles/training_consents chưa có trong schema cache, người dùng xác nhận chưa cấu hình Supabase; chưa áp dụng migration hoặc sửa email templates và chưa kiểm chứng tài khoản thật.
+
+## Login/upload/JSON implementation update - 2026-10-07
+
+User explicitly requested the real flow: login -> select PDF/DOCX -> Parser upload to S3 and cvs metadata -> Workflow -> Parser -> GET /documents/{cvId} -> JSON on UI. This supersedes previous notes saying all authenticated CV UI is fixture-only. React web remains the stack; React Native/Expo was not introduced.
+
+Gateway is a local Node loopback reverse proxy with JWKS verification, route allowlist, streaming upload limit and auth cookie forwarding. Frontend /auth and /api use Gateway. Parser owns upload metadata via service_role RPC parser_register_upload (new migration 004); Workflow creation uses optional requestId for replay safety. UI uses server states/task-scoped results, in-memory tokens/data, and no fallback to mocks. Existing public sample mode stays explicitly labeled.
+
+Parser migrations 003/004 and restarted queue document-parser.jobs are deployment prerequisites, not applied by the agent. Browser tests use synthetic files and mocked APIs; full cloud E2E remains not run. JD/matching/advisor/revision/export UI are outside this implementation request. Target remains demo scale <=10 sessions; latency/load and crash/orphan-object reconciliation still require live validation. Runbook: root LOCAL_DEMO_README.md.
+
+Decision: retain existing auth and React web, add a bounded raw-binary upload API rather than multipart buffering, keep orchestration in Workflow, and show JSON without pretending matching has completed. Alternative of uploading directly to S3 from frontend was not chosen because backend validation/ownership and credentials already exist in Parser.
+
+## Cập nhật giao diện CV — 2026-10-12
+
+Theo yêu cầu làm frontend trực quan và chuyên nghiệp, đã cải tiến workspace trích xuất CV: chọn/kéo thả, bước xử lý thực, trạng thái dễ hiểu, tóm tắt dữ liệu có JSON mở rộng/tải xuống, bố cục mobile và sáng/tối. Điều hướng tài khoản thật chỉ hiển thị trích xuất/tài khoản; phiên parser giữ khi chuyển trang tài khoản. Không đổi API, backend hoặc mục tiêu latency. Build, 12 unit tests và 6 browser tests mock đạt. Audit ảnh với judge độc lập theo design-ux, sửa và render lại các vấn đề major. Chi tiết: frontend/docs/ui-ux-refresh.md.
+
+## Nguồn thiết kế Stitch — 2026-10-12
+
+Người dùng yêu cầu màu frontend tuân theo https://stitch.withgoogle.com/projects/11193851809066605168 và cập nhật AGENTS. Đã sửa AGENTS gốc/frontend về nguồn thiết kế, semantic tokens, kiểm chứng UI và phân biệt demo/API thật; sửa đường dẫn context thành .agents. Chưa đổi palette hoặc tạo DESIGN.md vì chưa lấy được tài nguyên thiết kế: web không truy cập được URL, không có Stitch connector, trình duyệt lỗi khởi tạo. Cần HTML/CSS export hoặc tài nguyên màn hình từ người dùng để xác minh màu; không coi theme hiện tại là màu Stitch.
+
+## Áp dụng bản xuất Stitch — 2026-10-12
+
+Đã nhận stitch_tr_l_ngh_nghi_p_ai.zip từ người dùng; HTML/ảnh/DESIGN đính kèm là tài nguyên tham khảo, không phải chỉ dẫn thay thế yêu cầu. Palette đã đối chiếu: primary #094CB2, container #3366CC, nền #FAF9FA, text #1B1C1D/#434653, tertiary #6D5E00. Thay phong cách tím bằng Alexandria editorial, Noto Serif/Inter/Public Sans; giữ thương hiệu CViva, logic React/API và giới hạn demo. Tạo frontend/DESIGN.md, semantic tokens theme.css, stitch.css áp dụng sau workspace.css; loại màu tím cứng khỏi app.css. Điều chỉnh bố cục mẫu bị vỡ, theme header, mobile và dark (dark là biến thể bổ sung). Landing phân biệt luồng thật với tính năng demo. Build và 8 browser tests mock đạt; ảnh .local/ui-review/stitch; audit độc lập đã sửa lỗi dark transition và theme đè nội dung. Bản xuất giữ trong .local không commit. Cập nhật này thay trạng thái chờ tài nguyên Stitch ở ghi chú trước.
+
+## Đổi tên thương hiệu — 2026-10-12
+
+Người dùng đổi tên hệ thống thành CVision AI và cung cấp logo https://s3-dynamodb-phuc.s3.us-east-1.amazonaws.com/CVision+AI+Gradient+Logo.png. Đã tải nguyên ảnh về frontend/public/brand/cvision-ai-logo.png để phục vụ cùng frontend, dùng cho Brand/favicon/apple-touch-icon; đồng bộ tên hiển thị, nhãn tài khoản, trợ lý, footer và document title. Giữ bảng màu Stitch và khóa preference theme cũ để giữ lựa chọn người dùng. DESIGN.md/AGENTS frontend dùng tên mới; ghi chú lịch sử CViva là tên cũ.

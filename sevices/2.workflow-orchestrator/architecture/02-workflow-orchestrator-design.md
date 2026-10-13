@@ -173,3 +173,19 @@ Tests cover every valid/invalid transition, one transaction for matching+gap com
 | Three retries after initial attempt | Three total runs | User chose up to four executions with 1/2/4-second delays. |
 | Immediate PII redaction; permanent pseudonymized audit | Retain raw PII for 90 days or purge all audit | Minimize PII while retaining operational audit. |
 | Config-based admin IDs and thresholded alerting | Persist admin rows/alert every DLQ message | No PG user mirror and avoids alert spam. |
+
+## Workflow Supabase PostgreSQL ? 2026-10-06
+
+Ng??i d?ng y?u c?u Service 2 d?ng PostgreSQL tr?n Supabase qua JDBC/JPA. C?u h?nh d?ng SPRING_DATASOURCE_URL/USERNAME/PASSWORD; URL/API publishable key kh?ng thay th?ng tin database. Spring ??c .env nh? Java properties khi ch?y t? th? m?c service. Flyway m?c ??nh t?t, Hibernate validate ?? tr?nh t? s?a schema cloud khi th? k?t n?i. Auth health HTTP 200; REST root HTTP 401; ch?a th? ???c PostgreSQL do thi?u ba bi?n datasource. JWT/JWKS v? ownership kh?ng ??i trong nhi?m v? n?y. H??ng d?n: sevices/2.workflow-orchestrator/architecture/supabase-database-setup.md.
+
+## Workflow Supabase Data API update - 2026-10-06
+
+The user requires Supabase Data API with a backend secret key instead of JDBC and authorizes creating four tables mapped from the current JPA entities. Prepared migration: sevices/2.workflow-orchestrator/supabase/migrations/202610060001_create_workflow_tables.sql (atomic fresh install, timestamptz, RLS, service_role grants). NOT applied remotely: Data API returns 401 Invalid API key; no authenticated management connection is available. Java repositories still use JPA; REST/RPC conversion remains outstanding. This supersedes earlier JDBC deployment notes.
+
+## Workflow HTTP persistence implemented - 2026-10-06
+
+Service 2 now uses Supabase PostgREST repositories and a Java HttpClient with backend secret key (apikey header). JDBC/JPA runtime and datasource/Flyway configuration were removed. Entity classes are DTOs. workflow_create RPC persists workflow plus INIT history atomically; workflow_transition locks/validates state and writes transition history in one transaction, including matching+gap completion. RPC migration is prepared but not applied to cloud. Independent retry metadata/notification requests do not share a local DB transaction; no outbox is introduced. Java 17 build/tests pass. Live probes still return HTTP 401 Invalid API key. Incoming JWT remains HMAC; API controllers and matching consumer are still missing. This supersedes earlier notes saying REST/RPC persistence was outstanding. Setup: sevices/2.workflow-orchestrator/architecture/supabase-database-setup.md.
+
+## Workflow primary key update - 2026-10-06
+
+User requested workflows.id instead of workflows.task_id. PostgREST workflow filters/order/JSON mapping and fresh-install SQL/RPC now use id. API/event taskId remains the correlation identifier, mapped to workflows.id; child tables retain task_id referencing workflows.id. data.sql already defines workflows.id; its other legacy schema differences are not migrated here. No remote DDL was executed. This supersedes earlier workflow primary key task_id decisions.

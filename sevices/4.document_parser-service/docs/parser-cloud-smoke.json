@@ -1,0 +1,33 @@
+[
+  {
+    "status": "PASS",
+    "state": "COMPLETED",
+    "secondsUploadToPersistedJson": 9.516,
+    "under15Seconds": true,
+    "reason": null,
+    "scope": "synthetic upload/S3/Workflow RPC/outbox/RabbitMQ/worker/Gemini/persistence; no browser"
+  },
+  {
+    "status": "FAIL",
+    "reason": "SMOKE_TIMEOUT",
+    "fileType": "docx",
+    "lastJobState": "RUNNING",
+    "seconds": 48.031,
+    "under15Seconds": false
+  },
+  {
+    "status": "BLOCKED",
+    "state": "FAILED",
+    "fileType": "pdf",
+    "secondsUploadToPersistedJson": 12.343,
+    "under15Seconds": false,
+    "reason": "LLM_QUOTA_EXHAUSTED",
+    "scope": "synthetic upload/S3/Workflow RPC/outbox/RabbitMQ/worker/Gemini/persistence; no browser",
+    "workflow": {
+      "current_state": "FAILED",
+      "retry_count": 0,
+      "last_error_code": "PARSER_ERROR"
+    },
+    "quotaHandledWithoutBusinessRetry": true
+  }
+]

@@ -73,3 +73,38 @@ async def test_reformatted_evidence_remains_rejected():
     with pytest.raises(LlmResponseError):
         await LlmClient(generate).extract_structured_data("Python\nFastAPI", "cv",
             [{"sourceId": "s", "text": "Python\nFastAPI"}])
+
+
+def test_provider_quota_status_is_observable_without_private_response():
+    import httpx
+    p = pipeline()
+    async def unavailable(*args):
+        request = httpx.Request("POST", "https://provider.example")
+        response = httpx.Response(429, request=request, json={"error": {
+            "message": "private provider body", "details": [{"violations": [
+                {"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}})
+        raise httpx.HTTPStatusError("private", request=request, response=response)
+    p.llm_client.extract_structured_data = unavailable
+    with pytest.raises(ProcessingFailure) as failure:
+        process_document(p, event(), 1000)
+    assert failure.value.http_status == 429
+    assert failure.value.quota_limit == "GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+    assert failure.value.reason == "LLM_QUOTA_EXHAUSTED"
+    assert not failure.value.retryable
+    assert "private" not in str(failure.value)
+
+
+def test_missing_model_is_permanent_and_does_not_expose_provider_body():
+    import httpx
+    p = pipeline()
+    async def unavailable(*args):
+        request = httpx.Request("POST", "https://provider.example")
+        response = httpx.Response(404, request=request, json={"error": {"message": "private"}})
+        raise httpx.HTTPStatusError("private", request=request, response=response)
+    p.llm_client.extract_structured_data = unavailable
+    with pytest.raises(ProcessingFailure) as failure:
+        process_document(p, event(), 1000)
+    assert failure.value.reason == "LLM_MODEL_UNAVAILABLE"
+    assert failure.value.http_status == 404
+    assert failure.value.retryable is False
+    assert "private" not in str(failure.value)

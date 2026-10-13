@@ -1,0 +1,9 @@
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\config\AwsConnectivityTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\service\WorkflowParserLiveTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\listener\ParseQuotaFailureTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\messaging\SupabaseClientTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\service\StateMachineServiceTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\listener\EventListenerTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\service\OutboxPublisherTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\security\JwtTokenProviderTest.java
+D:\2.University\5.Semester_1_2026-2027\1.Graduation_thesis\ai-cv-career-advisor\sevices\2.workflow-orchestrator\src\test\java\com\aicv\workflow\service\WorkflowOwnershipTest.java

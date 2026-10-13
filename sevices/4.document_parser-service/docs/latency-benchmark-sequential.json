@@ -1,0 +1,286 @@
+{
+  "scope": "synthetic DOCX extraction+LLM, not E2E",
+  "model": "gemini-2.5-flash-lite",
+  "concurrency": 1,
+  "rows": [
+    {
+      "variant": "baseline",
+      "language": "en",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 4,
+      "seconds": 3.687,
+      "usage": {
+        "promptTokenCount": 1681,
+        "candidatesTokenCount": 432,
+        "totalTokenCount": 2113,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1681
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "baseline",
+      "language": "vi",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 6,
+      "seconds": 2.625,
+      "usage": {
+        "promptTokenCount": 1721,
+        "candidatesTokenCount": 498,
+        "totalTokenCount": 2219,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1721
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "thinking-zero",
+      "language": "en",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 4,
+      "seconds": 2.422,
+      "usage": {
+        "promptTokenCount": 1681,
+        "candidatesTokenCount": 432,
+        "totalTokenCount": 2113,
+        "cachedContentTokenCount": 1485,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1681
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1485
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "thinking-zero",
+      "language": "vi",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 6,
+      "seconds": 2.75,
+      "usage": {
+        "promptTokenCount": 1721,
+        "candidatesTokenCount": 498,
+        "totalTokenCount": 2219,
+        "cachedContentTokenCount": 1503,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1721
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1503
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "compact-zero",
+      "language": "en",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 11,
+      "seconds": 2.36,
+      "usage": {
+        "promptTokenCount": 446,
+        "candidatesTokenCount": 436,
+        "totalTokenCount": 882,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 446
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "compact-zero",
+      "language": "vi",
+      "iteration": 0,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 11,
+      "seconds": 4.812,
+      "usage": {
+        "promptTokenCount": 466,
+        "candidatesTokenCount": 445,
+        "totalTokenCount": 911,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 466
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "thinking-zero",
+      "language": "en",
+      "iteration": 1,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 4,
+      "seconds": 2.656,
+      "usage": {
+        "promptTokenCount": 1681,
+        "candidatesTokenCount": 432,
+        "totalTokenCount": 2113,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1681
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "thinking-zero",
+      "language": "vi",
+      "iteration": 1,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 6,
+      "seconds": 2.688,
+      "usage": {
+        "promptTokenCount": 1721,
+        "candidatesTokenCount": 498,
+        "totalTokenCount": 2219,
+        "cachedContentTokenCount": 1503,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1721
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1503
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "compact-zero",
+      "language": "en",
+      "iteration": 1,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 11,
+      "seconds": 2.375,
+      "usage": {
+        "promptTokenCount": 446,
+        "candidatesTokenCount": 436,
+        "totalTokenCount": 882,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 446
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "compact-zero",
+      "language": "vi",
+      "iteration": 1,
+      "status": "PASS",
+      "expectedFacts": 4,
+      "evidenceCount": 11,
+      "seconds": 2.406,
+      "usage": {
+        "promptTokenCount": 466,
+        "candidatesTokenCount": 445,
+        "totalTokenCount": 911,
+        "cachedContentTokenCount": 234,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 466
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 234
+          }
+        ],
+        "serviceTier": "standard"
+      }
+    },
+    {
+      "variant": "baseline",
+      "language": "en",
+      "iteration": 1,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "seconds": 0.984,
+      "usage": {}
+    },
+    {
+      "variant": "baseline",
+      "language": "vi",
+      "iteration": 1,
+      "status": "FAIL",
+      "errorType": "HTTPStatusError",
+      "seconds": 0.875,
+      "usage": {}
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "samples": 4,
+      "passed": 2,
+      "failed": 2,
+      "successP50": 3.1559999999999997,
+      "successP95": 3.687
+    },
+    "thinking-zero": {
+      "samples": 4,
+      "passed": 4,
+      "failed": 0,
+      "successP50": 2.672,
+      "successP95": 2.75
+    },
+    "compact-zero": {
+      "samples": 4,
+      "passed": 4,
+      "failed": 0,
+      "successP50": 2.3905000000000003,
+      "successP95": 4.812
+    }
+  }
+}

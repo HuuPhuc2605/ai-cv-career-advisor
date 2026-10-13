@@ -1,4 +1,5 @@
 from app.core.config import get_settings
+from functools import lru_cache
 from app.pipeline import ParsePipeline
 from app.publishers.parse_result_publisher import ParseResultPublisher
 from app.repositories.ports import StatusRepository
@@ -13,6 +14,7 @@ from app.services.text_extractor import TextExtractor
 from app.storage.object_storage_client import ObjectStorageClient
 
 
+@lru_cache(maxsize=1)
 def build_storage() -> ObjectStorageClient:
     settings = get_settings()
     if not settings.s3_bucket:
@@ -44,6 +46,8 @@ def build_pipeline() -> ParsePipeline:
         api_key=settings.llm_api_key,
         model=settings.llm_model,
         timeout_seconds=settings.llm_timeout_seconds,
+        thinking_budget=settings.llm_thinking_budget,
+        compact_citations=settings.llm_compact_citations,
     )
     return ParsePipeline(
         file_validator=FileValidator(settings.max_file_size_bytes),
@@ -53,8 +57,10 @@ def build_pipeline() -> ParsePipeline:
         llm_client=LlmClient(
             llm_provider.generate_content,
             timeout_seconds=settings.llm_timeout_seconds,
+            compact_citations=settings.llm_compact_citations,
         ),
         skill_catalog=SupabaseSkillCatalogRepository(),
+        skill_batch_lookup=settings.skill_batch_lookup,
         repository=SupabaseParserRepository(),
         publisher=ParseResultPublisher(
             settings.rabbitmq_url,

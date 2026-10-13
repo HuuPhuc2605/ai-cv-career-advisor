@@ -40,13 +40,15 @@ class ParsePipeline:
         skill_catalog: SkillCatalogRepository,
         repository: ParserRepository,
         publisher: ResultPublisher,
+        skill_batch_lookup: bool = False,
     ) -> None:
         self.file_validator = file_validator
         self.storage = storage
         self.text_extractor = text_extractor
         self.document_normalizer = document_normalizer
         self.llm_client = llm_client
-        self.skill_normalizer = SkillNormalizer(skill_catalog.find_canonical)
+        self.skill_normalizer = SkillNormalizer(skill_catalog.find_canonical,
+            getattr(skill_catalog, "find_many", None) if skill_batch_lookup else None)
         self.repository = repository
         self.publisher = publisher
 

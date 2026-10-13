@@ -1,4 +1,4 @@
-﻿import {
+import {
   ArrowRight,
   ArrowUpRight,
   FileText,
@@ -10,6 +10,7 @@
   ShieldCheck,
 } from 'lucide-react';
 import { Brand } from '../shared/ui/Brand';
+import { ThemeToggle } from '../shared/ui/ThemeToggle';
 export function LandingPage({
   onStart,
   onDemo,
@@ -20,7 +21,8 @@ export function LandingPage({
   return (
     <>
       <header className="landing-header container">
-        <a href="#" aria-label="CViva trang chủ">
+        <ThemeToggle inline />
+        <a href="#" aria-label="CVision AI trang chủ">
           <Brand />
         </a>
         <nav aria-label="Điều hướng landing">
@@ -66,6 +68,7 @@ export function LandingPage({
                 <Check size={14} /> Bạn duyệt mọi chỉnh sửa
               </span>
             </div>
+            <p className="landing-scope-note">Tài khoản thật hỗ trợ tải CV và xem dữ liệu trích xuất. Khám phá đối chiếu JD, chấm điểm và chỉnh sửa trong bản demo dùng dữ liệu mẫu.</p>
             <div className="hero-footnote">
               <div className="avatar-stack">
                 <span>IT</span>
@@ -84,7 +87,7 @@ export function LandingPage({
               <span className="icon-tile">
                 <Sparkles size={24} />
               </span>
-              <span className="badge">YOUR NEXT CHAPTER</span>
+              <span className="badge">BƯỚC TIẾN TIẾP THEO</span>
             </div>
             <h2>
               Cơ hội mới bắt đầu
@@ -212,7 +215,7 @@ export function LandingPage({
               <br />
               có thể bạn muốn biết.
             </h2>
-            <p>Hiểu cách CViva hỗ trợ để bạn tự tin hơn với từng lựa chọn.</p>
+            <p>Hiểu cách CVision AI hỗ trợ để bạn tự tin hơn với từng lựa chọn.</p>
           </div>
           <div className="faq-list">
             <details>
@@ -263,7 +266,7 @@ export function LandingPage({
       <footer className="container landing-footer">
         <Brand />
         <span>Viết rõ hơn. Tiến xa hơn.</span>
-        <small>© 2026 CViva · Bản UI tương tác</small>
+        <small>© 2026 CVision AI · Bản UI tương tác</small>
       </footer>
     </>
   );

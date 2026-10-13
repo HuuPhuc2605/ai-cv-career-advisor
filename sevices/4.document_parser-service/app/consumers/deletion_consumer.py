@@ -1,13 +1,15 @@
 import asyncio
 import json
 import aio_pika
+from yarl import URL
 from app.runtime import get_job_store
 from app.runtime import build_storage
 
 
 async def consume_deletions(settings) -> None:
-    connection = await aio_pika.connect_robust(settings.rabbitmq_url)
+    connection = aio_pika.RobustConnection(URL(settings.rabbitmq_url))
     try:
+        await connection.connect()
         channel = await connection.channel()
         await channel.set_qos(prefetch_count=1)
         exchange = await channel.declare_exchange("workflow-exchange", aio_pika.ExchangeType.TOPIC,

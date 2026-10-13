@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +19,6 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
-    @Transactional
     public NotificationEntity createNotification(String userId, String taskId, NotificationType type,
                                                  String title, String content) {
         NotificationEntity entity = NotificationEntity.builder()
@@ -58,7 +56,6 @@ public class NotificationService {
         }
     }
 
-    @Transactional
     public void redactUserNotifications(String userId) {
         List<NotificationEntity> notifications = notificationRepository.findByUserId(userId);
         for (NotificationEntity notif : notifications) {

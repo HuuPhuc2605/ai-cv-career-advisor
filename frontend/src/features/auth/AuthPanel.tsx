@@ -1,7 +1,8 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { Brand } from '../../shared/ui/Brand';
+import { ThemeToggle } from '../../shared/ui/ThemeToggle';
 import { authApi, responseMessage } from './api';
 
 type Screen = 'login' | 'register' | 'otp' | 'forgot' | 'reset';
@@ -40,13 +41,13 @@ export function AuthPanel({ onDemo, onBack, onAuthenticated }: { onDemo: () => v
   return <div className="auth-layout">
     <aside className="auth-story">
       <Brand />
-      <div><span className="eyebrow">YOUR NEXT CHAPTER</span><h1>Để kinh nghiệm<br />kể đúng câu chuyện<br /><em>của bạn.</em></h1><p>Một người đồng hành giúp bạn hiểu CV, nhìn rõ cơ hội và tự tin cho bước tiếp theo.</p><div className="auth-quote"><ShieldCheck size={24} /><span>Bạn kiểm soát mọi chỉnh sửa.<br />Bản gốc luôn được giữ nguyên.</span></div></div>
-      <small>CViva · Viết rõ hơn. Tiến xa hơn.</small>
+      <div><span className="eyebrow">BƯỚC TIẾN TIẾP THEO</span><h1>Để kinh nghiệm<br />kể đúng câu chuyện<br /><em>của bạn.</em></h1><p>Một người đồng hành giúp bạn hiểu CV, nhìn rõ cơ hội và tự tin cho bước tiếp theo.</p><div className="auth-quote"><ShieldCheck size={24} /><span>Bạn kiểm soát mọi chỉnh sửa.<br />Bản gốc luôn được giữ nguyên.</span></div></div>
+      <small>CVision AI · Viết rõ hơn. Tiến xa hơn.</small>
     </aside>
     <main className="auth-form-area">
-      <button className="link-button back-link" disabled={pending} onClick={onBack}><ArrowLeft size={16} /> Về trang chủ</button>
+      <div className="auth-topbar"><button className="link-button back-link" disabled={pending} onClick={onBack}><ArrowLeft size={16} /> Về trang chủ</button><ThemeToggle inline /></div>
       <div className="auth-card">
-        <span className="badge">TÀI KHOẢN CVIVA</span><h2>{titles[screen]}</h2>
+        <span className="badge">TÀI KHOẢN CVISION AI</span><h2>{titles[screen]}</h2>
         <p>{screen === 'otp' || screen === 'reset' ? 'Nhập mã được gửi đến email của bạn.' : 'Cùng tiếp tục hoàn thiện hồ sơ của bạn.'}</p>
         <form key={screen} onSubmit={(event) => void submit(event)} aria-busy={pending}>
           <fieldset disabled={pending} className="form-fields">
