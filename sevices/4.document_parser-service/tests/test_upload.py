@@ -1,0 +1,91 @@
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.api.documents_router import current_user
+from app.services.document_upload import DocumentUploadService
+from app.core.config import Settings
+
+
+def test_reject_signature_before_upload():
+    storage = Mock()
+    service = DocumentUploadService(1024, storage, Mock())
+    with pytest.raises(ValueError, match="FILE_INVALID"):
+        service.upload(b"not a PDF", "fake.pdf", "owner", str(uuid4()))
+    storage.upload.assert_not_called()
+
+
+def test_candidate_cleanup_only_after_confirmed_deduplication():
+    storage, repository = Mock(), Mock()
+    storage.upload.return_value = "s3://bucket/new"
+    repository.register.return_value = {"id": "existing", "version": 1, "file_type": "PDF", "file_url": "s3://bucket/existing"}
+    result = DocumentUploadService(1024, storage, repository).upload(b"%PDF-test", "fake.pdf", "owner", str(uuid4()))
+    assert result["cvId"] == "existing"
+    storage.delete.assert_called_once_with("s3://bucket/new")
+
+
+def test_ambiguous_metadata_failure_preserves_object():
+    storage, repository = Mock(), Mock()
+    repository.register.side_effect = RuntimeError("timeout")
+    with pytest.raises(RuntimeError):
+        DocumentUploadService(1024, storage, repository).upload(b"%PDF-test", "fake.pdf", "owner", str(uuid4()))
+    storage.delete.assert_not_called()
+
+
+def test_upload_requires_user():
+    response = TestClient(app).post("/documents?filename=fake.pdf", content=b"%PDF-test",
+                                    headers={"Idempotency-Key": str(uuid4())})
+    assert response.status_code == 401
+
+
+def test_missing_upload_schema_does_not_write_object():
+    storage, repository = Mock(), Mock()
+    repository.check_schema.side_effect = RuntimeError("migration required")
+    with pytest.raises(RuntimeError):
+        DocumentUploadService(1024, storage, repository).upload(b"%PDF-test", "fake.pdf", "owner", str(uuid4()))
+    storage.upload.assert_not_called()
+
+
+def test_http_upload_registers_jwt_owner_and_preserves_raw_body(monkeypatch):
+    identity = str(uuid4())
+    storage, repository = Mock(), Mock()
+    storage.upload.return_value = "s3://bucket/object"
+    repository.register.return_value = {"id": "cv_test", "version": 1, "file_type": "PDF", "file_url": "s3://bucket/object"}
+    service = DocumentUploadService(1024, storage, repository)
+    monkeypatch.setattr("app.services.document_upload.DocumentUploadService", lambda limit: service)
+    app.dependency_overrides[current_user] = lambda: "jwt-owner"
+    try:
+        response = TestClient(app).post("/documents?filename=fake.pdf", content=b"%PDF-test",
+            headers={"Idempotency-Key": identity, "Content-Type": "application/octet-stream"})
+        assert response.status_code == 201
+        assert response.json()["cvId"] == "cv_test"
+        assert repository.register.call_args.args[1] == "jwt-owner"
+        assert storage.upload.call_args.args[0] == b"%PDF-test"
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_stream_limit_is_enforced_before_storage(monkeypatch):
+    app.dependency_overrides[current_user] = lambda: "owner"
+    monkeypatch.setattr("app.api.documents_router.get_settings", lambda: Settings(_env_file=None, max_file_size_mb=1))
+    try:
+        response = TestClient(app).post("/documents?filename=fake.pdf", content=b"x" * (1024 * 1024 + 1),
+                                       headers={"Idempotency-Key": str(uuid4())})
+        assert response.status_code == 413
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_document_status_does_not_expose_other_task(monkeypatch):
+    app.dependency_overrides[current_user] = lambda: "owner"
+    store = Mock()
+    store.latest.return_value = {"task_id": "old-task"}
+    monkeypatch.setattr("app.api.documents_router.get_job_store", lambda: store)
+    try:
+        response = TestClient(app).get("/documents/cv?taskId=new-task")
+        assert response.status_code == 404
+        store.latest.assert_called_once_with("cv", "owner")
+    finally:
+        app.dependency_overrides.clear()

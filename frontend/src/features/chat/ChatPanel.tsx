@@ -91,7 +91,7 @@ export function ChatPanel() {
           <Sparkles size={22} />
         </span>
         <div>
-          <h2>CViva Assistant</h2>
+          <h2>CVision AI Assistant</h2>
           <p>Cùng bạn làm rõ bước tiếp theo.</p>
         </div>
         <span className="badge">CHAT DEMO</span>

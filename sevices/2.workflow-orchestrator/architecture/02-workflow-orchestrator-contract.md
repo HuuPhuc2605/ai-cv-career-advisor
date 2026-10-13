@@ -147,3 +147,31 @@ GET /internal/workflows/{taskId}
 "completedAt": "2026-10-02T10:15:00Z"
 }
 }
+
+## Workflow HTTP persistence implemented - 2026-10-06
+
+Service 2 now uses Supabase PostgREST repositories and a Java HttpClient with backend secret key (apikey header). JDBC/JPA runtime and datasource/Flyway configuration were removed. Entity classes are DTOs. workflow_create RPC persists workflow plus INIT history atomically; workflow_transition locks/validates state and writes transition history in one transaction, including matching+gap completion. RPC migration is prepared but not applied to cloud. Independent retry metadata/notification requests do not share a local DB transaction; no outbox is introduced. Java 17 build/tests pass. Live probes still return HTTP 401 Invalid API key. Incoming JWT remains HMAC; API controllers and matching consumer are still missing. This supersedes earlier notes saying REST/RPC persistence was outstanding. Setup: sevices/2.workflow-orchestrator/architecture/supabase-database-setup.md.
+
+## Workflow primary key update - 2026-10-06
+
+User requested workflows.id instead of workflows.task_id. PostgREST workflow filters/order/JSON mapping and fresh-install SQL/RPC now use id. API/event taskId remains the correlation identifier, mapped to workflows.id; child tables retain task_id referencing workflows.id. data.sql already defines workflows.id; its other legacy schema differences are not migrated here. No remote DDL was executed. This supersedes earlier workflow primary key task_id decisions.
+
+
+## Runtime Service2 — 2026-10-07
+
+Đã triển khai controller workflow/admin, Supabase JWT JWKS ES256/RS256 và ownership CV; Redis IAM/TLS dùng AWS profile local hoặc EC2 role, RabbitMQ AMQPS, npm start port8002. Parser dùng DIRECT document_parsing (cấu hình RABBITMQ_EXCHANGE); Matcher DIRECT career_matching với match.requested/career.matched/match.failed. Giữ workflow-exchange TOPIC hiện có.
+
+Migration202610070003 thêm outbox, retry/notification atomic qua trigger và deletion RPC. Chưa áp dụng cloud; health DOWN khi thiếu outbox. Publisher confirm và giao nhận at least once; worker chưa echo attempt nên event muộn cùng state giữa retry còn giới hạn. README và docs/runtime-verification.md là hướng dẫn runtime hiện tại; ghi chú cũ thiếu controller/HMAC đã superseded. E2E sau migration cần CV thử, Parser/Matcher thực sự chạy.
+
+## CV consistency update ? 2026-10-07
+
+Workflow owns business attempt. Result attempt, when present, must be an integer equal to retryCount; a legacy missing attempt is accepted only at attempt 0. Parser normalizes requests from server-side CV/Workflow metadata, records workflowGeneration (started_at) and includes it in results. Workflow ignores results from a different generation. Parser RPC checks owner/version/source/state/attempt/generation under locks before claim, retry and finish (migration 003). Workflow requires migrations 003/004 before accepting or transitioning work.
+
+RabbitMQ request queue remains document-parser.requests; Celery task queue is document-parser.jobs. Readiness requires a worker consuming that exact task queue. HTTPS S3 references are mapped to SDK only for exact allowed AWS bucket hostnames; arbitrary HTTP fetching is forbidden. Matcher must echo attempt on retry results. See root workflow-parser-fix-report.md for verification limits.
+
+## Local upload/JSON contract - 2026-10-07
+
+POST /api/documents?filename=cv.pdf forwards raw binary to Parser POST /documents (not multipart); JWT Bearer and Idempotency-Key UUID required. Backend enforces <=10 MB and PDF/DOCX signatures. Returns cvId/documentVersion/fileType after S3+metadata registration; it does not start Workflow. Frontend subsequently POSTs /api/workflows with cvId and optional UUID requestId; Workflow deduplicates requestId per owner and rejects reuse for a different CV. GET /api/documents/{cvId}?taskId=... returns owner/task-scoped job state and result envelope (JSON in result.extractedData). Gateway preserves distinct existing response shapes; it does not invent a unified envelope. JWT validation is repeated at backend. Internal/admin routes are not exposed. See root LOCAL_DEMO_README.md.
+## Permanent Parser quota failure — 2026-10-12
+
+Parser reason LLM_QUOTA_EXHAUSTED (quota provider theo ngày) được consumer xử lý thành FAILED trong một workflow_transition RPC: history PARSING→RETRYING (PARSE_FAILED)→FAILED (FAIL). Trạng thái RETRYING không được commit riêng nên scheduler không chạy retry cho quota ngày. DB error code vẫn PARSER_ERROR để tương thích các constraint hiện có; UI đọc reason từ Parser. Giữ kiểm attempt/workflowGeneration/CV trước xử lý event. Lỗi transient vẫn dùng retry handler cũ. Không yêu cầu migration mới cho đường này.

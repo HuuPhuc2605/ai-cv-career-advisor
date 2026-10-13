@@ -12,7 +12,7 @@ function initialTheme(): Theme {
     ? 'dark'
     : 'light';
 }
-export function ThemeToggle() {
+export function ThemeToggle({ inline = false }: { inline?: boolean }) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -25,7 +25,7 @@ export function ThemeToggle() {
   }, [theme]);
   return (
     <button
-      className="theme-toggle"
+      className={`theme-toggle ${inline ? 'theme-toggle-inline' : ''}`}
       type="button"
       aria-label="Chế độ tối"
       aria-pressed={theme === 'dark'}

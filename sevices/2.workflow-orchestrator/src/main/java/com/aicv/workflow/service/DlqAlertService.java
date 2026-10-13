@@ -29,7 +29,7 @@ public class DlqAlertService {
     @Value("${app.workflow.dlq.critical-threshold:20}")
     private int criticalThreshold;
 
-    @Value("${app.workflow.admin-ids:admin_001}")
+    @Value("${app.workflow.admin-ids:}")
     private String adminIdsConfig;
 
     public void processDlqMessage(String taskId, String queue, ErrorCode errorCode) {
@@ -44,7 +44,7 @@ public class DlqAlertService {
         for (String adminId : adminIds) {
             notificationService.createNotification(
                     adminId,
-                    taskId,
+                    null,
                     NotificationType.SYSTEM_ALERT,
                     "DLQ Warning: Task Failure",
                     "Task " + taskId + " encountered failure in queue: " + queue + " with errorCode: " + errorCode
@@ -55,9 +55,9 @@ public class DlqAlertService {
         long countInWindow = recordAndGetRollingCount();
 
         // 3. Evaluate threshold alerts
-        if (countInWindow > criticalThreshold) {
+        if (countInWindow >= criticalThreshold) {
             emitDlqAlert(taskId, queue, errorCode, "CRITICAL", countInWindow);
-        } else if (countInWindow > warningThreshold) {
+        } else if (countInWindow >= warningThreshold) {
             emitDlqAlert(taskId, queue, errorCode, "WARNING", countInWindow);
         }
     }

@@ -1,0 +1,109 @@
+import asyncio
+from functools import lru_cache
+import jwt
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Query
+from pydantic import BaseModel, Field
+from app.core.config import get_settings
+from app.runtime import get_job_store
+from app.schemas.extracted_data import ExtractedCvData
+
+router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+@lru_cache
+def jwks_client(url: str):
+    return jwt.PyJWKClient(url + "/auth/v1/.well-known/jwks.json")
+
+
+async def current_user(authorization: str | None = Header(default=None)) -> str:
+    settings = get_settings()
+    if not settings.supabase_url:
+        raise HTTPException(503, "User authentication is not configured")
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(401, "Authentication required")
+    token = authorization[7:]
+    try:
+        url = settings.supabase_url.rstrip("/")
+        key = await asyncio.to_thread(jwks_client(url).get_signing_key_from_jwt, token)
+        claims = jwt.decode(token, key.key, algorithms=["ES256", "RS256"],
+            issuer=url + "/auth/v1", audience=settings.jwt_audience,
+            options={"require": ["exp", "sub", "iss", "aud"]})
+        return str(claims["sub"])
+    except Exception:
+        raise HTTPException(401, "Invalid authentication") from None
+
+
+@router.get("/{cv_id}")
+def latest(cv_id: str, task_id: str | None = Query(default=None, alias="taskId"),
+           user_id: str = Depends(current_user)) -> dict:
+    try:
+        row = get_job_store().latest(cv_id, user_id)
+    except Exception:
+        raise HTTPException(503, "Parser persistence unavailable") from None
+    if not row or (task_id is not None and row["task_id"] != task_id):
+        raise HTTPException(404, "Document not found")
+    return {"jobId": row["id"], "taskId": row["task_id"], "state": row["state"], "documentVersion": row["version"],
+            "result": row["result"]}
+
+
+@router.post("", status_code=201)
+async def upload(request: Request, filename: str = Query(min_length=1, max_length=255),
+                 idempotency_key: str = Header(alias="Idempotency-Key"),
+                 user_id: str = Depends(current_user)) -> dict:
+    from uuid import UUID
+    from app.services.document_upload import DocumentUploadService, UploadValidationError
+    from app.core.supabase import SupabaseError
+    try:
+        UUID(idempotency_key)
+    except ValueError:
+        raise HTTPException(400, "Idempotency-Key must be a UUID") from None
+    settings = get_settings()
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > settings.max_file_size_bytes:
+            raise HTTPException(413, "CV_FILE_TOO_LARGE")
+        content.extend(chunk)
+    try:
+        def perform_upload():
+            return DocumentUploadService(settings.max_file_size_bytes).upload(
+                bytes(content), filename, user_id, idempotency_key)
+        return await asyncio.to_thread(perform_upload)
+    except UploadValidationError as error:
+        raise HTTPException(400, str(error)) from None
+    except SupabaseError as error:
+        raise HTTPException(409 if error.code == "23505" else 503,
+                            "Upload metadata unavailable or conflicted") from None
+    except Exception:
+        raise HTTPException(503, "Document storage unavailable") from None
+
+
+class RevisionRequest(BaseModel):
+    parent_id: str = Field(alias="parentId")
+    data: ExtractedCvData
+
+
+@router.post("/{cv_id}/revisions", status_code=201)
+def revise(cv_id: str, body: RevisionRequest, user_id: str = Depends(current_user)) -> dict:
+    try:
+        revision_id = get_job_store().revise(cv_id, user_id, body.parent_id,
+            body.data.model_dump(mode="json", by_alias=True))
+        return {"revisionId": revision_id}
+    except LookupError:
+        raise HTTPException(404, "Parent revision not found") from None
+    except ValueError:
+        raise HTTPException(409, "Revision conflict") from None
+    except PermissionError:
+        raise HTTPException(403, "Document access denied") from None
+
+
+@router.post("/revisions/{revision_id}/confirm")
+def confirm(revision_id: str, user_id: str = Depends(current_user)) -> dict:
+    try:
+        get_job_store().confirm(revision_id, user_id)
+        return {"revisionId": revision_id, "confirmed": True}
+    except LookupError:
+        raise HTTPException(404, "Revision not found") from None
+    except ValueError:
+        raise HTTPException(409, "Revision conflict") from None
+    except PermissionError:
+        raise HTTPException(403, "Document access denied") from None

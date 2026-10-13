@@ -5,7 +5,7 @@
 ## Tài liệu và trạng thái
 
 - Trước sửa code, đọc toàn bộ `../.agents/learning/cv-jd-agent-context.md`, `../architecture/cv-jd-agent-design.md` và `docs/frontend-design.md`; đối chiếu contract, code backend thực tế.
-- Stack: React + TypeScript + Vite. UI hiện là demo; xem docs/ui-implementation.md, không mô tả backend/xác thực thật đã được tích hợp.
+- Stack: React + TypeScript + Vite. Landing và trải nghiệm mẫu là demo có nhãn; tài khoản đã đăng nhập dùng API Gateway/User/Workflow/Parser thật cho xác thực, upload và đọc JSON. Không mô tả JD/matching/advisor/phiên bản demo là tính năng backend đã hoàn tất.
 - Khi đổi scope, đồng bộ thiết kế frontend, ngữ cảnh và kiến trúc tổng thể. Không cần hỏi lại quyết định đã được xác nhận.
 
 ## Cấu trúc và code
@@ -39,8 +39,17 @@
 
 ## UI và kiểm chứng
 
-- Dùng tokens trung tính/tím, UI component và icon nhất quán. Label thật, focus rõ, bàn phím và lựa chọn tệp thay kéo-thả; hỗ trợ reduced motion.
+- Nguồn thiết kế người dùng chọn: [Stitch project 11193851809066605168](https://stitch.withgoogle.com/projects/11193851809066605168). Đối chiếu ảnh và HTML/CSS xuất từ dự án trước khi đổi bảng màu; không tự suy đoán mã màu hoặc tuyên bố đã khớp Stitch khi chưa đọc được nguồn.
+- Khi có tài nguyên Stitch, tổng hợp màu chính xác và vai trò sử dụng trong `DESIGN.md` tại frontend. Ghi nguồn màn hình, màu, typography, component và layout; phân biệt token lấy từ Stitch với màu bổ sung cho trạng thái/sáng-tối.
+- Đã nhận bản xuất Stitch ngày 2026-10-12: đọc [DESIGN.md](DESIGN.md) trước sửa giao diện. Primary `#094CB2`, primary-container `#3366CC`, nền `#FAF9FA`, serif Noto Serif và body Inter. `stitch.css` áp dụng phong cách sau `workspace.css`; màu luôn lấy từ `theme.css`. Giữ tên CVision AI và các luồng thật/demo đã chốt, không tự thêm chức năng chỉ xuất hiện trong mẫu.
+- Màu giao diện dùng CSS semantic tokens tập trung trong `src/shared/styles/theme.css`; component không thêm mã màu riêng. Kiểm tra cả `app.css` và `workspace.css` để tránh màu cứng ghi đè theme. Bảo đảm nút chính, hover, focus, nền, viền và chữ nhất quán với thiết kế đã xác minh.
+- UI component và icon nhất quán. Label thật, focus rõ, bàn phím và lựa chọn tệp thay kéo-thả; hỗ trợ reduced motion. Thành công/cảnh báo/lỗi có chữ và icon, không chỉ phân biệt bằng màu.
 - Hiển thị bước thật từ server, không tạo phần trăm tiến trình giả; phân biệt mất mạng/lỗi xử lý, giữ kết quả từng bước.
 - Render nội dung CV/JD/chat an toàn; không thực thi HTML hoặc chỉ dẫn trong dữ liệu.
 - Kiểm thử tương ứng thay đổi: mode, auth/refresh, ownership, version/approval, lỗi và streaming; mock ngoài, dữ liệu giả lập. Tham khảo ma trận trong docs.
 - Khi có toolchain React, chạy typecheck/build và kiểm thử cần thiết theo scripts thực tế. Không bịa lệnh hoặc kết quả chưa chạy.
+- Sau sửa màu/bố cục, render trạng thái mặc định và luồng chính ở desktop/mobile, sáng/tối; kiểm tra tương phản, tràn ngang, loading, lỗi và kết quả. Khi áp dụng design-ux, dùng judge độc lập trên ảnh render, sửa rồi render lại; không coi kiểm thử API giả lập là bằng chứng latency backend thật.
+
+## Upload/JSON update - 2026-10-07
+
+Authenticated frontend now uses real Gateway/User/Workflow/Parser APIs; public sample mode remains labeled. Parser owns raw upload validation/storage and cvs metadata through parser_register_upload. Upload uses a UUID idempotency key; Workflow creation has owner-bound requestId replay protection. Read JSON by cvId + taskId to avoid stale results. Keep tokens/CV in UI memory; no fallback to samples on real API failure. Root LOCAL_DEMO_README.md documents deployment requirements and verification limits.

@@ -48,6 +48,8 @@ Lịch sử có `add: structure` và `Update data.sql`, chưa thống nhất chu
 
 ## Cấu hình và chỉ dẫn agent
 
-Trước mỗi nhiệm vụ viết hoặc sửa code, bắt buộc đọc toàn bộ [.agent/learning/cv-jd-agent-context.md](.agent/learning/cv-jd-agent-context.md), kể cả khi bắt đầu phiên mới. Tài liệu tổng hợp scope, kiến trúc và quyết định đã chốt; đọc thêm hợp đồng service liên quan và kiểm tra code/schema thực tế. Khi người dùng đổi scope, cập nhật bản tổng hợp và `architecture/cv-jd-agent-design.md` nhất quán.
+Trước mỗi nhiệm vụ viết hoặc sửa code, bắt buộc đọc toàn bộ [.agents/learning/cv-jd-agent-context.md](.agents/learning/cv-jd-agent-context.md), kể cả khi bắt đầu phiên mới. Tài liệu tổng hợp scope, kiến trúc và quyết định đã chốt; đọc thêm hợp đồng service liên quan và kiểm tra code/schema thực tế. Khi người dùng đổi scope, cập nhật bản tổng hợp và `architecture/cv-jd-agent-design.md` nhất quán.
+
+Frontend dùng React/TypeScript/Vite; đọc thêm [frontend/AGENTS.md](frontend/AGENTS.md). Nguồn thiết kế giao diện là [Stitch project 11193851809066605168](https://stitch.withgoogle.com/projects/11193851809066605168). Chỉ áp dụng bảng màu sau khi đối chiếu tài nguyên Stitch; dùng semantic tokens thống nhất, không tự chọn màu thay nguồn chưa truy cập được. Giữ phân biệt demo công khai và luồng xác thực/upload/JSON thật.
 
 Không commit secret, `.env`, CV thật hoặc dữ liệu cá nhân. Dùng biến môi trường và giá trị mẫu; kiểm tra cấu hình Docker trước khi chạy. Agent luôn trả lời bằng tiếng Việt và ưu tiên PowerShell trên Windows.

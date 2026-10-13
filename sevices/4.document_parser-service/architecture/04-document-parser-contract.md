@@ -1,5 +1,17 @@
 # Document Parser Service — Architecture Contract
 
+LLM extraction gửi JSON Schema của ExtractedCvData qua generationConfig.responseJsonSchema và yêu cầu application/json; output token cap8192, temperature0. skills vẫn string[] tương thích CV v1. Prompt có citation bank nguyên văn; validator tiếp tục kiểm sourceId/quote với source gốc. Không đổi event/API trong lần sửa provider.
+
+Cấu hình broker nhận RABBITMQ_URL hoặc các biến SPRING_RABBITMQ_HOST/PORT/USERNAME/PASSWORD/SSL_ENABLED/VIRTUAL_HOST tương thích Workflow. URL explicit được ưu tiên; credentials và vhost được percent-encode. Celery control queues dùng exclusive để tương thích broker không cho transient non-exclusive queues. Không đổi event schema trong lần sửa cấu hình này.
+
+> Quyết định persistence mới đã xác nhận: Supabase Data API/PostgREST + RPC cùng project Service 2/3, không cần DATABASE_URL runtime. Dùng cvs/cv_analyses/skills/workflows hiện có và năm bảng parser_*; atomic result+outbox qua parser_operation finish. Metadata thật xác minh cv_analyses có status default PENDING, skills không có normalized_name; RPC lookup skill theo name và không sử dụng status legacy như workflow state. [Setup/migration](../docs/supabase-setup.md) là tham chiếu hiện tại, thay ghi chú SQLAlchemy trước đây.
+
+> Cập nhật rà soát 2026-10-07: mục 3–4 mô tả payload CV v1 hiện có. Scope CV/JD đã được xác nhận; [thiết kế hoàn thiện](04-document-parser-design.md) mô tả bản đích, chưa phải bằng chứng runtime triển khai. Đề xuất v2 ở mục 8 phải đồng bộ Workflow/Matcher trước rollout.
+
+> Runtime mới trong [implementation](../docs/runtime-implementation.md): CV v1 vẫn tương thích; request nhận thêm eventId/userId/attempt/documentVersion/schemaVersion/documentType tùy chọn, mặc định attempt=0/documentVersion=1/documentType=cv. DB metadata là nguồn kiểm tra owner/source/version; result echo attempt/version và stable eventId, schemaVersion envelope 1.0. extractedData có field mở rộng/sourceSegments nhưng skills vẫn string[]. LLM evidence bắt buộc khớp source trong runtime mới. JD schema chưa chứng minh luồng JD Workflow.
+
+Failure enum bổ sung trong code: FILE_INVALID, FILE_SOURCE_FORBIDDEN, FILE_DOWNLOAD_FAILED, FILE_STORAGE_FAILED, TEXT_EXTRACTION_FAILED, DOCUMENT_TEXT_EMPTY, LLM_UNAVAILABLE, DOCUMENT_NOT_FOUND, DOCUMENT_VERSION_CONFLICT, PROCESSING_ERROR. Message runtime không chứa chi tiết provider/secret. Transient retry hữu hạn, result/failure và outbox atomic; migration chưa áp dụng cloud.
+
 ## 1. Responsibility
 
 Document Parser Service chịu trách nhiệm:
@@ -89,7 +101,7 @@ Nhận event:
 **Write**
 
 - `cvs` — cập nhật metadata file (file_url, file_hash…) sau khi lưu Object Storage.
-- `cv_analyses` — lưu `task_id`, `status`, `extracted_data` (json), `created_at`.
+- `cv_analyses` — lưu `task_id`, `cv_id`, `extracted_data` (json), `created_at` theo model/repository hiện tại. Code hiện không có `status`; trạng thái toàn workflow thuộc Workflow, không thêm cột chỉ để khớp tài liệu cũ.
 
 **Ràng buộc:**
 
@@ -105,7 +117,7 @@ Nhận event:
 | Document Parser       | Workflow Orchestrator     | RabbitMQ event (`cv.parsed` / `cv.parse.failed`)   |
 | Document Parser       | AI/LLM Provider           | Synchronous HTTP API call (timeout 30s)            |
 | Document Parser       | Object Storage (S3/MinIO) | SDK client (boto3)                                 |
-| Document Parser       | PostgreSQL                | SQLAlchemy (đọc `skills`, ghi `cvs`/`cv_analyses`) |
+| Document Parser       | Supabase PostgreSQL        | PostgREST + RPC (đọc catalog/metadata; atomic jobs, cv_analyses và outbox) |
 
 Document Parser **không** gọi trực tiếp Matcher & Gap Analysis Service hay Advisor Chatbot Service — mọi điều phối đi qua Workflow Orchestrator.
 
@@ -118,3 +130,45 @@ Document Parser **không** gọi trực tiếp Matcher & Gap Analysis Service ha
 - **Không** sử dụng BERT trong Document Parser Service (BERT Semantic Matching thuộc Matcher & Gap Analysis Service).
 - **Không** đưa logic Matching / Gap Analysis / Career Recommendation vào service này.
 - Mọi thay đổi input/output event (thêm field, đổi tên event, đổi `reason` enum) phải cập nhật lại file contract này trước khi merge code.
+
+## 8. Bản đích cần triển khai và hòa giải
+
+### Topology
+
+Khớp code Workflow ngày 2026-10-07: DIRECT exchange `document_parsing`, request queue `document-parser.requests`, routing keys `cv.parse.requested`, `cv.parsed`, `cv.parse.failed`. TOPIC `workflow-exchange` vẫn thuộc Workflow. Parser hiện mặc định DIRECT `workflow-exchange`: đó là lỗi wiring cần sửa, không phải topology đã triển khai đúng. Hai phía cần cấu hình cùng exchange và kiểm chứng binding/confirm.
+
+### Event envelope/revision — đề xuất v2
+
+Giữ payload CV v1 trong rollout có adapter. Bản v2 bổ sung `eventId`, `occurredAt`, `schemaVersion`, `userId`, `attempt` và tham chiếu document/CV version; thành công/thất bại phải echo đúng request identity/attempt/revision. Stable eventId cho replay cùng kết quả; event mới có ID riêng. `attempt` do Workflow cấp; retry nội bộ Celery không đổi field này. Consumer Workflow hiện chưa có đủ kiểm tra attempt/version nên cần thay đổi phối hợp, không chỉ thêm field phía Parser.
+
+CV/JD v2 cần documentType, language, sourceSegments với sourceId/location, model/prompt/catalog version, projects/mô tả/thành tích CV, requirements/responsibilities JD và cảnh báo. Skills giữ rawName/sourceIds, canonicalName/skillId tùy chọn và mappingStatus; chưa ánh xạ vẫn giữ nguyên. V1 tiếp tục `skills: string[]` đã normalize theo schema cũ. Tên event JD và exact schema/API sẽ được chốt trong công việc 1/6 của kế hoạch; không tự coi `jd.*` hoặc endpoint public là đã tồn tại.
+
+### Failure taxonomy — đề xuất, chưa thêm vào enum runtime
+
+Phải bao phủ nguồn bị cấm/owner sai, file rỗng/hỏng/quá lớn, không có text/chưa OCR, download/storage/extraction, LLM timeout/unavailable/invalid và lỗi persistence. Dùng mã cố định trong schema/contract sau khi thống nhất; message không chứa secret, signed URL hoặc PII. Đầu vào lỗi không retry; transient hữu hạn; hết retry ghi một terminal failure+outbox. Lỗi DB chưa ghi được phải giữ job phục hồi, không báo ACK hoàn thành.
+
+### Data ownership và giao nhận
+
+Parser sở hữu CV/JD người dùng, revision, extraction/hiệu chỉnh, metadata raw file và parse jobs/inbox/outbox/tombstone thuộc service. Giữ SQLAlchemy/PostgreSQL hiện tại; migration cần kiểm tra cloud schema, owner UUID, unique key, trigger/RLS. Không lấy data.sql làm schema runtime hoặc suy ra FK xuyên database.
+
+Result/failure+outbox atomic trong DB; publish confirm rồi mark sent, delivery at least once. Cache owner/type/hash/schema/model/prompt/catalog vẫn lưu result của task/revision hiện tại. Request durable trước ACK, worker claim/lease và recovery; malformed event có DLQ. Xóa theo Workflow: chặn job muộn và dọn dữ liệu/object trước ACK. Workflow chờ người dùng xác nhận revision trước matching; bản hiện tại chưa thực hiện đầy đủ.
+
+API internal cần service identity/ownership phù hợp. GET hiện có repository lookup; POST retry hiện trả 501, chưa dispatch. Retry nghiệp vụ phải qua Workflow có task/attempt tương ứng. Không coi endpoint thiết kế là code hoàn chỉnh.
+
+## CV consistency update ? 2026-10-07
+
+Workflow owns business attempt. Result attempt, when present, must be an integer equal to retryCount; a legacy missing attempt is accepted only at attempt 0. Parser normalizes requests from server-side CV/Workflow metadata, records workflowGeneration (started_at) and includes it in results. Workflow ignores results from a different generation. Parser RPC checks owner/version/source/state/attempt/generation under locks before claim, retry and finish (migration 003). Workflow requires migrations 003/004 before accepting or transitioning work.
+
+RabbitMQ request queue remains document-parser.requests; Celery task queue is document-parser.jobs. Readiness requires a worker consuming that exact task queue. HTTPS S3 references are mapped to SDK only for exact allowed AWS bucket hostnames; arbitrary HTTP fetching is forbidden. Matcher must echo attempt on retry results. See root workflow-parser-fix-report.md for verification limits.
+
+## Local upload/JSON contract - 2026-10-07
+
+POST /api/documents?filename=cv.pdf forwards raw binary to Parser POST /documents (not multipart); JWT Bearer and Idempotency-Key UUID required. Backend enforces <=10 MB and PDF/DOCX signatures. Returns cvId/documentVersion/fileType after S3+metadata registration; it does not start Workflow. Frontend subsequently POSTs /api/workflows with cvId and optional UUID requestId; Workflow deduplicates requestId per owner and rejects reuse for a different CV. GET /api/documents/{cvId}?taskId=... returns owner/task-scoped job state and result envelope (JSON in result.extractedData). Gateway preserves distinct existing response shapes; it does not invent a unified envelope. JWT validation is repeated at backend. Internal/admin routes are not exposed. See root LOCAL_DEMO_README.md.
+# Cập nhật tối ưu độ trễ — 2026-10-12
+
+Provider mặc định dùng schema nội bộ citationId; backend dựng evidence sourceId/quote nguyên văn và validate rồi trả ExtractedCvData hiện tại. Không đổi event/API/schemaVersion, skills vẫn string[]. Batch catalog qua parser_skills_lookup(text[]) chỉ service_role execute, không ghi catalog; thiếu RPC mới 404/PGRST202 thì fallback lookup cũ. Optional LLM_THINKING_BUDGET, flags LLM_COMPACT_CITATIONS/SKILL_BATCH_LOOKUP, usage/finishReason và stage timing được mô tả trong docs/latency-optimization.md. Giữ timeout, revision/ownership, finite retry và atomic finish/outbox. Migration 005 chưa áp dụng cloud; benchmark có 429, chưa đạt/kiểm chứng SLO E2E.
+## Sửa dispatch/recovery và quota — 2026-10-12
+
+Intake persist job rồi dispatch ngay, ACK sau publish; recovery lọc Workflow PARSING còn hiệu lực và dùng thời gian server cho lease. Debounce dispatch chỉ trong một API process; atomic claim vẫn là cơ chế chống xử lý trùng. Retry nội bộ persist trước khi gửi countdown task. GET kết quả có thể reconcile job cũ PENDING/RUNNING sang CANCELLED khi Workflow terminal, với điều kiện state và created_at không vượt updated_at terminal; đọc lại để giữ kết quả finish thắng race.
+
+Failure reason bổ sung `LLM_QUOTA_EXHAUSTED` cho HTTP429 có quotaId theo ngày. Parser không retry loại này. Workflow consumer commit PARSING→RETRYING→FAILED qua một RPC/history transaction, không lập lịch retry; last_error_code giữ PARSER_ERROR tương thích constraint hiện có. UI hiển thị quota từ reason của Parser, không chờ timeout Workflow. 429 theo phút hoặc không xác định vẫn transient và retry hữu hạn. Không thay provider/model/secret hoặc tạo JSON giả khi quota hết. Fallback skill khi RPC005 thiếu đọc catalog theo trang thay cho N lookup mạng. Hướng dẫn và số đo: ../../../doc/parser-reliability-fix-report.md.

@@ -1,0 +1,71 @@
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { existsSync } from 'node:fs';
+import { createVerifier, IdentityUnavailable } from './jwt.js';
+
+const hopHeaders = new Set(['connection', 'keep-alive', 'proxy-authenticate',
+  'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade']);
+
+export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort = 8002,
+  origins = ['http://127.0.0.1:5173', 'http://localhost:5173'], verifyJwt } = {}) {
+  return http.createServer(async (req, res) => {
+    const fail = (status, message) => {
+      if (res.headersSent) { res.destroy(); return; }
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ error: message }));
+    };
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    if (req.headers.origin && !origins.includes(req.headers.origin)) return fail(403, 'Origin không được phép.');
+    if (pathname === '/health' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ status: 'ok', service: 'api-gateway' }));
+    }
+    let port, path;
+    if (/^\/auth\/(?:login|logout|session|refresh|verify|register(?:\/(?:verify|resend))?|password\/(?:forgot|reset)|profile(?:\/(?:password|consent))?)$/.test(pathname)) { port = userPort; path = req.url; }
+    else if (/^\/api\/documents(?:\/[A-Za-z0-9_-]+)?$/.test(pathname)
+      && ((pathname === '/api/documents' && req.method === 'POST') || req.method === 'GET')) {
+      port = parserPort; path = req.url.replace(/^\/api/, '');
+    } else if (/^\/api\/workflows(?:\/[A-Za-z0-9_-]+(?:\/(?:history|retry|cancel))?)?$/.test(pathname)
+      && ['GET', 'POST'].includes(req.method)) {
+      port = workflowPort; path = req.url.replace(/^\/api/, '/internal');
+    } else return fail(404, 'API không tồn tại.');
+    if (pathname.startsWith('/api/') && !/^Bearer \S+$/.test(req.headers.authorization || ''))
+      return fail(401, 'Vui lòng đăng nhập.');
+    if (pathname.startsWith('/api/')) {
+      if (!verifyJwt) return fail(503, 'Xác thực Gateway chưa được cấu hình.');
+      try { await verifyJwt(req.headers.authorization.slice(7)); }
+      catch (error) { return error instanceof IdentityUnavailable ? fail(503, 'Dịch vụ xác thực chưa sẵn sàng.') : fail(401, 'Phiên không hợp lệ hoặc hết hạn.'); }
+    }
+    const limit = pathname === '/api/documents' ? 10 * 1024 * 1024 : 64 * 1024;
+    if (Number(req.headers['content-length']) > limit) return fail(413, 'Tệp hoặc yêu cầu quá lớn.');
+    const headers = Object.fromEntries(Object.entries(req.headers)
+      .filter(([name]) => !hopHeaders.has(name) && !['host', 'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'].includes(name)));
+    headers.host = `127.0.0.1:${port}`;
+    const upstream = http.request({ hostname: '127.0.0.1', port, path, method: req.method, headers }, (reply) => {
+      if (res.writableEnded) { reply.destroy(); return; }
+      res.writeHead(reply.statusCode, { ...Object.fromEntries(Object.entries(reply.headers)
+        .filter(([name]) => !hopHeaders.has(name))), 'cache-control': 'no-store' });
+      reply.on('error', () => res.destroy());
+      reply.pipe(res);
+    });
+    upstream.setTimeout(90000, () => { fail(504, 'Backend hết thời gian phản hồi.'); upstream.destroy(); });
+    upstream.on('error', () => { if (!res.writableEnded) fail(502, 'Backend chưa sẵn sàng.'); });
+    let size = 0;
+    req.on('data', (chunk) => { size += chunk.length; if (size > limit) { fail(413, 'Tệp hoặc yêu cầu quá lớn.'); req.unpipe(upstream); upstream.destroy(); req.resume(); } });
+    req.on('aborted', () => upstream.destroy());
+    res.on('close', () => { if (!res.writableFinished) upstream.destroy(); });
+    req.pipe(upstream);
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (existsSync('.env')) process.loadEnvFile('.env');
+  const server = createGateway({
+    verifyJwt: createVerifier(process.env.SUPABASE_URL),
+    userPort: Number(process.env.USER_SERVICE_PORT || 3001),
+    parserPort: Number(process.env.PARSER_SERVICE_PORT || 8001),
+    workflowPort: Number(process.env.WORKFLOW_SERVICE_PORT || 8002),
+    origins: (process.env.ALLOWED_ORIGINS || 'http://127.0.0.1:5173,http://localhost:5173').split(',').map((item) => item.trim()),
+  });
+  server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => console.log('API Gateway ready on loopback.'));
+}

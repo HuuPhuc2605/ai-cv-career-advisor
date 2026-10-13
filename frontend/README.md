@@ -1,4 +1,9 @@
-﻿# CViva — React và Supabase Auth local
+# CViva — React và Supabase Auth local
+
+## Real upload/JSON flow (2026-10-07)
+
+See [complete local runbook](../LOCAL_DEMO_README.md). Authenticated UI now uses real Gateway/User/Workflow/Parser APIs; public samples remain labeled. Apply Parser migrations 003/004, restart API/worker, and verify readiness before demo. Historical test/dependency notes below are not the latest deployment status.
+
 
 React + TypeScript + Vite. Login/register/OTP/recovery, hồ sơ, consent và đổi mật khẩu gọi User Service thật qua proxy local. CV/AI/chat/phiên bản vẫn là demo dữ liệu mẫu.
 

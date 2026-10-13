@@ -29,10 +29,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                .cors(org.springframework.security.config.Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasAuthority("ROLE_ADMIN")
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/internal/admin/**").hasAuthority("ROLE_ADMIN")
                         .requestMatchers("/internal/**").authenticated()
@@ -55,5 +57,15 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(
+            @org.springframework.beans.factory.annotation.Value("${ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}") String origins) {
+        var cors=new org.springframework.web.cors.CorsConfiguration();
+        cors.setAllowedOrigins(java.util.Arrays.stream(origins.split(",")).map(String::trim).toList());
+        cors.setAllowedMethods(java.util.List.of("GET","POST","OPTIONS"));
+        cors.setAllowedHeaders(java.util.List.of("Authorization","Content-Type","X-CSRF-Protection","Idempotency-Key"));
+        var source=new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**",cors);return source;
     }
 }

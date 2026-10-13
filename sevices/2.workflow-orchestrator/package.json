@@ -1,0 +1,1 @@
+{"name":"workflow-orchestrator-launcher","private":true,"scripts":{"start":"node scripts/start.cjs","test":"node scripts/start.cjs test"}}

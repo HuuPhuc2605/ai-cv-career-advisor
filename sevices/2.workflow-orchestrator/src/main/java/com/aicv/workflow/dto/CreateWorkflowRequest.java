@@ -15,9 +15,13 @@ import java.time.Instant;
 public class CreateWorkflowRequest {
 
     @NotBlank(message = "cvId is required")
+    @jakarta.validation.constraints.Size(max=100)
     private String cvId;
 
     private String targetCareerId;
 
     private Instant requestedAt;
+
+    @jakarta.validation.constraints.Pattern(regexp="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+    private String requestId;
 }

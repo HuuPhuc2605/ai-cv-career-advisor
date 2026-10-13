@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Brand } from '../shared/ui/Brand';
+import { ThemeToggle } from '../shared/ui/ThemeToggle';
 import { AuthPanel } from '../features/auth/AuthPanel';
 import { LandingPage } from '../pages/LandingPage';
 import { WorkspacePage } from '../pages/WorkspacePage';
@@ -53,9 +54,9 @@ export function App() {
   }
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = `CViva · ${screen === 'workspace' ? 'Workspace demo' : screen === 'auth' ? 'Đăng nhập' : 'Một CV xứng tầm'}`;
+    document.title = `CVision AI · ${screen === 'workspace' ? isDemo ? 'Không gian trải nghiệm' : 'Không gian CV' : screen === 'auth' ? 'Đăng nhập' : 'Một CV xứng tầm'}`;
     document.getElementById('main')?.focus();
-  }, [screen, view]);
+  }, [screen, view, isDemo]);
   function demo() {
     setIsDemo(true);
     setSession((old) => old + 1);
@@ -90,7 +91,10 @@ export function App() {
   if (screen === 'auth') return <AuthPanel onDemo={demo} onBack={leave} onAuthenticated={authenticated} />;
   const user = isDemo ? undefined : authSession?.user;
   const initial = (user?.fullName || user?.email || 'A').slice(0, 1).toUpperCase();
-  const nav = [
+  const nav = user ? [
+    { id: 'home', label: 'Trích xuất CV', icon: ScanLine },
+    { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
+  ] satisfies { id: WorkspaceView; label: string; icon: typeof Files }[] : [
     { id: 'home', label: 'Tổng quan', icon: LayoutDashboard },
     { id: 'analysis', label: 'Phân tích CV', icon: ScanLine },
     { id: 'versions', label: 'Phiên bản CV', icon: Files },
@@ -112,7 +116,7 @@ export function App() {
         <div className="sidebar-brand">
           <button
             className="brand-button"
-            onClick={leave}
+            onClick={() => user ? navigate('home') : leave()}
             aria-label="Về trang chủ"
           >
             <Brand />
@@ -146,7 +150,7 @@ export function App() {
           </span>
           <strong>Một CV, nhiều cơ hội.</strong>
           <p>Làm nổi bật kinh nghiệm thật của bạn, từng dòng một.</p>
-          <button className="link-button" onClick={() => navigate('analysis')}>
+          <button className="link-button" onClick={() => navigate(user ? 'home' : 'analysis')}>
             Bắt đầu khám phá <ArrowUpRight size={14} />
           </button>
         </div>
@@ -178,11 +182,12 @@ export function App() {
               <Menu size={22} />
             </button>
             <span>
-              Workspace <span className="breadcrumb-divider">/</span>
+              Không gian CV <span className="breadcrumb-divider">/</span>
               <strong>{nav.find((item) => item.id === view)?.label}</strong>
             </span>
           </div>
           <div className="row">
+            <ThemeToggle inline />
             <span className="demo-badge">
               <span className="live-dot" /> {user ? 'Tài khoản đã kết nối' : 'Demo tương tác'}
             </span>
@@ -192,15 +197,14 @@ export function App() {
         <div className="demo-banner">
           <Sparkles size={14} />
           <span>
-            Khám phá giao diện với dữ liệu mẫu. Chưa kết nối AI hoặc lưu tài
-            liệu lên máy chủ.
+            {user ? 'Đọc lại thông tin trong CV, giữ nguyên kinh nghiệm và kỹ năng của bạn.' : 'Khám phá giao diện với dữ liệu mẫu. Phiên demo không upload tài liệu lên máy chủ.'}
           </span>
         </div>
         <main id="main" tabIndex={-1} className="workspace-main">
           <WorkspacePage key={`${session}-${user?.id || 'demo'}`} view={view} onView={navigate} user={user} onUserChange={apiClient.updateUser} />
         </main>
         <footer className="workspace-footer">
-          <span>CViva · Đồng hành cùng bước tiến của bạn.</span>
+          <span>CVision AI · Đồng hành cùng bước tiến của bạn.</span>
           <span>Hỗ trợ Việt & Anh</span>
         </footer>
       </div>

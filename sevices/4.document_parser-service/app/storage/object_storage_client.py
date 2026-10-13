@@ -1,42 +1,72 @@
-from urllib.parse import urlparse
-
+import asyncio
+from urllib.parse import urlparse, unquote
 import boto3
-import httpx
+
+
+class FileSourceError(ValueError):
+    pass
+
+
+class FileSizeError(ValueError):
+    pass
 
 
 class ObjectStorageClient:
-    def __init__(
-        self,
-        bucket: str,
-        endpoint: str | None = None,
-        access_key: str | None = None,
-        secret_key: str | None = None,
-        region: str = "us-east-1",
-    ) -> None:
+    """Accept only configured S3 objects, never arbitrary HTTP URLs."""
+    def __init__(self, bucket: str, endpoint=None, access_key=None, secret_key=None,
+                 region="us-east-1", max_bytes=10 * 1024 * 1024, allowed_buckets=None):
         self.bucket = bucket
-        self.client = boto3.client(
-            "s3",
-            endpoint_url=endpoint,
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            region_name=region,
-        )
+        self.region = region
+        self.max_bytes = max_bytes
+        self.allowed_buckets = {bucket, *(allowed_buckets or [])}
+        self.client = boto3.client("s3", endpoint_url=endpoint,
+            aws_access_key_id=access_key, aws_secret_access_key=secret_key, region_name=region)
 
-    async def download(self, file_url: str) -> bytes:
-        parsed = urlparse(file_url)
+    def resolve(self, reference: str) -> tuple[str, str]:
+        parsed = urlparse(reference)
         if parsed.scheme == "s3":
-            response = self.client.get_object(Bucket=parsed.netloc, Key=parsed.path.lstrip("/"))
-            return response["Body"].read()
-        async with httpx.AsyncClient() as client:
-            response = await client.get(file_url)
-            response.raise_for_status()
-            return response.content
+            bucket, key = parsed.netloc, parsed.path.lstrip("/")
+        elif parsed.scheme == "https" and not (parsed.username or parsed.password
+                or parsed.query or parsed.fragment or parsed.port):
+            # Translate trusted S3 metadata URLs into SDK references; never fetch HTTP.
+            hosts = {f"{item}.s3.{self.region}.amazonaws.com": item
+                     for item in self.allowed_buckets}
+            hosts.update({f"{item}.s3.amazonaws.com": item for item in self.allowed_buckets})
+            bucket = hosts.get(parsed.hostname)
+            if bucket is None:
+                raise FileSourceError("Object source is not allowed")
+            key = unquote(parsed.path.lstrip("/"))
+        elif not parsed.scheme and not parsed.netloc:
+            bucket, key = self.bucket, reference.lstrip("/")
+        else:
+            raise FileSourceError("Only configured S3 references are accepted")
+        if bucket not in self.allowed_buckets or not key or ".." in key.split("/"):
+            raise FileSourceError("Object source is not allowed")
+        return bucket, key
+
+    async def download(self, reference: str) -> bytes:
+        return await asyncio.to_thread(self._download, *self.resolve(reference))
+
+    def _download(self, bucket: str, key: str) -> bytes:
+        response = self.client.get_object(Bucket=bucket, Key=key)
+        body = response["Body"]
+        try:
+            if response.get("ContentLength", 0) > self.max_bytes:
+                raise FileSizeError("Document exceeds size limit")
+            content = body.read(self.max_bytes + 1)
+            if len(content) > self.max_bytes:
+                raise FileSizeError("Document exceeds size limit")
+            return content
+        finally:
+            body.close()
 
     def upload(self, content: bytes, object_key: str, content_type: str) -> str:
-        self.client.put_object(
-            Bucket=self.bucket,
-            Key=object_key,
-            Body=content,
-            ContentType=content_type,
-        )
-        return object_key
+        if len(content) > self.max_bytes:
+            raise FileSizeError("Document exceeds size limit")
+        self.client.put_object(Bucket=self.bucket, Key=object_key, Body=content,
+                              ContentType=content_type)
+        return f"s3://{self.bucket}/{object_key}"
+
+    def delete(self, reference: str) -> None:
+        bucket, key = self.resolve(reference)
+        self.client.delete_object(Bucket=bucket, Key=key)

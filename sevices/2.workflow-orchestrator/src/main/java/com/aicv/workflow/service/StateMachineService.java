@@ -12,7 +12,6 @@ import org.springframework.statemachine.StateMachine;
 import org.springframework.statemachine.config.StateMachineFactory;
 import org.springframework.statemachine.support.DefaultStateMachineContext;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
@@ -25,9 +24,9 @@ public class StateMachineService {
     private final WorkflowStateService stateService;
 
     /**
-     * Applies a single state transition to a workflow within a database transaction.
+     * Applies a single state transition to a workflow through an atomic Supabase RPC.
      */
-    @Transactional
+
     public WorkflowEntity applyTransition(String taskId, WorkflowEvent event, String triggeredBy, ErrorCode errorCode) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         WorkflowState currentState = workflow.getCurrentState();
@@ -55,19 +54,19 @@ public class StateMachineService {
             workflow.setCompletedAt(Instant.now());
         }
 
-        WorkflowEntity updated = stateService.saveWorkflow(workflow);
-        stateService.recordHistory(taskId, currentState, newState, event.name(), triggeredBy, errorCode);
+        WorkflowEntity updated = stateService.transitionWithHistory(workflow, currentState,
+                java.util.List.of(history(currentState, newState, event.name(), triggeredBy, errorCode)));
 
         return updated;
     }
 
     /**
      * Requirement from design:
-     * On matching.completed, Service 2 validates current state and, in ONE database transaction,
+     * On matching.completed, Service 2 validates current state and, in ONE Supabase RPC transaction,
      * applies MATCH_SUCCESS (enters ANALYZING_GAP) then GAP_SUCCESS (enters COMPLETED).
      * The commit writes two history records.
      */
-    @Transactional
+
     public WorkflowEntity applyMatchingAndGapCompletion(String taskId, String triggeredBy) {
         WorkflowEntity workflow = stateService.getWorkflow(taskId);
         WorkflowState initialState = workflow.getCurrentState();
@@ -86,7 +85,7 @@ public class StateMachineService {
                     "Failed to transition from MATCHING on MATCH_SUCCESS");
         }
         WorkflowState midState = sm1.getState().getId();
-        stateService.recordHistory(taskId, initialState, midState, WorkflowEvent.MATCH_SUCCESS.name(), triggeredBy, null);
+
 
         // Step 2: ANALYZING_GAP --GAP_SUCCESS--> COMPLETED
         StateMachine<WorkflowState, WorkflowEvent> sm2 = buildStateMachine(taskId, midState);
@@ -96,7 +95,7 @@ public class StateMachineService {
                     "Failed to transition from ANALYZING_GAP on GAP_SUCCESS");
         }
         WorkflowState finalState = sm2.getState().getId();
-        stateService.recordHistory(taskId, midState, finalState, WorkflowEvent.GAP_SUCCESS.name(), triggeredBy, null);
+
 
         // Update workflow entity to COMPLETED
         workflow.setCurrentState(finalState);
@@ -104,7 +103,9 @@ public class StateMachineService {
         workflow.setCompletedAt(Instant.now());
         workflow.setLastErrorCode(null);
 
-        WorkflowEntity completed = stateService.saveWorkflow(workflow);
+        WorkflowEntity completed = stateService.transitionWithHistory(workflow, initialState, java.util.List.of(
+                history(initialState, midState, "MATCH_SUCCESS", triggeredBy, null),
+                history(midState, finalState, "GAP_SUCCESS", triggeredBy, null)));
         log.info("Matching and gap analysis completed atomically: taskId={}, finalState={}", taskId, finalState);
 
         return completed;
@@ -113,6 +114,30 @@ public class StateMachineService {
     /**
      * Builds and restores a StateMachine instance with the given current state.
      */
+    private java.util.Map<String, Object> history(WorkflowState from, WorkflowState to,
+                                                   String event, String triggeredBy, ErrorCode errorCode) {
+        java.util.Map<String, Object> record = new java.util.HashMap<>();
+        record.put("from_state", from.name()); record.put("to_state", to.name());
+        record.put("event", event); record.put("triggered_by", triggeredBy);
+        record.put("error_code", errorCode == null ? null : errorCode.name());
+        return record;
+    }
+
+    /** Permanent provider failures must not expose RETRYING to the scheduler. */
+    public WorkflowEntity applyPermanentParseFailure(String taskId, ErrorCode errorCode) {
+        WorkflowEntity workflow = stateService.getWorkflow(taskId);
+        if (workflow.getCurrentState() != WorkflowState.PARSING) {
+            throw AppException.badRequest(ErrorCode.INVALID_STATE_TRANSITION, "Expected PARSING");
+        }
+        workflow.setCurrentState(WorkflowState.FAILED);
+        workflow.setStatus(WorkflowStatus.FAILED);
+        workflow.setLastErrorCode(errorCode);
+        workflow.setCompletedAt(Instant.now());
+        return stateService.transitionWithHistory(workflow, WorkflowState.PARSING, java.util.List.of(
+            history(WorkflowState.PARSING, WorkflowState.RETRYING, "PARSE_FAILED", "PARSER", errorCode),
+            history(WorkflowState.RETRYING, WorkflowState.FAILED, "FAIL", "PARSER", errorCode)));
+    }
+
     private StateMachine<WorkflowState, WorkflowEvent> buildStateMachine(String taskId, WorkflowState state) {
         StateMachine<WorkflowState, WorkflowEvent> sm = stateMachineFactory.getStateMachine(taskId);
         sm.stopReactively().block();

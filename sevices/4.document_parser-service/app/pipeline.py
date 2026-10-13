@@ -40,13 +40,15 @@ class ParsePipeline:
         skill_catalog: SkillCatalogRepository,
         repository: ParserRepository,
         publisher: ResultPublisher,
+        skill_batch_lookup: bool = False,
     ) -> None:
         self.file_validator = file_validator
         self.storage = storage
         self.text_extractor = text_extractor
         self.document_normalizer = document_normalizer
         self.llm_client = llm_client
-        self.skill_normalizer = SkillNormalizer(skill_catalog.find_canonical)
+        self.skill_normalizer = SkillNormalizer(skill_catalog.find_canonical,
+            getattr(skill_catalog, "find_many", None) if skill_batch_lookup else None)
         self.repository = repository
         self.publisher = publisher
 
@@ -70,6 +72,7 @@ class ParsePipeline:
         existing = self.repository.find_completed_by_hash(file_hash)
         if existing:
             extracted_data = ExtractedCvData.model_validate(existing["extracted_data"])
+            self.repository.save_extracted_data(task_id, cv_id, extracted_data.model_dump(mode="json"))
             self.publisher.publish_parsed(
                 CvParsed(taskId=task_id, cvId=cv_id, extractedData=extracted_data)
             )

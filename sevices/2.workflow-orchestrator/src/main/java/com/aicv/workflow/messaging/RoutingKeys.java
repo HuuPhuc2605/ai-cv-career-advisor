@@ -8,9 +8,9 @@ public final class RoutingKeys {
     public static final String RK_CV_PARSED = "cv.parsed";
     public static final String RK_CV_PARSE_FAILED = "cv.parse.failed";
 
-    public static final String RK_MATCHING_REQUESTED = "matching.requested";
-    public static final String RK_MATCHING_COMPLETED = "matching.completed";
-    public static final String RK_MATCHING_FAILED = "matching.failed";
+    public static final String RK_MATCHING_REQUESTED = "match.requested";
+    public static final String RK_MATCHING_COMPLETED = "career.matched";
+    public static final String RK_MATCHING_FAILED = "match.failed";
 
     public static final String RK_WORKFLOW_COMPLETED = "workflow.completed";
     public static final String RK_WORKFLOW_FAILED = "workflow.failed";

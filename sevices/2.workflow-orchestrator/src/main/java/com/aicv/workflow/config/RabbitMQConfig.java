@@ -17,6 +17,34 @@ import java.util.Map;
 public class RabbitMQConfig {
 
     @Bean
+    public DirectExchange matcherExchange(@org.springframework.beans.factory.annotation.Value("${MATCHER_EXCHANGE:career_matching}") String name) {
+        return new DirectExchange(name,true,false);
+    }
+    @Bean public DirectExchange parserExchange(@org.springframework.beans.factory.annotation.Value("${PARSER_EXCHANGE:document_parsing}") String name) {
+        return new DirectExchange(name,true,false);
+    }
+    @Bean public Binding parserSuccessBinding(Queue cvParsedQueue, DirectExchange parserExchange) {
+        return BindingBuilder.bind(cvParsedQueue).to(parserExchange).with(RoutingKeys.RK_CV_PARSED);
+    }
+    @Bean public Binding parserFailureBinding(Queue cvParseFailedQueue, DirectExchange parserExchange) {
+        return BindingBuilder.bind(cvParseFailedQueue).to(parserExchange).with(RoutingKeys.RK_CV_PARSE_FAILED);
+    }
+    @Bean public Queue parserRequestQueue() {return QueueBuilder.durable("document-parser.requests").build();}
+    @Bean public Binding parserRequestBinding(Queue parserRequestQueue, DirectExchange parserExchange) {
+        return BindingBuilder.bind(parserRequestQueue).to(parserExchange).with(RoutingKeys.RK_CV_PARSE_REQUESTED);
+    }
+    @Bean public Queue matcherRequestQueue() {return QueueBuilder.durable("matcher.match.requested").build();}
+    @Bean public Binding matcherRequestBinding(Queue matcherRequestQueue, DirectExchange matcherExchange) {
+        return BindingBuilder.bind(matcherRequestQueue).to(matcherExchange).with(RoutingKeys.RK_MATCHING_REQUESTED);
+    }
+    @Bean public Binding matcherResultBinding(Queue matchingCompletedQueue, DirectExchange matcherExchange) {
+        return BindingBuilder.bind(matchingCompletedQueue).to(matcherExchange).with(RoutingKeys.RK_MATCHING_COMPLETED);
+    }
+    @Bean public Binding matcherFailureBinding(Queue matchingFailedQueue, DirectExchange matcherExchange) {
+        return BindingBuilder.bind(matchingFailedQueue).to(matcherExchange).with(RoutingKeys.RK_MATCHING_FAILED);
+    }
+
+    @Bean
     public TopicExchange workflowExchange() {
         return new TopicExchange(QueueNames.EXCHANGE_WORKFLOW, true, false);
     }

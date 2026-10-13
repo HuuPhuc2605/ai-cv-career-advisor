@@ -1,27 +1,36 @@
 import asyncio
-from contextlib import asynccontextmanager, suppress
+import logging
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from app.api.internal_router import router as internal_router
-from app.consumers.parse_request_consumer import consume_parse_requests
+from app.api.documents_router import router as documents_router
+from app.consumers.parse_request_consumer import consume_parse_requests, recover_jobs
+from app.consumers.deletion_consumer import consume_deletions
 from app.core.config import get_settings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = get_settings()
     if not settings.rabbitmq_url:
         raise RuntimeError("RABBITMQ_URL must be configured")
 
     consumer_task = asyncio.create_task(consume_parse_requests(settings))
     app.state.consumer_task = consumer_task
+    recovery_task = asyncio.create_task(recover_jobs(settings))
+    app.state.recovery_task = recovery_task
+    deletion_task = asyncio.create_task(consume_deletions(settings))
+    app.state.deletion_task = deletion_task
     try:
         yield
     finally:
         consumer_task.cancel()
-        with suppress(asyncio.CancelledError):
-            await consumer_task
+        recovery_task.cancel()
+        deletion_task.cancel()
+        await asyncio.gather(consumer_task, recovery_task, deletion_task, return_exceptions=True)
 
 
 app = FastAPI(
@@ -30,8 +39,35 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(internal_router)
+app.include_router(documents_router)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/ready")
+async def ready() -> dict[str, str]:
+    from app.runtime import get_job_store
+    tasks = [getattr(app.state, name, None) for name in ("consumer_task", "recovery_task", "deletion_task")]
+    if any(task is None or task.done() for task in tasks):
+        raise HTTPException(503, "Background processing unavailable")
+    try:
+        await asyncio.to_thread(get_job_store().check_schema)
+        from app.services.document_upload import UploadRepository
+        await asyncio.to_thread(UploadRepository().check_schema)
+        from app.consumers import parse_request_consumer
+        connection = parse_request_consumer.broker_connection
+        if not connection or not connection.connected.is_set():
+            raise RuntimeError("Broker disconnected")
+        from app.workers.parse_worker import celery_app
+        from app.core.worker_health import check_parser_workers
+        settings = get_settings()
+        if not settings.s3_bucket or not settings.llm_api_key:
+            raise RuntimeError("Processing dependencies not configured")
+        await asyncio.to_thread(check_parser_workers, celery_app,
+                                settings.celery_task_queue, settings.worker_inspection_timeout_seconds)
+    except Exception:
+        raise HTTPException(503, "Parser dependencies unavailable") from None
+    return {"status": "ready"}

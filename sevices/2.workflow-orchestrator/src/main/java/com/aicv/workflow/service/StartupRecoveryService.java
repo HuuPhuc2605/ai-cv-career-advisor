@@ -20,6 +20,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="app.workflow.recovery-enabled",havingValue="true",matchIfMissing=true)
 public class StartupRecoveryService {
 
     private final WorkflowStateService stateService;
@@ -28,13 +29,18 @@ public class StartupRecoveryService {
     private final RetryHandlerService retryHandlerService;
     private final ThreadPoolTaskScheduler taskScheduler;
 
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelayString = "${app.workflow.recovery-delay-ms:30000}")
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
         log.info("Starting workflow recovery scan for active workflows...");
-        List<WorkflowEntity> activeWorkflows = stateService.findActiveWorkflows(
+        List<WorkflowEntity> activeWorkflows;
+        try { activeWorkflows = stateService.findActiveWorkflows(
                 EnumSet.of(WorkflowState.PENDING, WorkflowState.PARSING, WorkflowState.MATCHING,
                         WorkflowState.ANALYZING_GAP, WorkflowState.RETRYING)
-        );
+        ); } catch (Exception e) {
+            log.warn("Recovery scan deferred ({})", e.getClass().getSimpleName());
+            return;
+        }
 
         log.info("Found {} active workflows to examine for recovery", activeWorkflows.size());
 
@@ -73,7 +79,10 @@ public class StartupRecoveryService {
                     taskScheduler.schedule(() -> retryHandlerService.executeScheduledRetry(taskId), nextRetryAt);
                 } else {
                     log.info("Pending retry for taskId={} is due or past, executing immediately", taskId);
-                    retryHandlerService.executeScheduledRetry(taskId);
+                    var last = retries.isEmpty() ? null : retries.get(retries.size()-1);
+                    if (last != null && last.getNextRetryAt() == null)
+                        stateMachineService.applyTransition(taskId, WorkflowEvent.FAIL, "RECOVERY", ErrorCode.RETRY_EXHAUSTED);
+                    else retryHandlerService.executeScheduledRetry(taskId);
                 }
             }
             case PARSING, MATCHING, ANALYZING_GAP -> {
