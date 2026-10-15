@@ -1,5 +1,10 @@
 # Document Parser Service
 
+Dockerfile dùng build context gốc repository để cài shared `cvision-runtime`.
+Chạy toàn stack theo [DOCKER_README](../../DOCKER_README.md), hoặc
+`docker compose -f sevices/4.document_parser-service/compose.yaml up -d --build`
+từ root để chạy riêng Parser API/worker với cấu hình cloud hiện có.
+
 ## Real upload/JSON flow (2026-10-07)
 
 See [complete local runbook](../../LOCAL_DEMO_README.md). Authenticated UI now uses real Gateway/User/Workflow/Parser APIs; public samples remain labeled. Apply Parser migrations 003/004, restart API/worker, and verify readiness before demo. Historical test/dependency notes below are not the latest deployment status.
@@ -121,3 +126,7 @@ HTTP404 LLM_UNAVAILABLE đã xác nhận model gemini-2.5-flash-lite không còn
 ## Parser latency runtime update — 2026-10-12
 
 Tối ưu dispatch qua kênh aio-pika confirmed đang mở, Gemini3 sampling/minimal, model gemini-3.5-flash-lite, worker Windows threads/concurrency1/heartbeat30, catalog metadata snapshot30s và warmup trước readiness. Không cache CV hoặc JSON, giữ schema/evidence/ownership/outbox. Ba lượt core backend upload→JSON với DOCX giả lập đạt12,859s/10,578s/9,687s; không phải HTTP/JWT/UI E2E hoặc p95/10 phiên.111 tests PASS. Xem doc/parser-under-15s.md; cập nhật này thay ghi chú model3.1/solo/no-catalog-cache cũ trong runtime.
+
+## Mục tiêu5s — 2026-10-15
+
+Schema compact theo CV/JD, giữ JSON public và validation dẫn chứng. Đo synthetic component bằng python scripts/benchmark_five_seconds.py; đo pipeline bằng python scripts/smoke_parser_cloud.py --document-type jd --target-seconds 5 (ghi/xóa fixture cloud có chủ đích). Target5s chưa đạt pipeline: CV21,156s/JD8,625s; không xem lỗi nhanh là success. Báo cáo ở root doc/parser-five-seconds-and-compact-matching.md.

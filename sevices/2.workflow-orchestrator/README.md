@@ -1,5 +1,9 @@
 # Workflow Orchestrator — Service 2
 
+Matching v2: POST `/internal/workflows/matches` với JWT, requestId/cvRevisionId và
+jdRevisionId hoặc referenceId đã xác nhận. Triển khai Workflow005/006 cùng Matcher
+migrations, khởi động lại Service2; xem [Service5 runbook](../5.matching_gap-analysis/README.md).
+
 ## Real upload/JSON flow (2026-10-07)
 
 See [complete local runbook](../../LOCAL_DEMO_README.md). Authenticated UI now uses real Gateway/User/Workflow/Parser APIs; public samples remain labeled. Apply Parser migrations 003/004, restart API/worker, and verify readiness before demo. Historical test/dependency notes below are not the latest deployment status.

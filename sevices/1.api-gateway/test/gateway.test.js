@@ -4,6 +4,34 @@ import http from 'node:http';
 import { createGateway } from '../src/server.js';
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
 const close = (server) => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); });
+
+test('matching routes reach fixed Matcher/Parser/Workflow upstreams and reject writes to catalog', async () => {
+  const received = [];
+  const backend = http.createServer(async (req, res) => {
+    const chunks = []; for await (const chunk of req) chunks.push(chunk);
+    received.push({ path: req.url, size: Buffer.concat(chunks).length, method: req.method });
+    res.setHeader('Content-Type', 'application/json'); res.end('{}');
+  });
+  const port = await listen(backend);
+  const gateway = createGateway({ parserPort: port, matcherPort: port, workflowPort: port, verifyJwt: async () => ({ sub: 'test' }) });
+  const base = `http://127.0.0.1:${await listen(gateway)}`;
+  const headers = { Authorization: 'Bearer synthetic', 'Content-Type': 'application/json' };
+  try {
+    for (const path of ['/api/careers', '/api/matches/task_test']) assert.equal((await fetch(base + path, { headers })).status, 200);
+    assert.equal((await fetch(base + '/api/documents/cv_test/revisions', { method: 'POST', headers, body: 'x'.repeat(70000) })).status, 200);
+    assert.equal((await fetch(base + '/api/documents/revisions/rev_test/confirm', { method: 'POST', headers })).status, 200);
+    assert.equal((await fetch(base + '/api/workflows/matches', { method: 'POST', headers, body: '{}' })).status, 200);
+    assert.equal((await fetch(base + '/api/careers', { method: 'POST', headers, body: '{}' })).status, 404);
+    assert.equal((await fetch(base + '/api/matches/task_test', { method: 'DELETE', headers })).status, 404);
+    assert.deepEqual(received.map(r => r.path), ['/careers', '/matches/task_test', '/documents/cv_test/revisions', '/documents/revisions/rev_test/confirm', '/internal/workflows/matches']);
+    assert.equal(received[2].size, 70000);
+    for (const path of ['/api/documents?type=jd', '/api/documents/cv_test/extractions', '/api/documents/cv_test/extractions/job_old', '/api/documents/revisions/rev_old', '/api/matches?mode=specific_jd', '/api/matches/task_old/history']) {
+      assert.equal((await fetch(base + path, { headers })).status, 200);
+      assert.equal(received.at(-1).path, path.replace('/api', ''));
+      assert.equal((await fetch(base + path, { method: 'DELETE', headers })).status, 404);
+    }
+  } finally { await close(gateway); await close(backend); }
+});
 test('gateway forwards binary upload and identity without rewriting the body', async () => {
   let received;
   const backend = http.createServer(async (req, res) => {

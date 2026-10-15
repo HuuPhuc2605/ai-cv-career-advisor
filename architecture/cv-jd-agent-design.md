@@ -284,3 +284,79 @@ User UI timings 18s/22s invalidate an end-to-end <15s claim. Skills normalizatio
 
 ## Matching model decision — 2026-10-12
 Người dùng xác nhận E5-small + Docker + CPU, cùng model/image Linux amd64 cho local và EC2. Chi tiết và kế hoạch: architecture/e5-matching-design.md. Service 5 matching, service 6 gợi ý có evidence/duyệt; không coi cosine là phần trăm đáp ứng. Chưa triển khai hoặc benchmark; ngưỡng, EC2 và latency matching còn mở. ADR004 và matcher skill/career hiện có cần mở rộng cho requirement/evidence CV–JD, không chỉ đổi model name.
+
+## Cập nhật Service 5 — 2026-10-14
+
+Phạm vi hai mode đã được người dùng xác nhận. Runtime E5-small CPU/Supabase/RabbitMQ,
+revision confirmed/owner/attempt, atomic claim+finish+outbox, recovery và cleanup;
+Workflow API /internal/workflows/matches chọn đúng JD/reference, Parser upload JD.
+Catalog version đã duyệt có sourceKind và metadata nguồn; kết quả không biến yêu cầu
+JD mẫu thành chuẩn chung. Score evidence-v1.1 là baseline, chưa hiệu chỉnh threshold
+hoặc chứng minh chất lượng trên tập độc lập. Service6/frontend chưa triển khai thêm.
+
+Local component integration với PostgreSQL/PostgREST/RabbitMQ/E5 thật và fixtures
+đã đạt hai mode/replay/owner/race/superseded/deletion. API fixture18005 chỉ kiểm chứng,
+không phải endpoint người dùng thật. Cloud thiếu migration, chưa cloud E2E/SLO/EC2.
+Chi tiết scope/decision log: ../sevices/5.matching_gap-analysis/docs/completion-design.md;
+runbook: ../sevices/5.matching_gap-analysis/README.md.
+
+### Kiểm chứng cloud Service5 cuối ngày2026-10-14
+
+Thay trạng thái cloud thiếu migration ở cập nhật cùng ngày: người dùng đã triển khai
+SQL. Service5:8005 ready200; hai mode qua Auth/JWKS/Workflow/Supabase/E5/RabbitMQ thật
+đạt COMPLETED với fixtures synthetic; không Gemini/frontend/CV thật. Sửa thêm binding
+v2 kết quả/failure, giữ routing legacy. Owner/replay/history/outbox confirm đạt, dữ liệu
+cloud test đã dọn. Catalog production cần được review riêng. Mẫu12.071s/2.563s và burst
+local10 tiny jobs1.491s không phải SLO hoặc evaluation chất lượng/10 phiên upload.
+
+### Docker Service5 đã kiểm chứng2026-10-14
+
+Sau giải phóng ổ C, image Linux amd64 build/run PASS: E5 offline, Python3.12.15,
+PyTorch2.14.0+cpu, user matcher, RAM2GB/CPU2, /ready200 và Docker healthy.
+Host Matcher tạm dừng để container8006 xử lý độc lập hai ca cloud: CV–JD8.250s,
+career_reference6.682s, Workflow COMPLETED, JWT/owner/replay/outbox confirm PASS.
+Extraction fixture synthetic, không Gemini/frontend/quality benchmark. Cleanup cloud
+PASS, container thử đã dừng/xóa và host8005 khôi phục ready200. Image giữ để dùng
+Compose; evidence .local/matcher/docker-cloud-verification.json.
+
+### Docker toàn stack2026-10-14
+
+Theo yêu cầu người dùng, root compose.yaml đóng gói frontend và runtime Service1–5,
+Parser worker, Redis nội bộ cho Workflow. Service6 chưa có runtime; không tạo service
+giả trong nhiệm vụ Docker. Giữ Supabase/RabbitMQ/S3/Gemini cloud, không migration tự
+động; Gateway upstream dùng tên container từ cấu hình tin cậy. Nginx phục vụ static
+React và proxy API cùng origin; web publish loopback8080, backend không publishhost.
+Đây là HTTP demo local với cookie Secure false, không cấu hình public deployment.
+Secrets sinh từ env gốc vào .local/docker/env được gitignore. DOCKER_README.md là
+hướng dẫn chung; không thay phạm vi UI matching/advisor hoặc nội dung chấm điểm.
+
+Kiểm chứng: build/launcher PASS,8 container healthy, web/health200 và auth/CSRF/origin
+smoke đạt. Auth synthetic account login/session/logout và JWT routing Parser/Workflow
+PASS, cleanup account PASS. Gateway4 tests/Parser111 Linux PASS. Chưa Gemini/upload
+trong lượt này. Stack test dừng sau xác minh, giữ image/volume và local runtime cũ.
+
+## Frontend matching — 2026-10-14
+
+Người dùng đã xác nhận luồng từng bước trong workspace và yêu cầu triển khai hoàn chỉnh. Đã thêm Đối chiếu CV cho tài khoản thật: CV bắt buộc, JD tùy chọn; upload/trích xuất, kiểm tra và tạo/confirm revision; không JD thì chọn reference đã duyệt từ DB; Workflow matching rồi đọc điểm/gap/dẫn chứng từ Matcher. JD lỗi không fallback ngầm; sửa tài liệu/đổi reference vô hiệu hóa kết quả. State/token/tài liệu trong bộ nhớ, giữ khi điều hướng tài khoản. Gateway thêm allowlist revision/confirm/careers/matches; Parser lấy documentType từ metadata, revision có UUID requestId replay. Không thay scope Advisor/chat/export.
+
+Thiết kế: frontend/docs/matching-design.md; vận hành/API/giới hạn: frontend/docs/matching-guide.md. Build và kiểm thử frontend đạt, render desktop/mobile sáng/tối. Cloud matching hai mode COMPLETED với Auth/JWKS/broker/outbox thật, fixture extraction synthetic đã xác nhận; cleanup đạt. Chưa nghiệm thu upload mới qua Gemini và browser cloud toàn luồng. Catalog production chưa có reference đã duyệt, UI hiển thị trống và chặn nhánh nghề; không seed mẫu thành dữ liệu thật.
+
+## Tiêu chí nghề từ DB — 2026-10-14
+
+Người dùng xác nhận ánh xạ careers → career_skills → skills: ESSENTIAL là bắt buộc, OPTIONAL là tiêu chí bổ sung; không suy ra required_level đang NULL. Đã xuất 83 snapshot ESCO approved vào matcher_catalog_versions theo xác nhận này, giữ source_uri và version bất biến. 925 skills/5322 liên kết nguồn được đọc, không sửa bảng nguồn. scripts/sync_career_catalog.py --approved-by <reviewer> là thao tác vận hành có chủ đích; không chạy tự động khi user mở frontend. Chạy lại dữ liệu không đổi không tạo version; thay đổi tạo version mới. Giữ rubric evidence-v1.1, OPTIONAL vẫn tham gia điểm theo rubric; mandatory gaps chỉ gồm ESSENTIAL chưa đáp ứng. Tối đa 300 yêu cầu/kết quả để không cắt nghề có 116 liên kết. Frontend GET careers hiện có 83 nghề để chọn và match. Không JD thì chọn reference; JD vẫn là nguồn chính khi có JD. Không suy ra năng lực chỉ từ skill label; Matcher cần nguồn CV và bằng chứng. Phương án đọc trực tiếp dữ liệu biến động khi match không dùng vì phá tính ổn định phiên bản. ESCO snapshot phản ánh catalog, không phải một JD hay mức tuyển dụng intern đã được hiệu chỉnh.
+
+## Sửa điểm từ bằng chứng chưa xác minh — 2026-10-14
+
+Người dùng báo tất cả outcome partial nhưng score50. Nguyên nhân rubric cũ cộng0.5 mỗi partial gồm cả semantic relatedness. Rubric verified-evidence-v2 chỉ met nhận1; partial/not_evidenced nhận0, giữ category weights và mẫu số toàn yêu cầu. Partial chỉ giữ dẫn chứng liên quan để kiểm tra, không suy ra đã đáp ứng. Version mới gắn kết quả mới; không ghi đè kết quả lịch sử. UI giải thích quy tắc và cho tạo lượt đối chiếu mới trên revision đã xác nhận. Kiểm thử cosine0.99 với yêu cầu senior/10years vẫn score0; một met/một partial nhận50. Không tuyên bố baseline xác minh được mọi yêu cầu phức tạp.
+
+## Matcher accuracy local-first — 2026-10-14
+
+Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
+
+## Trích xuất và matching gọn — 2026-10-15
+
+Người dùng xác nhận mục tiêu CV/JD ≤5s, hiển thị ít mục chính khi matching. Schema LLM compact theo vai trò và adapter giữ public JSON/evidence; frontend thu gọn form, nguồn mở khi cần, JD hiện3 yêu cầu và kết quả hiện5 trước khi xem thêm. Giữ toàn bộ dữ liệu cho revision/matching/score. Bốn DOCX synthetic text+Gemini đạt1,609–2,609s; pipeline Docker/cloud upload→JSON CV21,156s/JD8,625s nên target toàn luồng5s CHƯA ĐẠT. Không coi component/mock là E2E.115 Parser tests/build đạt,8 browser cases ghi ok; launcher Windows cần ngắt sau tests. Container local frontend/parser/worker đã cập nhật và healthy. Báo cáo: doc/parser-five-seconds-and-compact-matching.md.
+
+## Lịch sử CV/JD và matching — 2026-10-15
+
+Người dùng đã yêu cầu triển khai cả lịch sử trích xuất và matching. Parser sở hữu tên tệp, extraction job/revision; Matcher sở hữu result, Workflow giữ tiến trình. Một mục Lịch sử hai tab, paging20/tối đa50, đọc exact job/revision và scoreVersion đã lưu, không chạy AI khi xem. Superseded chỉ xem, tiếp tục nạp revision hợp lệ, không tự áp score cũ. Bổ sung migration Parser007/Matcher004 service_role RPC và tên tệp display qua header encode; không ghi chéo owner, không service lịch sử riêng, không xóa lẻ trong bản đầu. SQL local/122 Parser/56 Matcher/5 Gateway/15 frontend tests/build và browser đã kiểm chứng; cloud chờ người dùng áp SQL rồi probe trước deploy. Giữ core model Matcher đang deploy, không rollout candidate accuracy-v3 ngoài phạm vi. Kế hoạch document-matching-history-plan.md; runbook sevices/4.document_parser-service/docs/history.md; UI frontend/docs/history.md.

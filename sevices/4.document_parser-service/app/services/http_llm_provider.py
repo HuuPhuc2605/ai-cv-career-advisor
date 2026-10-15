@@ -26,7 +26,10 @@ class HttpLlmProvider:
         self.compact_citations = compact_citations
         self.transport = transport
 
-    async def generate_content(self, prompt: str) -> LlmProviderResponse:
+    async def generate_document(self, prompt: str, document_type: str) -> LlmProviderResponse:
+        return await self.generate_content(prompt, document_type=document_type)
+
+    async def generate_content(self, prompt: str, *, document_type: str | None = None) -> LlmProviderResponse:
         if not self.api_key:
             raise RuntimeError("GOOGLE_AI_API_KEY is not configured")
 
@@ -46,7 +49,7 @@ class HttpLlmProvider:
                 "topP": 0.8,
                 "maxOutputTokens": 8192,
                 "responseMimeType": "application/json",
-                "responseJsonSchema": extraction_schema(self.compact_citations),
+                "responseJsonSchema": extraction_schema(self.compact_citations, document_type),
             },
         }
         if self.thinking_budget is not None:

@@ -43,6 +43,12 @@ public class RabbitMQConfig {
     @Bean public Binding matcherFailureBinding(Queue matchingFailedQueue, DirectExchange matcherExchange) {
         return BindingBuilder.bind(matchingFailedQueue).to(matcherExchange).with(RoutingKeys.RK_MATCHING_FAILED);
     }
+    @Bean public Binding matcherV2ResultBinding(Queue matchingCompletedQueue, DirectExchange matcherExchange) {
+        return BindingBuilder.bind(matchingCompletedQueue).to(matcherExchange).with("matching.completed");
+    }
+    @Bean public Binding matcherV2FailureBinding(Queue matchingFailedQueue, DirectExchange matcherExchange) {
+        return BindingBuilder.bind(matchingFailedQueue).to(matcherExchange).with("matching.failed");
+    }
 
     @Bean
     public TopicExchange workflowExchange() {

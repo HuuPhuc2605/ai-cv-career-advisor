@@ -58,6 +58,7 @@ def build_pipeline() -> ParsePipeline:
             llm_provider.generate_content,
             timeout_seconds=settings.llm_timeout_seconds,
             compact_citations=settings.llm_compact_citations,
+            generate_document=llm_provider.generate_document,
         ),
         skill_catalog=SupabaseSkillCatalogRepository(),
         skill_batch_lookup=settings.skill_batch_lookup,

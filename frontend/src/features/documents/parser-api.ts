@@ -21,13 +21,13 @@ export async function workflowState(taskId: string): Promise<string> {
   if (typeof data.currentState !== 'string') throw new ApiError('Trạng thái workflow không hợp lệ.');
   return data.currentState;
 }
-export type ParsedDocument = { state: string; data: Record<string, unknown> | null; errorCode: string | null };
+export type ParsedDocument = { state: string; data: Record<string, unknown> | null; errorCode: string | null; jobId: string | null };
 export async function readDocument(cvId: string, taskId: string): Promise<ParsedDocument | null> {
   try {
     const data = record(await apiClient.request(`/documents/${encodeURIComponent(cvId)}?taskId=${encodeURIComponent(taskId)}`, options));
     if (data.taskId !== taskId || typeof data.state !== 'string') throw new ApiError('Kết quả không thuộc phiên xử lý hiện tại.');
     const result = data.result == null ? null : record(data.result);
-    return { state: data.state,
+    return { state: data.state, jobId: typeof data.jobId === 'string' ? data.jobId : null,
       data: result?.extractedData == null ? null : record(result.extractedData),
       errorCode: typeof result?.reason === 'string' ? result.reason : null };
   } catch (error) { if (error instanceof ApiError && error.status === 404) return null; throw error; }

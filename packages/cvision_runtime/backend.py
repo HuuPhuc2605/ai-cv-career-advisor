@@ -15,7 +15,8 @@ class PersistenceError(RuntimeError):
 class Backend:
     def __init__(self, url: str, key: str, transport=None):
         parsed = urlparse(url)
-        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.path not in ("", "/"):
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username
+                or parsed.query or parsed.fragment or parsed.path not in ("", "/")):
             raise ValueError("SUPABASE_URL must be an HTTPS origin")
         if not key.startswith(("sb_secret_", "eyJ")):
             raise ValueError("Backend secret key required")
@@ -36,7 +37,10 @@ class Backend:
             except (ValueError, AttributeError):
                 code = ""
             raise PersistenceError(reply.status_code, code)
-        return reply.json() if reply.content else None
+        try:
+            return reply.json() if reply.content else None
+        except ValueError:
+            raise PersistenceError(502) from None
 
     def rpc(self, name, **args):
         return self.request("POST", "rpc/" + name, args)

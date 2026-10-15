@@ -1,4 +1,7 @@
 import asyncio
+from uuid import UUID
+from urllib.parse import unquote
+from typing import Literal
 from functools import lru_cache
 import jwt
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Query
@@ -48,7 +51,9 @@ def latest(cv_id: str, task_id: str | None = Query(default=None, alias="taskId")
 
 @router.post("", status_code=201)
 async def upload(request: Request, filename: str = Query(min_length=1, max_length=255),
+                 document_type: Literal["cv", "jd"] = Query(default="cv", alias="documentType"),
                  idempotency_key: str = Header(alias="Idempotency-Key"),
+                 document_name: str | None = Header(default=None, alias='X-Document-Name', max_length=3072),
                  user_id: str = Depends(current_user)) -> dict:
     from uuid import UUID
     from app.services.document_upload import DocumentUploadService, UploadValidationError
@@ -58,6 +63,10 @@ async def upload(request: Request, filename: str = Query(min_length=1, max_lengt
     except ValueError:
         raise HTTPException(400, "Idempotency-Key must be a UUID") from None
     settings = get_settings()
+    try:
+        display_filename = unquote(document_name, errors='strict') if document_name else filename
+    except UnicodeError:
+        raise HTTPException(400, 'Invalid document name') from None
     content = bytearray()
     async for chunk in request.stream():
         if len(content) + len(chunk) > settings.max_file_size_bytes:
@@ -66,7 +75,7 @@ async def upload(request: Request, filename: str = Query(min_length=1, max_lengt
     try:
         def perform_upload():
             return DocumentUploadService(settings.max_file_size_bytes).upload(
-                bytes(content), filename, user_id, idempotency_key)
+                bytes(content), filename, user_id, idempotency_key, document_type, display_filename=display_filename)
         return await asyncio.to_thread(perform_upload)
     except UploadValidationError as error:
         raise HTTPException(400, str(error)) from None
@@ -80,13 +89,14 @@ async def upload(request: Request, filename: str = Query(min_length=1, max_lengt
 class RevisionRequest(BaseModel):
     parent_id: str = Field(alias="parentId")
     data: ExtractedCvData
+    request_id: UUID | None = Field(default=None, alias="requestId")
 
 
 @router.post("/{cv_id}/revisions", status_code=201)
 def revise(cv_id: str, body: RevisionRequest, user_id: str = Depends(current_user)) -> dict:
     try:
         revision_id = get_job_store().revise(cv_id, user_id, body.parent_id,
-            body.data.model_dump(mode="json", by_alias=True))
+            body.data.model_dump(mode="json", by_alias=True), request_id=body.request_id)
         return {"revisionId": revision_id}
     except LookupError:
         raise HTTPException(404, "Parent revision not found") from None

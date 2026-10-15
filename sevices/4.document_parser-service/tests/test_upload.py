@@ -5,7 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.api.documents_router import current_user
-from app.services.document_upload import DocumentUploadService
+from app.services.document_upload import DocumentUploadService, UploadRepository
+from app.core.supabase import SupabaseError
 from app.core.config import Settings
 
 
@@ -24,6 +25,16 @@ def test_candidate_cleanup_only_after_confirmed_deduplication():
     result = DocumentUploadService(1024, storage, repository).upload(b"%PDF-test", "fake.pdf", "owner", str(uuid4()))
     assert result["cvId"] == "existing"
     storage.delete.assert_called_once_with("s3://bucket/new")
+    repository.save_filename.assert_called_once_with('existing', 'owner', 'fake.pdf')
+
+
+def test_filename_is_display_metadata_and_never_a_storage_path():
+    storage, repository = Mock(), Mock()
+    storage.upload.return_value = 's3://bucket/object'
+    repository.register.return_value = {'id': 'cv_test', 'version': 1, 'file_type': 'PDF', 'file_url': 's3://bucket/object'}
+    DocumentUploadService(1024, storage, repository).upload(b'%PDF-test', 'C:\\private\\CV\nExample.pdf', 'owner', str(uuid4()))
+    repository.save_filename.assert_called_once_with('cv_test', 'owner', 'CVExample.pdf')
+    assert 'Example' not in storage.upload.call_args.args[1]
 
 
 def test_ambiguous_metadata_failure_preserves_object():
@@ -46,6 +57,34 @@ def test_missing_upload_schema_does_not_write_object():
     with pytest.raises(RuntimeError):
         DocumentUploadService(1024, storage, repository).upload(b"%PDF-test", "fake.pdf", "owner", str(uuid4()))
     storage.upload.assert_not_called()
+
+
+def test_upload_with_pending_history_migration_still_registers_document(monkeypatch, caplog):
+    client, storage = Mock(), Mock()
+    def request(method, path, body):
+        if path == 'rpc/parser_upload_health':
+            return {'status': 'ready', 'contractVersion': 1}
+        if path == 'rpc/parser_register_upload':
+            return {'id': 'cv_test', 'version': 1, 'file_type': 'PDF', 'file_url': 's3://bucket/object'}
+        raise SupabaseError(404, 'PGRST202')
+    client.request.side_effect = request
+    monkeypatch.setattr('app.services.document_upload.get_supabase', lambda: client)
+    storage.upload.return_value = 's3://bucket/object'
+    result = DocumentUploadService(1024, storage, UploadRepository()).upload(
+        b'%PDF-test', 'private-name.pdf', 'private-owner', str(uuid4()))
+    assert result['cvId'] == 'cv_test'
+    storage.delete.assert_not_called()
+    assert '202610150007_history.sql' in caplog.text
+    assert 'private-name' not in caplog.text and 'private-owner' not in caplog.text
+
+
+@pytest.mark.parametrize('status,code', [(403, '42501'), (503, ''), (404, 'PGRST205'), (400, 'P0002')])
+def test_filename_does_not_hide_other_database_errors(monkeypatch, status, code):
+    client = Mock()
+    client.request.side_effect = SupabaseError(status, code)
+    monkeypatch.setattr('app.services.document_upload.get_supabase', lambda: client)
+    with pytest.raises(SupabaseError):
+        UploadRepository().save_filename('cv_test', 'owner', 'cv.pdf')
 
 
 def test_http_upload_registers_jwt_owner_and_preserves_raw_body(monkeypatch):

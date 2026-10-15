@@ -138,6 +138,20 @@ public class StateMachineService {
             history(WorkflowState.RETRYING, WorkflowState.FAILED, "FAIL", "PARSER", errorCode)));
     }
 
+    public WorkflowEntity applyPermanentMatchingFailure(String taskId, ErrorCode errorCode) {
+        WorkflowEntity workflow = stateService.getWorkflow(taskId);
+        if (workflow.getCurrentState() != WorkflowState.MATCHING) {
+            throw AppException.badRequest(ErrorCode.INVALID_STATE_TRANSITION, "Expected MATCHING");
+        }
+        workflow.setCurrentState(WorkflowState.FAILED);
+        workflow.setStatus(WorkflowStatus.FAILED);
+        workflow.setLastErrorCode(errorCode);
+        workflow.setCompletedAt(Instant.now());
+        return stateService.transitionWithHistory(workflow, WorkflowState.MATCHING, java.util.List.of(
+            history(WorkflowState.MATCHING, WorkflowState.RETRYING, "MATCH_FAILED", "MATCHER", errorCode),
+            history(WorkflowState.RETRYING, WorkflowState.FAILED, "FAIL", "MATCHER", errorCode)));
+    }
+
     private StateMachine<WorkflowState, WorkflowEvent> buildStateMachine(String taskId, WorkflowState state) {
         StateMachine<WorkflowState, WorkflowEvent> sm = stateMachineFactory.getStateMachine(taskId);
         sm.stopReactively().block();

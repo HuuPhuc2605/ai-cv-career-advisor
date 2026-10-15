@@ -2,9 +2,9 @@
 
 ## Chạy đăng nhập → upload PDF/DOCX → JSON
 
-Hướng dẫn cấu hình, migration, sáu terminal chạy service, thao tác giao diện và khắc phục lỗi: **[LOCAL_DEMO_README.md](LOCAL_DEMO_README.md)**.
+Hướng dẫn chạy toàn bộ runtime bằng Docker: **[DOCKER_README.md](DOCKER_README.md)**. Hướng dẫn frontend: **[frontend/docs/local-demo.md](frontend/docs/local-demo.md)**.
 
-Frontend thật đã nối User, Gateway, Workflow và Parser. Parser migration 003/004 và worker queue mới là điều kiện triển khai. Build/unit tests và browser tests với API mock đã đạt; chưa nghiệm thu E2E cloud sau upload mới. Matching/chat/JD ngoài luồng JSON vẫn đang phát triển.
+Frontend đã nối User, Gateway, Workflow, Parser và Matcher. Sau đăng nhập, mở **Đối chiếu CV**, tải CV và JD tùy chọn, kiểm tra/xác nhận nội dung; khi không có JD, chọn nghề đã duyệt trong DB trước khi chấm. Kết quả có điểm, khoảng thiếu và dẫn chứng. Xem [hướng dẫn matching](frontend/docs/matching-guide.md) về điều kiện dữ liệu và kiểm chứng. Chat/chỉnh sửa bằng Advisor vẫn là demo.
 
 Hệ thống **phân tích CV và định hướng nghề nghiệp bằng AI**, giúp người dùng hiểu rõ năng lực hiện tại, tìm kiếm những vị trí nghề nghiệp phù hợp, xác định các kỹ năng còn thiếu và xây dựng lộ trình học tập phù hợp với mục tiêu nghề nghiệp.
 

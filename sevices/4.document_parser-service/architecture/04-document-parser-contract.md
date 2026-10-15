@@ -1,5 +1,19 @@
 # Document Parser Service — Architecture Contract
 
+## Nối Matcher — 2026-10-14
+
+### Lịch sử — 2026-10-15
+
+Migration007 thêm `cvs.original_filename`, index và RPC `parser_history`, chỉ service_role execute. Tên tệp hiển thị lấy từ header `X-Document-Name` percent-encoded UTF-8 (fallback query filename cho client cũ), bỏ đường dẫn/control characters, tối đa255, chỉ ghi lần đầu; không dùng làm object key. Frontend giữ filename query chung cv.pdf/jd.pdf để không đưa tên gốc vào access-log URL. Upload kiểm capability history trước ghi S3; cần migration007 trước deploy Parser mới.
+
+GET `/documents?type=cv|jd&status=&q=&cursor=&limit=` trả `{items,nextCursor}`, mặc định20/tối đa50, chỉ metadata/trạng thái job mới nhất. GET `/documents/{id}/extractions` liệt kê job/attempt; GET `/documents/{id}/extractions/{jobId}` trả đúng result đã lưu và latestRevisionId riêng; GET `/documents/revisions/{revisionId}` trả revision/confirmed/superseded. Không dùng latest thay lịch sử. JWT owner, tombstone và deleted input được kiểm tra trong RPC; không dispatch AI khi đọc. Cursor timestamp/id được encode và validate server.
+
+POST `/documents?filename=...&documentType=jd` đăng ký JD qua `parser_register_document`
+(migration006); mặc định `cv` giữ luồng cũ. Sau extraction, dùng `jobId` làm `parentId`
+cho POST `/documents/{cvId}/revisions`, giữ `documentType` và `sourceSegments` trong
+data, rồi POST `/documents/revisions/{revisionId}/confirm`. Matcher chỉ nhận revision
+đã xác nhận qua Workflow; không lấy dữ liệu mới nhất của user thay revision.
+
 LLM extraction gửi JSON Schema của ExtractedCvData qua generationConfig.responseJsonSchema và yêu cầu application/json; output token cap8192, temperature0. skills vẫn string[] tương thích CV v1. Prompt có citation bank nguyên văn; validator tiếp tục kiểm sourceId/quote với source gốc. Không đổi event/API trong lần sửa provider.
 
 Cấu hình broker nhận RABBITMQ_URL hoặc các biến SPRING_RABBITMQ_HOST/PORT/USERNAME/PASSWORD/SSL_ENABLED/VIRTUAL_HOST tương thích Workflow. URL explicit được ưu tiên; credentials và vhost được percent-encode. Celery control queues dùng exclusive để tương thích broker không cho transient non-exclusive queues. Không đổi event schema trong lần sửa cấu hình này.
@@ -172,3 +186,7 @@ Provider mặc định dùng schema nội bộ citationId; backend dựng eviden
 Intake persist job rồi dispatch ngay, ACK sau publish; recovery lọc Workflow PARSING còn hiệu lực và dùng thời gian server cho lease. Debounce dispatch chỉ trong một API process; atomic claim vẫn là cơ chế chống xử lý trùng. Retry nội bộ persist trước khi gửi countdown task. GET kết quả có thể reconcile job cũ PENDING/RUNNING sang CANCELLED khi Workflow terminal, với điều kiện state và created_at không vượt updated_at terminal; đọc lại để giữ kết quả finish thắng race.
 
 Failure reason bổ sung `LLM_QUOTA_EXHAUSTED` cho HTTP429 có quotaId theo ngày. Parser không retry loại này. Workflow consumer commit PARSING→RETRYING→FAILED qua một RPC/history transaction, không lập lịch retry; last_error_code giữ PARSER_ERROR tương thích constraint hiện có. UI hiển thị quota từ reason của Parser, không chờ timeout Workflow. 429 theo phút hoặc không xác định vẫn transient và retry hữu hạn. Không thay provider/model/secret hoặc tạo JSON giả khi quota hết. Fallback skill khi RPC005 thiếu đọc catalog theo trang thay cho N lookup mạng. Hướng dẫn và số đo: ../../../doc/parser-reliability-fix-report.md.
+
+## Compact schema theo vai trò — 2026-10-15
+
+Runtime dùng generate_document để chọn schema nội bộ: CV không sinh requirements/responsibilities; JD không sinh education/experience/projects ứng viên, điều kiện tương ứng nằm trong requirements có citations. Adapter bổ sung arrays public bắt buộc cho JD; giữ sourceSegments, exact quote/source validation và schema/event public. Legacy schema không đổi. Mục tiêu mới5s chưa đạt upload→persisted JSON: synthetic CV21,156s/JD8,625s; component text+LLM1,609–2,609s không phải E2E. Xem doc/parser-five-seconds-and-compact-matching.md ở root.

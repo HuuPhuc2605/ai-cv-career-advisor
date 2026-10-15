@@ -1,0 +1,15 @@
+services:
+  matcher:
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: sevices/5.matching_gap-analysis/Dockerfile
+    env_file: .env
+    environment:
+      MODEL_PATH: /opt/model
+      MATCHER_EXCHANGE: career_matching
+    ports: ["127.0.0.1:8005:8005"]
+    init: true
+    stop_grace_period: 40s
+    mem_limit: 2g
+    cpus: 2

@@ -33,10 +33,12 @@ class LlmClient:
         generate_content: Callable[[str], Awaitable[Any]],
         timeout_seconds: float = 30.0,
         compact_citations: bool = False,
+        generate_document: Callable[[str, str], Awaitable[Any]] | None = None,
     ) -> None:
         self.generate_content = generate_content
         self.timeout_seconds = timeout_seconds
         self.compact_citations = compact_citations
+        self.generate_document = generate_document
 
     async def extract_structured_data(self, text: str, document_type: str = "cv",
                                       segments: list[dict] | None = None) -> ExtractedCvData:
@@ -64,14 +66,19 @@ class LlmClient:
                 "Include at least one citation; remove duplicate citations, never invent IDs. "
                 "Each requirement needs evidence. Projects/experience sourceIds reference "
                 "the containing sourceId. Do not generate sourceSegments. "
-                f"Document type: {document_type}. Sources:\n"
-                + json.dumps(marked_sources, ensure_ascii=False)
+                + ("Extract all hiring conditions as requirements with citations, including "
+                   "education and experience conditions. Do not generate candidate history. "
+                   if document_type == "jd" else
+                   "Extract candidate history and projects; do not generate hiring requirements. ")
+                + f"Document type: {document_type}. Sources:\n"
+                + json.dumps(marked_sources, ensure_ascii=False, separators=(",", ":"))
             )
         else:
             prompt = legacy_prompt(text, document_type, segments)
         try:
             response = await asyncio.wait_for(
-                self.generate_content(prompt), timeout=self.timeout_seconds
+                (self.generate_document(prompt, document_type) if self.generate_document
+                 else self.generate_content(prompt)), timeout=self.timeout_seconds
             )
         except asyncio.TimeoutError as exc:
             raise LlmTimeoutError from exc
@@ -91,6 +98,11 @@ class LlmClient:
                 stripped = stripped.split("\n", 1)[1].rsplit("```", 1)[0].strip()
             payload = json.loads(stripped)
             if self.compact_citations and segments is not None:
+                # The JD provider schema omits candidate-only arrays; public
+                # JSON keeps the existing required fields for all consumers.
+                if document_type == "jd":
+                    payload.setdefault("education", [])
+                    payload.setdefault("experience", [])
                 internal = CompactExtraction.model_validate(payload)
                 payload = internal.model_dump(mode="json", by_alias=True)
 

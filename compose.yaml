@@ -1,0 +1,146 @@
+name: cvision
+
+x-runtime: &runtime
+  restart: unless-stopped
+  init: true
+  stop_grace_period: 40s
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  frontend:
+    <<: *runtime
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    ports: ["127.0.0.1:${CVISION_WEB_PORT:-8080}:8080"]
+    depends_on:
+      gateway: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    <<: *runtime
+    build: {context: ., dockerfile: sevices/1.api-gateway/Dockerfile}
+    env_file: .local/docker/env/gateway.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      USER_SERVICE_HOST: user-service
+      PARSER_SERVICE_HOST: parser
+      WORKFLOW_SERVICE_HOST: workflow
+      MATCHER_SERVICE_HOST: matcher
+      USER_SERVICE_PORT: 3001
+      PARSER_SERVICE_PORT: 8001
+      WORKFLOW_SERVICE_PORT: 8002
+      MATCHER_SERVICE_PORT: 8005
+      ALLOWED_ORIGINS: http://127.0.0.1:${CVISION_WEB_PORT:-8080},http://localhost:${CVISION_WEB_PORT:-8080}
+    depends_on:
+      user-service: {condition: service_healthy}
+      workflow: {condition: service_healthy}
+      parser: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    <<: *runtime
+    build: sevices/3.user-service
+    env_file: .local/docker/env/user-service.env
+    environment:
+      PORT: 3001
+      # HTTP loopback demo; use HTTPS + secure cookies for public deployment.
+      NODE_ENV: development
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: lax
+      ALLOWED_ORIGINS: http://127.0.0.1:${CVISION_WEB_PORT:-8080},http://localhost:${CVISION_WEB_PORT:-8080}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  workflow:
+    <<: *runtime
+    build: {context: ., dockerfile: sevices/2.workflow-orchestrator/Dockerfile}
+    env_file: .local/docker/env/workflow.env
+    environment:
+      SERVER_PORT: 8002
+      REDIS_IAM_ENABLED: "false"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_USERNAME: ""
+      REDIS_PASSWORD: ""
+      REDIS_TLS: "false"
+      ALLOWED_ORIGINS: http://127.0.0.1:${CVISION_WEB_PORT:-8080},http://localhost:${CVISION_WEB_PORT:-8080}
+    depends_on:
+      redis: {condition: service_healthy}
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8002/actuator/health"]
+      interval: 20s
+      timeout: 10s
+      start_period: 90s
+      retries: 5
+
+  parser:
+    <<: *runtime
+    image: cvision-parser:local
+    build: {context: ., dockerfile: sevices/4.document_parser-service/Dockerfile}
+    env_file: .local/docker/env/parser.env
+    environment:
+      RABBITMQ_EXCHANGE: document_parsing
+      CELERY_TASK_QUEUE: document-parser.jobs
+    depends_on:
+      parser-worker: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/ready', timeout=20)"]
+      interval: 20s
+      timeout: 25s
+      start_period: 60s
+      retries: 5
+
+  parser-worker:
+    <<: *runtime
+    image: cvision-parser:local
+    build: {context: ., dockerfile: sevices/4.document_parser-service/Dockerfile}
+    env_file: .local/docker/env/parser.env
+    environment:
+      RABBITMQ_EXCHANGE: document_parsing
+      CELERY_TASK_QUEUE: document-parser.jobs
+    command: ["celery", "-A", "app.workers.parse_worker.celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "--hostname=parser-docker@%h", "--without-gossip", "--without-mingle"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; from app.workers.parse_worker import celery_app; r=celery_app.control.inspect(destination=['parser-docker@'+socket.gethostname()],timeout=10).ping(); raise SystemExit(0 if r else 1)"]
+      interval: 30s
+      timeout: 20s
+      start_period: 60s
+      retries: 3
+
+  matcher:
+    <<: *runtime
+    image: cvision-matcher:local
+    build: {context: ., dockerfile: sevices/5.matching_gap-analysis/Dockerfile}
+    env_file: .local/docker/env/matcher.env
+    environment:
+      MODEL_PATH: /opt/model
+      MATCHER_EXCHANGE: career_matching
+    mem_limit: 2g
+    cpus: 2
+
+  redis:
+    <<: *runtime
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-data:

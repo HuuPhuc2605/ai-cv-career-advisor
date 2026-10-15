@@ -1,4 +1,45 @@
 # Matcher & Gap Analysis Service — Architecture Contract
+
+## Runtime v2 — 2026-10-14 (thay các giả định runtime cũ dưới đây)
+
+### History — 2026-10-15
+
+Migration004 thêm index và RPC service_role-only `matcher_history`; phụ thuộc Parser history007 (original_filename). GET `/matches?mode=&status=&cursor=&limit=` trả metadata `{items,nextCursor}`,20 mặc định/50 tối đa; state/score gắn attempt hiện tại của task. GET `/matches/{taskId}/history` trả metadata và envelope `matcher_jd_read` gốc. Superseded vẫn xem result/rubric cũ; không dùng revision mới để validate evidence. Đầu vào đã xóa/tombstone/cross-owner không đọc được. Không chạy E5 hoặc ghi kết quả khi xem. Đây là lịch sử lượt matching theo task, không snapshot riêng từng retry kỹ thuật; dữ liệu gốc không có kho từng attempt để khôi phục. Workflow sở hữu tiến trình, Parser sở hữu document/revision.
+
+`app.main`/`app.jd_main`: Python3.12, E5-small CPU pin revision/checksum, offline;
+Supabase RPC thay SQLAlchemy cho luồng người dùng. SQL/skill-ranking cũ chỉ còn baseline
+ở `legacy_main`. Không tự phân tích nghề chưa được người dùng xác nhận.
+
+Input: DIRECT `career_matching`, `matching.jd.requested` hoặc
+`matching.reference.requested`, `{taskId,attempt}` (integer >=0). Metadata input chỉ
+là hint; RPC claim đọc revision confirmed/owner, đích JD hoặc catalog version đã duyệt,
+workflow MATCHING/attempt/tombstone. Queue `matcher.v2.requested`, malformed đi
+`matcher.v2.invalid`. Legacy `match.requested` không được runtime v2 tự nhận vì chưa
+có exact revision/target confirmation; tạo input qua Workflow API mới.
+
+Output: `matching.completed`/`matching.failed`, `{taskId,attempt,resultId,eventId,
+recommendations:[],gaps:[],reason,permanent}`. Các array compatibility trong event
+không phải dữ liệu chi tiết; GET `/matches/{taskId}` trả result có requirements,
+outcome met/partial/not_evidenced, sourceId/quote, jdEvidence, mandatoryGaps, score,
+scoreVersion/modelRevision, mode và reference metadata. Không suy proficiency từ
+cosine. Duration chỉ met khi nêu trực tiếp cùng kỹ năng; multiple durations không
+suy đoán. Điểm evidence-v1.1/rubric và threshold .82 cần evaluation riêng.
+
+Failure codes: MATCH_INPUT_INVALID, MATCH_INPUT_UNAVAILABLE,
+MATCH_REFERENCE_UNAVAILABLE, INPUT_SUPERSEDED, MATCH_RETRY_EXHAUSTED. Failure này
+permanent; Workflow ghi MATCHING→RETRYING→FAILED trong một transaction, không dispatch
+parse lại. Lỗi kỹ thuật runtime release/backoff, lease120s, tối đa3 failures/attempt.
+
+Data: Matcher sở hữu matcher_catalog_versions/matcher_jd_runs/matcher_jd_outbox.
+Workflow sở hữu workflow_jd_inputs và workflow state; Parser sở hữu cvs/revisions.
+Atomic result+outbox, publisher confirm/mandatory, stable eventId, at least once;
+late/replayed command không tạo result mới. Account tombstone khóa claim/read/finish;
+cleanup xóa Matcher result/outbox, không thay xác nhận xóa toàn hệ thống.
+
+Public health/ready; authenticated Supabase JWT `/careers` và `/matches/{taskId}`.
+Workflow POST `/internal/workflows/matches` tạo task owner-bound requestId; nhận đúng
+một jdRevisionId/referenceId cùng cvRevisionId. RequestId đổi khi input đổi. Xem
+[runbook/migration](../README.md) và [verification](../docs/runtime-verification.md).
 ## Matching Algorithm Rules
 
 1. Normalize candidate skills và required skills trước khi matching.
@@ -118,3 +159,11 @@ Matcher & Gap Analysis **không** gọi AI/LLM Provider bên ngoài — BERT mod
 - Không đưa logic trích xuất CV hay gọi LLM Provider vào service này.
 - Model BERT cụ thể dùng chung một phiên bản duy nhất trong toàn service (không mix nhiều model khác nhau) để kết quả nhất quán.
 - Thêm/đổi `reason` enum, event schema phải cập nhật lại contract này trước khi merge code.
+
+## Sửa điểm từ bằng chứng chưa xác minh — 2026-10-14
+
+Người dùng báo tất cả outcome partial nhưng score50. Nguyên nhân rubric cũ cộng0.5 mỗi partial gồm cả semantic relatedness. Rubric verified-evidence-v2 chỉ met nhận1; partial/not_evidenced nhận0, giữ category weights và mẫu số toàn yêu cầu. Partial chỉ giữ dẫn chứng liên quan để kiểm tra, không suy ra đã đáp ứng. Version mới gắn kết quả mới; không ghi đè kết quả lịch sử. UI giải thích quy tắc và cho tạo lượt đối chiếu mới trên revision đã xác nhận. Kiểm thử cosine0.99 với yêu cầu senior/10years vẫn score0; một met/một partial nhận50. Không tuyên bố baseline xác minh được mọi yêu cầu phức tạp.
+
+## Matcher accuracy local-first — 2026-10-14
+
+Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.

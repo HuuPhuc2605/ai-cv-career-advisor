@@ -3,9 +3,12 @@ import { validateDocument } from '../../shared/lib/document-rules';
 import { uploadCv, startWorkflow, workflowState, readDocument } from './parser-api';
 import { UploadCloud, FileText, ShieldCheck, CheckCircle2, AlertCircle, LoaderCircle, ArrowRight, X, Clock3, RefreshCw } from 'lucide-react';
 import { ParsedCvSummary } from './ParsedCvSummary';
+import type { ParsedArtifact } from '../../shared/api/document-types';
 
 type Run = { cvId: string; taskId: string };
-export function LiveParserPanel() {
+export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
+  onParsed?: (artifact: ParsedArtifact) => void; onDocumentChange?: () => void; onMatch?: () => void;
+} = {}) {
   const [file, setFile] = useState<File | null>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [cvId, setCvId] = useState<string | null>(null);
@@ -40,7 +43,9 @@ export function LiveParserPanel() {
             performance.clearMeasures('parser-upload-to-json');
             performance.measure('parser-upload-to-json', { start: timing.current.started, end: ended });
           }
-          setResult(document.data); setPolling(false); return;
+          setResult(document.data);
+          if (document.jobId) onParsed?.({ cvId: run!.cvId, taskId: run!.taskId, jobId: document.jobId, data: document.data, filename: file?.name || 'CV' });
+          setPolling(false); return;
         }
         if (document?.state === 'FAILED' || document?.state === 'CANCELLED') {
           setStatus('Lượt trích xuất đã dừng.');
@@ -106,6 +111,7 @@ export function LiveParserPanel() {
     } finally { if (current === generation.current) setBusy(false); }
   }
   function selectFile(selected: File | null) {
+    onDocumentChange?.();
     if (busy || polling) return;
     generation.current++; setRun(null); setCvId(null); setResult(null); setPolling(false);
     timing.current = null; setElapsedSeconds(null); setRunStopped(false);
@@ -163,7 +169,9 @@ export function LiveParserPanel() {
       <div><p role="status" aria-live="polite">{status}</p>{error && <p role="alert">{error}</p>}
         {elapsedSeconds !== null && <span className="caption">Thời gian trích xuất: {elapsedSeconds.toFixed(1)} giây.</span>}</div>
     </div>
-    {result && <section className="panel parser-result-panel"><ParsedCvSummary data={result} filename={file?.name || 'cv'} /></section>}
+    {result && <section className="panel parser-result-panel"><ParsedCvSummary data={result} filename={file?.name || 'cv'} />
+      {onMatch && <button className="button primary" onClick={onMatch}><ArrowRight size={17} /> Đối chiếu CV với JD hoặc nghề nghiệp</button>}
+    </section>}
     {run && <details className="parser-task-details"><summary>Chi tiết lượt trích xuất</summary><p>CV: {run.cvId}<br />Tác vụ: {run.taskId}</p>
       {elapsedSeconds !== null && timing.current && <p>Tải tệp: {(timing.current.uploadMs / 1000).toFixed(1)} giây · Tạo lượt: {(timing.current.workflowMs / 1000).toFixed(1)} giây · Chờ và nhận JSON: {Math.max(0, elapsedSeconds - (timing.current.uploadMs + timing.current.workflowMs) / 1000).toFixed(1)} giây.</p>}
     </details>}

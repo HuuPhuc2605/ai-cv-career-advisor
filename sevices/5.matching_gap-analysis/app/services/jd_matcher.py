@@ -1,40 +1,14 @@
 """Conservative baseline: relatedness does not establish qualifications."""
 import re
 import unicodedata
+import math
 from app.schemas.jd_matching import Document, Citation, RequirementResult, MatchResult
 from app.services.e5_encoder import MODEL_REVISION
 
-ALIASES = {"reactjs": "react", "react.js": "react", "springboot": "spring boot",
-           "postgres": "postgresql", "js": "javascript", "ts": "typescript"}
-WEIGHTS = {"skills": .5, "experience": .3, "education": .2, "other": .2}
-SCORE_VERSION = "evidence-v1.0"
+from app.services.text_rules import WEIGHTS, normalized, contains, denied, category, explicit_years
+from app.services.requirement_verifier import verify_requirement
 
-
-def normalized(text: str) -> str:
-    text = unicodedata.normalize("NFKC", text).casefold()
-    text = " ".join(text.split())
-    for alias, canonical in ALIASES.items():
-        text = re.sub(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", canonical, text)
-    return text
-
-
-def contains(text: str, term: str) -> bool:
-    return bool(re.search(r"(?<!\w)" + re.escape(normalized(term)) + r"(?!\w)", normalized(text)))
-
-
-def denied(text: str) -> bool:
-    return bool(re.search(r"\b(no experience|without experience|not proficient|never used|do not know|chưa|không có|không biết|chưa từng)\b", normalized(text)))
-
-
-def category(text: str) -> str:
-    text = normalized(text)
-    if re.search(r"\b(year|years|năm|experience|kinh nghiệm)\b", text):
-        return "experience"
-    if re.search(r"\b(degree|bachelor|university|đại học|bằng|certificate|certification|chứng chỉ)\b", text):
-        return "education"
-    if re.search(r"\b(communication|teamwork|giao tiếp|làm việc nhóm)\b", text):
-        return "other"
-    return "skills"
+SCORE_VERSION = "condition-evidence-v3"
 
 
 def validate_sources(document: Document):
@@ -49,6 +23,8 @@ def validate_sources(document: Document):
 
 class JdMatcher:
     def __init__(self, encoder, related_threshold: float = .82):
+        if not 0 <= related_threshold <= 1:
+            raise ValueError("Invalid related threshold")
         self.encoder = encoder
         self.related_threshold = related_threshold
 
@@ -63,6 +39,8 @@ class JdMatcher:
         seen = set()
         for requirement in jd.requirements:
             key = normalized(requirement.description)
+            if not key:
+                raise ValueError("Empty requirement")
             if key not in seen:
                 seen.add(key)
                 requirements.append(requirement)
@@ -71,7 +49,10 @@ class JdMatcher:
             for line in source.text.splitlines():
                 if line.strip():
                     for chunk in self.encoder.chunks(line):
-                        passages.append(Citation(sourceId=source.source_id, quote=chunk))
+                        if chunk and chunk in source.text and len(chunk) <= 3000:
+                            passages.append(Citation(sourceId=source.source_id, quote=chunk))
+                        else:
+                            raise ValueError("Invalid evidence chunk")
         if not passages or len(passages) > 500:
             raise ValueError("CV_EVIDENCE_EMPTY_OR_TOO_LARGE")
         scores = self.encoder.similarities([r.description for r in requirements], [p.quote for p in passages])
@@ -83,30 +64,36 @@ class JdMatcher:
             terms = list(dict.fromkeys(normalized(s) for s in jd.skills if contains(description, s)))
             candidates = [p for p in passages if not denied(p.quote)]
             exact = [p for p in candidates if terms and all(contains(p.quote, s) for s in terms)]
-            best = int(scores[index].argmax())
-            similarity = max(-1., min(1., float(scores[index][best])))
+            eligible = [i for i, passage in enumerate(passages) if not denied(passage.quote)]
+            best = max(eligible, key=lambda i: float(scores[index][i])) if eligible else None
+            similarity = float(scores[index][best]) if best is not None else 0.
+            if not math.isfinite(similarity):
+                raise RuntimeError("Invalid model similarity")
+            similarity = max(-1., min(1., similarity))
             relevant = exact[:3]
-            if not relevant and similarity >= self.related_threshold and not denied(passages[best].quote):
+            if not relevant and best is not None and similarity >= self.related_threshold:
                 relevant = [passages[best]]
             outcome = "not_evidenced"
             reason = "Chưa thấy bằng chứng đáp ứng trong CV; không kết luận ứng viên không có năng lực này."
             points = 0.
             if relevant:
-                outcome, points = "partial", .5
-                reason = "Có nội dung liên quan; cần xác nhận mức đáp ứng, không suy ra từ độ tương đồng."
-            # Numeric/level/qualification clauses require explicit verification.
-            constrained = bool(re.search(r"\d|\b(advanced|expert|senior|thành thạo|chuyên sâu|tối thiểu|at least|minimum|proficient)\b", normalized(description)))
-            if exact and kind == "skills" and not constrained:
-                # Require every salient JD term to have a fact, not merely one keyword.
-                tokens = re.findall(r"[\w+#.]+", normalized(description))
-                stop = set("knowledge of with and or using skills skill experience in have has required must ability to familiarity basic hiểu biết về sử dụng có kỹ năng và hoặc yêu cầu biết cần là".split())
-                unknown = [t for t in tokens if t not in stop and not any(contains(s, t) for s in terms)]
-                if not unknown:
-                    outcome, points = "met", 1.
-                    reason = "Có bằng chứng trực tiếp cho các kỹ năng được nêu; không suy diễn mức thành thạo."
+                outcome, points = "partial", 0.
+                reason = "Có nội dung liên quan nhưng chưa chứng minh đáp ứng yêu cầu; không cộng điểm từ độ tương đồng."
+            decision = verify_requirement(description, jd.skills, passages, kind)
+            if decision.met:
+                outcome, points = "met", 1.
+                relevant = decision.evidence
+                reason = decision.reason
+            elif decision.evidence:
+                outcome, points = "partial", 0.
+                relevant = decision.evidence
+                reason = decision.reason
+            elif relevant:
+                reason = decision.reason
             results.append(RequirementResult(id=f"req-{index+1}", description=description,
                 category=kind, mandatory=mandatory, outcome=outcome, points=points,
-                evidence=relevant, jdEvidence=requirement.evidence, reason=reason, similarity=similarity))
+                evidence=relevant, jdEvidence=requirement.evidence, reason=reason, similarity=similarity,
+                verificationStatus='verified' if decision.met else 'unverified' if decision.supported else 'unsupported'))
         category_scores = {}
         for kind in WEIGHTS:
             group = [r.points for r in results if r.category == kind]
@@ -115,8 +102,10 @@ class JdMatcher:
         denominator = sum(WEIGHTS[k] for k in category_scores)
         score = round(sum(WEIGHTS[k] * v for k, v in category_scores.items()) / denominator, 2)
         return MatchResult(score=score, scoreVersion=SCORE_VERSION, modelRevision=MODEL_REVISION,
+            relatedThreshold=self.related_threshold, categoryWeights=WEIGHTS,
             requirements=results, categoryScores=category_scores,
             mandatoryGaps=[r.id for r in results if r.mandatory and r.outcome != "met"],
             warnings=["Điểm theo rubric baseline, không phải xác suất tuyển dụng.",
-                      "Ngưỡng semantic 0.82 chưa hiệu chỉnh trên tập CV–JD độc lập.",
-                      "Kinh nghiệm, học vấn và điều kiện phức tạp cần người dùng kiểm tra; chưa tự xác nhận đáp ứng."])
+                      "Chỉ yêu cầu có bằng chứng đáp ứng được cộng điểm; bằng chứng chưa đủ và chưa thấy bằng chứng nhận 0 điểm.",
+                      f"Ngưỡng semantic {self.related_threshold:g} chưa hiệu chỉnh trên tập CV–JD độc lập.",
+                      "Học vấn và điều kiện phức tạp cần người dùng kiểm tra; thời lượng chỉ xác nhận khi CV nêu trực tiếp cùng kỹ năng."])

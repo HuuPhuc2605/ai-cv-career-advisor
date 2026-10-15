@@ -1,5 +1,11 @@
 # Testcase Postman — Service 2
 
+Matching v2 bổ sung: POST `/internal/workflows/matches` với JWT và requestId UUID,
+cvRevisionId, đúng một jdRevisionId/referenceId. Kiểm tra success201/replay cùng ID,
+400 khi thiếu hoặc có cả hai đích, owner khác/unconfirmed/withdrawn phải bị chặn trong
+RPC, đổi input cùng requestId bị conflict. Poll Matcher `/matches/{taskId}`; duplicate
+event không đổi terminal state, failure permanent không phát parse request mới.
+
 Ngày đối chiếu code: 2026-10-06. Đây là hướng dẫn và kỳ vọng, chưa là báo cáo PASS. HTTP Supabase không đi qua Java/RabbitMQ. Các endpoint Java đánh dấu BLOCKED là thiết kế cần bổ sung, chưa được gọi để kết luận chức năng.
 
 ## 1. Chuẩn bị

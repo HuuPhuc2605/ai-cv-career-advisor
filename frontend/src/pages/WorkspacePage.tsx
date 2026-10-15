@@ -7,6 +7,9 @@ import { ChatPanel } from '../features/chat/ChatPanel';
 import { EditorPanel } from '../features/cv-editor/EditorPanel';
 import { AccountPanel } from '../features/account/AccountPanel';
 import { LiveParserPanel } from '../features/documents/LiveParserPanel';
+import { LiveMatchingPanel } from '../features/matching/LiveMatchingPanel';
+import { HistoryPage } from './HistoryPage';
+import type { ParsedArtifact } from '../shared/api/document-types';
 import type { AccountUser } from '../shared/api/client';
 import {
   sampleCv,
@@ -24,7 +27,7 @@ import {
   Sparkles,
   ArrowLeft,
 } from 'lucide-react';
-export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account';
+export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history';
 export function WorkspacePage({
   view,
   onView,
@@ -45,6 +48,9 @@ export function WorkspacePage({
   const [target, setTarget] = useState('Frontend Intern');
   const [resultTab, setResultTab] = useState<'analysis' | 'edit'>('analysis');
   const [notice, setNotice] = useState('');
+  const [matchingCv, setMatchingCv] = useState<ParsedArtifact | undefined>();
+  const [matchingJd, setMatchingJd] = useState<ParsedArtifact | undefined>();
+  const [matchingGeneration, setMatchingGeneration] = useState(0);
   function reset() {
     setCv(null);
     setJd(null);
@@ -65,7 +71,9 @@ export function WorkspacePage({
   const completed = step === 'result';
   if (user) {
     return <>
-      <div hidden={view === 'account' || view === 'versions'}><LiveParserPanel /></div>
+      <div hidden={view !== 'home'}><LiveParserPanel onParsed={artifact => { setMatchingCv(artifact); setMatchingJd(undefined); }} onDocumentChange={() => { setMatchingCv(undefined); setMatchingJd(undefined); setMatchingGeneration(n => n + 1); }} onMatch={() => onView('analysis')} /></div>
+      <div hidden={view !== 'analysis'}><LiveMatchingPanel key={`${matchingCv?.jobId || 'new'}:${matchingGeneration}`} seed={matchingCv} jdSeed={matchingJd} active={view === 'analysis'} /></div>
+      {view === 'history' && <HistoryPage onContinue={(cv, jd) => { setMatchingCv(cv); setMatchingJd(jd); setMatchingGeneration(n => n + 1); onView('analysis'); }} />}
       {view === 'account' && <><div className="page-heading"><div><span className="eyebrow">TÀI KHOẢN & QUYỀN RIÊNG TƯ</span>
         <h1>Thông tin và lựa chọn của bạn.</h1><p>Quản lý hồ sơ và quyền sử dụng dữ liệu tại một nơi.</p></div></div>
         <AccountPanel user={user} onUserChange={onUserChange} onDelete={reset} /></>}

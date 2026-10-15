@@ -28,7 +28,10 @@ public class MatchingEventListener {
     c.basicAck(tag,false);return;
    }
    if(w.getCurrentState()==WorkflowState.MATCHING){
-    if(failed)retries.handleFailure(id,"MATCHING",e.path("reason").asText().contains("TIMEOUT")?ErrorCode.MATCHER_TIMEOUT:ErrorCode.MATCHER_ERROR);
+    if(failed){
+     if(e.path("permanent").asBoolean(false)) machine.applyPermanentMatchingFailure(id,ErrorCode.MATCHER_ERROR);
+     else retries.handleFailure(id,"MATCHING",e.path("reason").asText().contains("TIMEOUT")?ErrorCode.MATCHER_TIMEOUT:ErrorCode.MATCHER_ERROR);
+    }
     else{if(!e.path("recommendations").isArray() || !e.path("gaps").isArray())throw new IllegalArgumentException("Invalid matching result");machine.applyMatchingAndGapCompletion(id,"MATCHER");}
    }c.basicAck(tag,false);
   }catch(IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e){c.basicNack(tag,false,false);}

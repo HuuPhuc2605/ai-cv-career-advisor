@@ -30,7 +30,7 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
     try {
       response = await fetchImpl(gateway ? `/api${path}` : `/auth${path}`, {
         method, credentials: 'include', signal: AbortSignal.timeout(body instanceof Blob ? 90000 : 20000),
-        headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-CSRF-Protection': '1', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
+        headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-CSRF-Protection': '1', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}), ...(body instanceof File ? { 'X-Document-Name': encodeURIComponent(body.name) } : {}) },
         ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
       });
     } catch { throw new ApiError('Không kết nối được máy chủ. Kiểm tra kết nối và thử lại.'); }
