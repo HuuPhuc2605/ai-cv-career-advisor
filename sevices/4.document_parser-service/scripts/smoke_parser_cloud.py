@@ -29,7 +29,7 @@ def save_report(report):
     report_path.write_text(json.dumps([*previous, report], indent=2), encoding="utf-8")
 
 
-def main(file_type="docx"):
+def main(file_type="docx", document_type="cv", target_seconds=15):
     client = get_supabase()
     store = get_job_store()
     run_id = uuid4().hex
@@ -40,10 +40,16 @@ def main(file_type="docx"):
         raise RuntimeError("No registered test owner available")
     owner = owners[0]["user_id"]
     doc = Document()
-    for line in ["Synthetic Candidate", "Example University - Computer Science",
+    lines = ["Synthetic Candidate", "Example University - Computer Science",
                  "Experience: Example Labs - Backend Intern", "Built Python and FastAPI endpoints.",
                  "Skills: Python, FastAPI, SQL, Docker", "Project: Task Board",
-                 "Built a task management API with Python, SQL and Docker.", "Synthetic run: " + run_id]:
+                 "Built a task management API with Python, SQL and Docker.", "Synthetic run: " + run_id]
+    if document_type == "jd":
+        lines = ["Backend Intern", "Requirements: Python, FastAPI and SQL.",
+                 "Responsibilities: Build and test APIs.", "Synthetic run: " + run_id]
+    if file_type == "pdf" and document_type == "jd":
+        raise ValueError("JD fixture currently supports DOCX only")
+    for line in lines:
         doc.add_paragraph(line)
     content = BytesIO()
     doc.save(content)
@@ -54,7 +60,7 @@ def main(file_type="docx"):
     started = time.monotonic()
     try:
         result = DocumentUploadService(10 * 1024 * 1024, storage=storage).upload(
-            raw, "synthetic." + file_type, owner, run_id)
+            raw, "synthetic." + file_type, owner, run_id, document_type)
         if result["cvId"] != cv_id:
             raise RuntimeError("Unexpected fixture deduplication")
         reference = client.rows("cvs", select="file_url", id="eq." + cv_id, limit="1")[0]["file_url"]
@@ -74,6 +80,8 @@ def main(file_type="docx"):
                     passed = row["state"] == "COMPLETED" and bool(data and data.get("evidence"))
                     report = {"status": "PASS" if passed else "FAIL", "state": row["state"],
                               "fileType": file_type,
+                              "documentType": document_type, "targetSeconds": target_seconds,
+                              "targetMet": passed and seconds <= target_seconds,
                               "secondsUploadToPersistedJson": seconds, "under15Seconds": passed and seconds < 15,
                               "reason": (row.get("result") or {}).get("reason"),
                               "scope": "synthetic upload/S3/Workflow RPC/outbox/RabbitMQ/worker/Gemini/persistence; no browser"}
@@ -91,7 +99,7 @@ def main(file_type="docx"):
                         report["quotaHandledWithoutBusinessRetry"] = wf["current_state"] == "FAILED" and wf["retry_count"] == 0
                         report["status"] = "BLOCKED"
                     save_report(report)
-                    return 0 if passed and seconds < 15 else 1
+                    return 0 if passed and seconds <= target_seconds else 1
             time.sleep(.3)
         save_report({"status": "FAIL", "reason": "SMOKE_TIMEOUT", "fileType": file_type,
                      "lastJobState": row["state"] if row else None,
@@ -116,9 +124,11 @@ def main(file_type="docx"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--file-type", choices=("pdf", "docx"), default="docx")
+    parser.add_argument("--document-type", choices=("cv", "jd"), default="cv")
+    parser.add_argument("--target-seconds", type=float, default=15)
     args = parser.parse_args()
     try:
-        raise SystemExit(main(args.file_type))
+        raise SystemExit(main(args.file_type, args.document_type, args.target_seconds))
     except Exception as exc:
         print(json.dumps({"status": "FAIL", "errorType": type(exc).__name__,
                           "httpStatus": exc.status if isinstance(exc, SupabaseError) else None,

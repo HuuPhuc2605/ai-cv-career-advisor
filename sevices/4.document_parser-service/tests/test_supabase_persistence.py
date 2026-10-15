@@ -78,15 +78,36 @@ def test_rpc_errors_map_to_domain_without_provider_body(code, error):
 
 def test_accept_preserves_explicit_revision_and_attempt():
     def handler(request):
+        if request.method == "GET":
+            assert request.url.path == "/rest/v1/cvs"
+            return httpx.Response(200, json=[{"document_type": "jd"}])
         body = json.loads(request.content)
         assert body["p_operation"] == "accept"
         assert body["p_args"]["explicit_version"] is True
         assert body["p_args"]["request"]["attempt"] == 2
+        assert body["p_args"]["request"]["documentType"] == "jd"
         return httpx.Response(200, json="job-id")
     store = SupabaseJobStore(client(handler))
     event = CvParseRequested(taskId="t", cvId="c", fileUrl="s3://b/k", fileType="pdf",
                             attempt=2, documentVersion=3)
     assert store.accept(event) == "job-id"
+
+
+def test_revision_replay_recovers_committed_id_and_rejects_changed_content():
+    saved = {}
+    def handler(request):
+        if request.method == "GET":
+            return httpx.Response(200, json=[saved])
+        body = json.loads(request.content)["p_args"]
+        if saved:
+            return httpx.Response(400, json={"code": "23505"})
+        saved.update(id=body["revision_id"], parent_id=body["parent_id"], data=body["data"])
+        return httpx.Response(200, json=body["revision_id"])
+    store = SupabaseJobStore(client(handler))
+    revision = store.revise("c", "owner", "job", {"skills": ["Python"]}, request_id="same-request")
+    assert store.revise("c", "owner", "job", {"skills": ["Python"]}, request_id="same-request") == revision
+    with pytest.raises(ValueError):
+        store.revise("c", "owner", "job", {"skills": ["React"]}, request_id="same-request")
 
 
 def test_skill_lookup_does_not_use_missing_normalized_name_column():

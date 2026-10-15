@@ -71,3 +71,5 @@ npm run dev
 Frontend `npm test`: 10 ca; `npm run build`: đạt. User Service `npm test`: 23 ca. HTTP local/frontend/proxy health hoạt động; session không cookie trả 401, thiếu CSRF trả 403. Chưa có trình duyệt điều khiển trong phiên kiểm tra nên chưa xác minh trực quan, thao tác toàn luồng hoặc cookie qua browser thật. Chưa kiểm tra RLS/database/email trên tài khoản Supabase thật vì project còn thiếu schema/email setup.
 
 Backend rate limit mặc định 20 yêu cầu/phút/IP cho toàn auth; khi thử liên tục có thể nhận 429, chờ theo server. Không tăng giới hạn để thay cho xử lý email hoặc lỗi cấu hình.
+
+Luồng matching mới: xem [matching-guide.md](matching-guide.md). Hướng dẫn Docker: [DOCKER_README.md](../../DOCKER_README.md). Ghi chú kiểm chứng ở trên là lịch sử ngày 2026-10-03; trạng thái cập nhật trong hướng dẫn matching.

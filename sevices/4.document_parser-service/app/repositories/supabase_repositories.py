@@ -29,7 +29,16 @@ class SupabaseJobStore:
             raise
 
     def accept(self, event) -> str:
-        return self.call("accept", request=event.model_dump(mode="json", by_alias=True),
+        rows = self.client.rows("cvs", select="document_type", id="eq." + event.cv_id,
+                                deleted_at="is.null", limit="1")
+        if not rows:
+            raise LookupError("Document not found")
+        role = rows[0].get("document_type")
+        if role not in ("cv", "jd"):
+            raise ValueError("Invalid document role")
+        request = event.model_dump(mode="json", by_alias=True)
+        request["documentType"] = role
+        return self.call("accept", request=request,
                          explicit_version="document_version" in event.model_fields_set)
 
     def claim(self, job_id: str, seconds: int) -> dict | None:
@@ -102,9 +111,19 @@ class SupabaseJobStore:
         if not isinstance(result, dict) or result.get("status") != "ready" or result.get("contractVersion") != 2:
             raise RuntimeError("Apply Parser consistency migration003")
 
-    def revise(self, cv_id: str, user_id: str, parent_id: str, data: dict) -> str:
-        return self.call("revise", cv_id=cv_id, user_id=user_id, parent_id=parent_id,
-                         data=data, revision_id=uuid.uuid4().hex)
+    def revise(self, cv_id: str, user_id: str, parent_id: str, data: dict, request_id=None) -> str:
+        revision_id = (uuid.uuid5(uuid.NAMESPACE_URL, json.dumps([user_id, cv_id, parent_id, str(request_id)])).hex
+                       if request_id else uuid.uuid4().hex)
+        try:
+            return self.call("revise", cv_id=cv_id, user_id=user_id, parent_id=parent_id,
+                             data=data, revision_id=revision_id)
+        except ValueError:
+            if request_id:
+                rows = self.client.rows("parser_revisions", select="id,data,parent_id",
+                    id="eq." + revision_id, cv_id="eq." + cv_id, user_id="eq." + user_id, limit="1")
+                if rows and rows[0]["parent_id"] == parent_id and rows[0]["data"] == data:
+                    return revision_id
+            raise
 
     def confirm(self, revision_id: str, user_id: str) -> None:
         self.call("confirm", revision_id=revision_id, user_id=user_id)

@@ -1,5 +1,11 @@
 # API Gateway (BFF) — Architecture Contract
 
+Docker update2026-10-14: runtime có HOST và upstream *_SERVICE_HOST từ cấu hình
+server; default loopback giữ local, root Compose dùng Docker DNS và bind0.0.0.0 bên
+trong container. Không nhận upstream từ request; JWT, route allowlist và body limits
+giữ nguyên. Runtime hiện tại và route thực tế tham khảo README; các route chat bên
+dưới vẫn là thiết kế, không được thêm bởi nhiệm vụ Docker.
+
 ## 1. Responsibility
 
 API Gateway chịu trách nhiệm:
@@ -93,3 +99,6 @@ API Gateway **không** giao tiếp qua RabbitMQ và **không** gọi trực ti�
 ## Local upload/JSON contract - 2026-10-07
 
 POST /api/documents?filename=cv.pdf forwards raw binary to Parser POST /documents (not multipart); JWT Bearer and Idempotency-Key UUID required. Backend enforces <=10 MB and PDF/DOCX signatures. Returns cvId/documentVersion/fileType after S3+metadata registration; it does not start Workflow. Frontend subsequently POSTs /api/workflows with cvId and optional UUID requestId; Workflow deduplicates requestId per owner and rejects reuse for a different CV. GET /api/documents/{cvId}?taskId=... returns owner/task-scoped job state and result envelope (JSON in result.extractedData). Gateway preserves distinct existing response shapes; it does not invent a unified envelope. JWT validation is repeated at backend. Internal/admin routes are not exposed. See root LOCAL_DEMO_README.md.
+
+## History routes2026-10-15
+GET /api/documents, /api/documents/{id}/extractions, /api/documents/{id}/extractions/{jobId}, /api/documents/revisions/{revisionId} route Parser. GET /api/matches và /api/matches/{taskId}/history route Matcher. JWT/no-store như API hiện có; header X-Document-Name encode được chuyển tiếp, không log hoặc tổng hợp dữ liệu ở Gateway.

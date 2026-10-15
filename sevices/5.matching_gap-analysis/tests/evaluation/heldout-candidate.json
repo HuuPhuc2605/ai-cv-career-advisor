@@ -1,0 +1,418 @@
+{
+  "version": "synthetic-heldout-candidate-v1",
+  "synthetic": true,
+  "humanReviewed": false,
+  "cases": [
+    {
+      "id": "inventory-go-rust",
+      "family": "validation-inventory-go-rust",
+      "language": "en",
+      "condition": "and",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built an inventory service in Go.\nImplemented an indexer in Rust."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Go",
+          "Rust"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Go and Rust"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Go and Rust",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Go and Rust"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "payments-or",
+      "family": "validation-payments-or",
+      "language": "en",
+      "condition": "or",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Implemented payment processing in Rust."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Go",
+          "Rust"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Go or Rust"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Go or Rust",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Go or Rust"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "payments-missing",
+      "family": "validation-payments-missing",
+      "language": "en",
+      "condition": "and",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built payment services in Go."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Go",
+          "Rust"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Go and Rust"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Go and Rust",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Go and Rust"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "network-no-use",
+      "family": "validation-network-no-use",
+      "language": "en",
+      "condition": "negation",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Never used Docker"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Docker"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Docker"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Docker",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Docker"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "not_evidenced"
+      ]
+    },
+    {
+      "id": "database-years",
+      "family": "validation-database-years",
+      "language": "en",
+      "condition": "duration",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "5 years PostgreSQL experience maintaining transactional databases."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "PostgreSQL"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "4 years PostgreSQL experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "4 years PostgreSQL experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "4 years PostgreSQL experience"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "database-under",
+      "family": "validation-database-under",
+      "language": "en",
+      "condition": "duration",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "2 years PostgreSQL experience."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "PostgreSQL"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "4 years PostgreSQL experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "4 years PostgreSQL experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "4 years PostgreSQL experience"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "systems-degree",
+      "family": "validation-systems-degree",
+      "language": "en",
+      "condition": "degree",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Master degree in software engineering"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Master degree in software engineering"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Master degree in software engineering",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Master degree in software engineering"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "systems-degree-pending",
+      "family": "validation-systems-degree-pending",
+      "language": "en",
+      "condition": "degree",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Pursuing master degree in software engineering"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Master degree in software engineering"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Master degree in software engineering",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Master degree in software engineering"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "infra-level",
+      "family": "validation-infra-level",
+      "language": "en",
+      "condition": "level",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built Docker containers for development."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Docker"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Expert Docker"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Expert Docker",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Expert Docker"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "frontend-complex",
+      "family": "validation-frontend-complex",
+      "language": "en",
+      "condition": "ambiguous",
+      "cv": {
+        "documentType": "cv",
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built applications with Vue Angular Svelte."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Vue",
+          "Angular",
+          "Svelte"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Vue and Angular or Svelte"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Vue and Angular or Svelte",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Vue and Angular or Svelte"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    }
+  ]
+}

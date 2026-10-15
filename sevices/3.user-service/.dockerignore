@@ -1,7 +1,8 @@
-﻿node_modules
 .env
 .env.*
-!.env.example
-.git
-*.log
+node_modules
+uploads
+test
 tests
+*.log
+.git

@@ -55,7 +55,9 @@ public class MessageProducer {
             log.info("Publishing message: exchange={}, routingKey={}, taskId={}",
                     QueueNames.EXCHANGE_WORKFLOW, routingKey, taskId);
 
-            rabbitTemplate.send(RoutingKeys.RK_MATCHING_REQUESTED.equals(routingKey) ? matcherExchange
+            rabbitTemplate.send((RoutingKeys.RK_MATCHING_REQUESTED.equals(routingKey)
+                    || "matching.jd.requested".equals(routingKey)
+                    || "matching.reference.requested".equals(routingKey)) ? matcherExchange
                     : RoutingKeys.RK_CV_PARSE_REQUESTED.equals(routingKey) ? parserExchange : QueueNames.EXCHANGE_WORKFLOW,
                     routingKey, message, correlationData);
             var confirm = correlationData.getFuture().get(10, java.util.concurrent.TimeUnit.SECONDS);

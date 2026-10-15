@@ -1,8 +1,9 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   ScanLine,
   Files,
+  History,
   Settings2,
   LogOut,
   ArrowUpRight,
@@ -29,6 +30,33 @@ export function App() {
   );
   const [view, setView] = useState<WorkspaceView>('home');
   const [menu, setMenu] = useState(false);
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 800px)').matches);
+  const sidebar = useRef<HTMLElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 800px)');
+    const changed = () => { setMobile(media.matches); if (!media.matches) setMenu(false); };
+    media.addEventListener('change', changed);
+    return () => media.removeEventListener('change', changed);
+  }, []);
+  useEffect(() => {
+    if (!mobile || !menu) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    sidebar.current?.querySelector<HTMLButtonElement>('.mobile-only')?.focus();
+    function keyboard(event: KeyboardEvent) {
+      if (event.key === 'Escape') { event.preventDefault(); setMenu(false); requestAnimationFrame(() => menuTrigger.current?.focus()); }
+      if (event.key === 'Tab') {
+        const controls = sidebar.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+        if (!controls?.length) return;
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    }
+    document.addEventListener('keydown', keyboard);
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', keyboard); };
+  }, [mobile, menu]);
   const [session, setSession] = useState(0);
   async function restoreSession() {
     setChecking(true); setSessionNotice('');
@@ -93,6 +121,8 @@ export function App() {
   const initial = (user?.fullName || user?.email || 'A').slice(0, 1).toUpperCase();
   const nav = user ? [
     { id: 'home', label: 'Trích xuất CV', icon: ScanLine },
+    { id: 'analysis', label: 'Đối chiếu CV', icon: Files },
+    { id: 'history', label: 'Lịch sử', icon: History },
     { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
   ] satisfies { id: WorkspaceView; label: string; icon: typeof Files }[] : [
     { id: 'home', label: 'Tổng quan', icon: LayoutDashboard },
@@ -101,7 +131,7 @@ export function App() {
     { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
   ] satisfies { id: WorkspaceView; label: string; icon: typeof Files }[];
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${user ? 'connected-workspace' : ''}`}>
       <a className="skip-link" href="#main">
         Đến nội dung chính
       </a>
@@ -112,7 +142,8 @@ export function App() {
           onClick={() => setMenu(false)}
         />
       )}
-      <aside className={`sidebar ${menu ? 'open' : ''}`}>
+      <aside ref={sidebar} className={`sidebar ${menu ? 'open' : ''}`} inert={mobile && !menu}
+        role={mobile && menu ? 'dialog' : undefined} aria-modal={mobile && menu ? true : undefined} aria-label="Menu không gian CV">
         <div className="sidebar-brand">
           <button
             className="brand-button"
@@ -170,12 +201,13 @@ export function App() {
           </button>
         </div>
       </aside>
-      <div className="workspace-body">
+      <div className="workspace-body" inert={mobile && menu}>
         <header className="workspace-header">
           <div className="row">
             <button
               className="icon-button mobile-only"
               aria-label="Mở menu"
+              ref={menuTrigger}
               aria-expanded={menu}
               onClick={() => setMenu(true)}
             >
@@ -194,12 +226,12 @@ export function App() {
             <span className="header-avatar">{initial}</span>
           </div>
         </header>
-        <div className="demo-banner">
+        {!user && <div className="demo-banner">
           <Sparkles size={14} />
           <span>
             {user ? 'Đọc lại thông tin trong CV, giữ nguyên kinh nghiệm và kỹ năng của bạn.' : 'Khám phá giao diện với dữ liệu mẫu. Phiên demo không upload tài liệu lên máy chủ.'}
           </span>
-        </div>
+        </div>}
         <main id="main" tabIndex={-1} className="workspace-main">
           <WorkspacePage key={`${session}-${user?.id || 'demo'}`} view={view} onView={navigate} user={user} onUserChange={apiClient.updateUser} />
         </main>

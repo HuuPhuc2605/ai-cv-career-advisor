@@ -45,3 +45,7 @@ Noto Serif cho tiêu đề và thương hiệu tạo cảm giác trang trọng; 
 ## 5. Layout Principles
 
 Sidebar cố định ở desktop, menu đóng/mở trên điện thoại. Card tải và gợi ý nằm hai cột khi đủ rộng; trên mobile kết quả và trạng thái đứng trước gợi ý. Giữ chiều rộng nội dung có giới hạn, cột co giãn và từ dài xuống dòng. Điều chỉnh những ảnh Stitch bị vỡ cột; không sao chép khoảng trắng dư hoặc điều hướng đến chức năng chưa tồn tại.
+
+## 6. Workspace refinement — 2026-10-15
+
+Giữ màu/font nguồn Stitch; font WOFF2 nay phục vụ cùng ứng dụng từ `public/fonts` với giấy phép OFL, không còn phụ thuộc Google Fonts khi mở trang. Nội dung CV/JD và editor nằm cùng cột; khung mục tiêu/checklist sticky ở desktop và xếp tuần tự trên mobile. Sau matching, phần chuẩn bị khép lại và focus tới kết quả; nhóm đếm có thể lọc, giữ5 yêu cầu đầu. Drawer mobile có inert/dialog/focus trap/Escape. Chi tiết thiết kế và audit độc lập: [workspace-redesign](docs/workspace-redesign.md).

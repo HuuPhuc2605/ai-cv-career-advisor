@@ -1,5 +1,7 @@
 """One pinned, CPU-only E5 instance shared by skill and requirement matching."""
 import threading
+import json
+import hashlib
 from pathlib import Path
 
 MODEL_ID = "intfloat/multilingual-e5-small"
@@ -20,12 +22,21 @@ class E5Encoder:
                 from sentence_transformers import SentenceTransformer
                 torch.set_num_threads(self.threads)
                 if self.model_path:
-                    if not Path(self.model_path).is_dir():
+                    root = Path(self.model_path).resolve()
+                    if not root.is_dir():
                         raise RuntimeError("Pinned model artifact missing")
+                    manifest = json.loads((root / "cvision-manifest.json").read_text(encoding="utf-8"))
+                    if manifest.get("modelId") != MODEL_ID or manifest.get("revision") != MODEL_REVISION:
+                        raise RuntimeError("Model revision mismatch")
+                    if not manifest.get("sha256"):
+                        raise RuntimeError("Model checksums missing")
+                    for name, digest in manifest["sha256"].items():
+                        artifact = (root / name).resolve()
+                        if not artifact.is_relative_to(root) or hashlib.sha256(artifact.read_bytes()).hexdigest() != digest:
+                            raise RuntimeError("Model checksum mismatch")
                     self.model = SentenceTransformer(self.model_path, device="cpu", local_files_only=True)
                 else:
-                    self.model = SentenceTransformer(MODEL_ID, revision=MODEL_REVISION, device="cpu",
-                                                     trust_remote_code=False)
+                    raise RuntimeError("Prepare MODEL_PATH before starting Matcher")
                 self.model.max_seq_length = 512
                 self.model.encode(["query: readiness", "passage: readiness"], normalize_embeddings=True)
 

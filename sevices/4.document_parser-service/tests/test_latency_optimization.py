@@ -19,6 +19,38 @@ def test_provider_schema_requires_nonempty_evidence(compact):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("role", ["cv", "jd"])
+async def test_role_schema_preserves_public_json_and_exact_evidence(role):
+    def handler(request):
+        schema = json.loads(request.content)["generationConfig"]["responseJsonSchema"]
+        props = schema["properties"]
+        assert set(schema["required"]) <= set(props)
+        if role == "jd":
+            assert not {"education", "experience", "projects"} & set(props)
+            data = {"skills": ["Python"], "requirements": [
+                {"description": "Python required", "evidence": [{"citationId": "c1"}]}]}
+        else:
+            assert "requirements" not in props and "responsibilities" not in props
+            data = {"skills": ["Python"], "education": [], "experience": []}
+        data["evidence"] = [{"citationId": "c1"}]
+        return httpx.Response(200, json={"candidates": [{"finishReason": "STOP",
+            "content": {"parts": [{"text": json.dumps(data)}]}}]})
+    provider = HttpLlmProvider("https://example.test", "test", "gemini-3.5-flash-lite", 1,
+        compact_citations=True, transport=httpx.MockTransport(handler))
+    result = await LlmClient(provider.generate_content, compact_citations=True,
+        generate_document=provider.generate_document).extract_structured_data(
+            "Python required", role, [{"sourceId": "p1", "text": "Python required"}])
+    assert result.document_type == role
+    assert result.education == [] and result.experience == []
+    assert result.evidence[0].quote == "Python required"
+    assert bool(result.requirements) == (role == "jd")
+
+
+def test_role_schema_leaves_legacy_output_unchanged():
+    assert extraction_schema(False, "jd") == extraction_schema(False)
+
+
+@pytest.mark.asyncio
 async def test_gemini3_lite_uses_recommended_sampling_and_minimal_thinking():
     def handler(request):
         config = json.loads(request.content)["generationConfig"]

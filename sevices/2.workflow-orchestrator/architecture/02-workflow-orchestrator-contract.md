@@ -1,5 +1,16 @@
 # Workflow Orchestrator — Architecture Contract
 
+## Matching v2 — 2026-10-14
+
+POST `/internal/workflows/matches` nhận requestId UUID/cvRevisionId và đúng một
+jdRevisionId/referenceId. Mode suy ra từ input; RPC workflow_jd_create hoặc
+workflow_reference_create kiểm owner/confirmed/latest/reference approved và tạo
+workflow MATCHING+input+history+outbox atomic. Idempotency owner/requestId, khác
+input cùng ID bị chặn. DIRECT career_matching dispatch matching.jd.requested hoặc
+matching.reference.requested; Matcher result/failure echo attempt. Permanent failure
+không reparse, ghi MATCHING→RETRYING→FAILED atomic. Migration005/006 và Matcher001–003
+phải triển khai đồng bộ; metadata/exact input không lấy từ event tùy ý.
+
 > **Service:** Workflow Orchestrator  
 > **Pattern:** Event-Driven Orchestration Saga  
 > **Stack:** Java 17 + Spring Boot 3.2 + Spring StateMachine + Spring AMQP

@@ -1,8 +1,9 @@
 """Upload raw CV files; Workflow remains responsible for starting processing."""
+import logging
 from uuid import UUID
 
 from app.services.file_validator import FileValidator
-from app.core.supabase import get_supabase
+from app.core.supabase import get_supabase, SupabaseError
 from app.runtime import build_storage
 
 
@@ -11,6 +12,17 @@ class UploadValidationError(ValueError):
 
 
 class UploadRepository:
+    def save_filename(self, cv_id: str, owner: str, filename: str) -> None:
+        try:
+            get_supabase().request('POST', 'rpc/parser_history', {'p_user_id': owner,
+                'p_args': {'operation': 'filename', 'cvId': cv_id, 'filename': filename}})
+        except SupabaseError as error:
+            if error.status != 404 or error.code != 'PGRST202':
+                raise
+            # Rolling deployment: display metadata must not disable core upload.
+            logging.getLogger(__name__).warning(
+                'Original filename not saved: apply Parser history migration 202610150007_history.sql')
+
     def register_document(self, cv_id: str, owner: str, reference: str, kind: str,
                           digest: str, document_type: str) -> dict:
         return get_supabase().request("POST", "rpc/parser_register_document", {
@@ -37,7 +49,7 @@ class DocumentUploadService:
         self.repository = repository or UploadRepository()
 
     def upload(self, content: bytes, filename: str, owner: str, upload_id: str,
-               document_type: str = "cv") -> dict:
+               document_type: str = "cv", display_filename: str | None = None) -> dict:
         if document_type not in ("cv", "jd"):
             raise UploadValidationError("DOCUMENT_ROLE_INVALID")
         identity = UUID(upload_id)
@@ -60,5 +72,9 @@ class DocumentUploadService:
         if row["file_url"] != reference:
             # A confirmed deduplication result makes this candidate unreferenced.
             self.storage.delete(reference)
+        # Keep only a display name, never a local path or control characters.
+        display_name = (display_filename or filename).replace('\\', '/').rsplit('/', 1)[-1]
+        display_name = ''.join(char for char in display_name if char.isprintable())[:255]
+        self.repository.save_filename(row['id'], owner, display_name or 'document.' + kind)
         # Do not delete on ambiguous RPC failure: it may already have committed.
         return {"cvId": row["id"], "documentVersion": row["version"], "fileType": row["file_type"]}

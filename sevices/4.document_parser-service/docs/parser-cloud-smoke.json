@@ -29,5 +29,29 @@
       "last_error_code": "PARSER_ERROR"
     },
     "quotaHandledWithoutBusinessRetry": true
+  },
+  {
+    "status": "PASS",
+    "state": "COMPLETED",
+    "fileType": "docx",
+    "documentType": "cv",
+    "targetSeconds": 5.0,
+    "targetMet": false,
+    "secondsUploadToPersistedJson": 21.156,
+    "under15Seconds": false,
+    "reason": null,
+    "scope": "synthetic upload/S3/Workflow RPC/outbox/RabbitMQ/worker/Gemini/persistence; no browser"
+  },
+  {
+    "status": "PASS",
+    "state": "COMPLETED",
+    "fileType": "docx",
+    "documentType": "jd",
+    "targetSeconds": 5.0,
+    "targetMet": false,
+    "secondsUploadToPersistedJson": 8.625,
+    "under15Seconds": true,
+    "reason": null,
+    "scope": "synthetic upload/S3/Workflow RPC/outbox/RabbitMQ/worker/Gemini/persistence; no browser"
   }
 ]

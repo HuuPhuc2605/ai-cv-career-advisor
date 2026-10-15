@@ -2,6 +2,8 @@
 
 Ngày chốt: 2026-10-02. Thiết kế đã được người dùng xác nhận qua brainstorming. Đã có UI React demo theo [ghi chú triển khai](ui-implementation.md); chưa tích hợp hoặc thay đổi backend.
 
+> Cập nhật UI 2026-10-15: thương hiệu CVision AI, dùng Stitch Alexandria với Noto Serif/Inter/Public Sans phục vụ cục bộ. Workspace trích xuất/CV–JD matching và shell đã thiết kế lại, thu gọn tài liệu sau xác nhận/kết quả, có khung mục tiêu và hỗ trợ bàn phím mobile. Không thay nghiệp vụ/backend. [Thiết kế và audit](workspace-redesign.md) thay các mô tả palette tím/demo-only cũ dưới đây trong phạm vi đã triển khai.
+
 ## 1. Phạm vi và giới hạn
 
 - React + TypeScript + Vite cho sinh viên IT/fresher; giữ phong cách trung tính, tím AI của landing page.
@@ -224,3 +226,13 @@ Người dùng yêu cầu màu frontend tuân theo https://stitch.withgoogle.com
 ## Đổi tên thương hiệu — 2026-10-12
 
 Người dùng đổi tên hệ thống thành CVision AI và cung cấp logo https://s3-dynamodb-phuc.s3.us-east-1.amazonaws.com/CVision+AI+Gradient+Logo.png. Đã tải nguyên ảnh về frontend/public/brand/cvision-ai-logo.png để phục vụ cùng frontend, dùng cho Brand/favicon/apple-touch-icon; đồng bộ tên hiển thị, nhãn tài khoản, trợ lý, footer và document title. Giữ bảng màu Stitch và khóa preference theme cũ để giữ lựa chọn người dùng. DESIGN.md/AGENTS frontend dùng tên mới; ghi chú lịch sử CViva là tên cũ.
+
+## Frontend matching — 2026-10-14
+
+Người dùng đã xác nhận luồng từng bước trong workspace và yêu cầu triển khai hoàn chỉnh. Đã thêm Đối chiếu CV cho tài khoản thật: CV bắt buộc, JD tùy chọn; upload/trích xuất, kiểm tra và tạo/confirm revision; không JD thì chọn reference đã duyệt từ DB; Workflow matching rồi đọc điểm/gap/dẫn chứng từ Matcher. JD lỗi không fallback ngầm; sửa tài liệu/đổi reference vô hiệu hóa kết quả. State/token/tài liệu trong bộ nhớ, giữ khi điều hướng tài khoản. Gateway thêm allowlist revision/confirm/careers/matches; Parser lấy documentType từ metadata, revision có UUID requestId replay. Không thay scope Advisor/chat/export.
+
+Thiết kế: frontend/docs/matching-design.md; vận hành/API/giới hạn: frontend/docs/matching-guide.md. Build và kiểm thử frontend đạt, render desktop/mobile sáng/tối. Cloud matching hai mode COMPLETED với Auth/JWKS/broker/outbox thật, fixture extraction synthetic đã xác nhận; cleanup đạt. Chưa nghiệm thu upload mới qua Gemini và browser cloud toàn luồng. Catalog production chưa có reference đã duyệt, UI hiển thị trống và chặn nhánh nghề; không seed mẫu thành dữ liệu thật.
+
+## Matcher accuracy local-first — 2026-10-14
+
+Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.

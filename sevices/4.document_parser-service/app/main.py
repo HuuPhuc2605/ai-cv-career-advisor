@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 
 from app.api.internal_router import router as internal_router
 from app.api.documents_router import router as documents_router
+from app.api.history_router import router as history_router
 from app.consumers.parse_request_consumer import consume_parse_requests, recover_jobs
 from app.consumers.deletion_consumer import consume_deletions
 from app.core.config import get_settings
@@ -39,6 +40,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(internal_router)
+app.include_router(history_router)
 app.include_router(documents_router)
 
 
@@ -68,6 +70,10 @@ async def ready() -> dict[str, str]:
             raise RuntimeError("Processing dependencies not configured")
         await asyncio.to_thread(check_parser_workers, celery_app,
                                 settings.celery_task_queue, settings.worker_inspection_timeout_seconds)
-    except Exception:
+    except Exception as error:
+        # Provider exception bodies may contain personal data; log safe codes only.
+        logging.getLogger(__name__).warning(
+            'Parser readiness failed: type=%s code=%s',
+            type(error).__name__, getattr(error, 'code', ''))
         raise HTTPException(503, "Parser dependencies unavailable") from None
     return {"status": "ready"}
