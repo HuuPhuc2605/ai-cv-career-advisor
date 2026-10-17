@@ -6,8 +6,8 @@ import { createVerifier, IdentityUnavailable } from './jwt.js';
 const hopHeaders = new Set(['connection', 'keep-alive', 'proxy-authenticate',
   'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade']);
 
-export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort = 8002, matcherPort = 8005,
-  userHost = '127.0.0.1', parserHost = '127.0.0.1', workflowHost = '127.0.0.1', matcherHost = '127.0.0.1',
+export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort = 8002, matcherPort = 8005, advisorPort = 8003,
+  userHost = '127.0.0.1', parserHost = '127.0.0.1', workflowHost = '127.0.0.1', matcherHost = '127.0.0.1', advisorHost = '127.0.0.1',
   origins = ['http://127.0.0.1:5173', 'http://localhost:5173'], verifyJwt } = {}) {
   return http.createServer(async (req, res) => {
     const fail = (status, message) => {
@@ -36,6 +36,17 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
       port = parserPort; path = req.url.replace(/^\/api/, '');
     } else if ((pathname === '/api/careers' || /^\/api\/matches(?:\/[A-Za-z0-9_-]+(?:\/history)?)?$/.test(pathname)) && req.method === 'GET') {
       port = matcherPort; path = req.url.replace(/^\/api/, '');
+    } else if ((pathname === '/api/chat/contexts' && req.method === 'GET')
+      || (pathname === '/api/chat/sessions' && ['GET', 'POST'].includes(req.method))
+      || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}$/.test(pathname) && ['GET', 'DELETE'].includes(req.method))
+      || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}\/messages$/.test(pathname) && req.method === 'POST')) {
+      port = advisorPort; path = req.url.replace(/^\/api/, '');
+    } else if ((/^\/api\/github\/(?:status|repositories|jobs)$/.test(pathname) && req.method === 'GET')
+      || (/^\/api\/github\/(?:link|callback|jobs)$/.test(pathname) && req.method === 'POST')
+      || (pathname === '/api/github/connection' && req.method === 'DELETE')
+      || (/^\/api\/github\/jobs\/[0-9a-f-]{36}$/.test(pathname) && ['GET', 'DELETE'].includes(req.method))
+      || (/^\/api\/github\/jobs\/[0-9a-f-]{36}\/(?:retry|preview|generate)$/.test(pathname) && req.method === 'POST')) {
+      port = advisorPort; path = req.url.replace(/^\/api/, '');
     } else return fail(404, 'API không tồn tại.');
     if (pathname.startsWith('/api/') && !/^Bearer \S+$/.test(req.headers.authorization || ''))
       return fail(401, 'Vui lòng đăng nhập.');
@@ -49,7 +60,7 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
     if (Number(req.headers['content-length']) > limit) return fail(413, 'Tệp hoặc yêu cầu quá lớn.');
     const headers = Object.fromEntries(Object.entries(req.headers)
       .filter(([name]) => !hopHeaders.has(name) && !['host', 'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'].includes(name)));
-    host = port === userPort ? userHost : port === parserPort ? parserHost : port === matcherPort ? matcherHost : workflowHost;
+    host = port === advisorPort ? advisorHost : port === userPort ? userHost : port === parserPort ? parserHost : port === matcherPort ? matcherHost : workflowHost;
     headers.host = `${host}:${port}`;
     const upstream = http.request({ hostname: host, port, path, method: req.method, headers }, (reply) => {
       if (res.writableEnded) { reply.destroy(); return; }
@@ -76,10 +87,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     parserPort: Number(process.env.PARSER_SERVICE_PORT || 8001),
     workflowPort: Number(process.env.WORKFLOW_SERVICE_PORT || 8002),
     matcherPort: Number(process.env.MATCHER_SERVICE_PORT || 8005),
+    advisorPort: Number(process.env.ADVISOR_SERVICE_PORT || 8003),
     userHost: process.env.USER_SERVICE_HOST || '127.0.0.1',
     parserHost: process.env.PARSER_SERVICE_HOST || '127.0.0.1',
     workflowHost: process.env.WORKFLOW_SERVICE_HOST || '127.0.0.1',
     matcherHost: process.env.MATCHER_SERVICE_HOST || '127.0.0.1',
+    advisorHost: process.env.ADVISOR_SERVICE_HOST || '127.0.0.1',
     origins: (process.env.ALLOWED_ORIGINS || 'http://127.0.0.1:5173,http://localhost:5173').split(',').map((item) => item.trim()),
   });
   server.listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1', () => console.log('API Gateway ready.'));

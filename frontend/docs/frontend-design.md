@@ -236,3 +236,71 @@ Thiết kế: frontend/docs/matching-design.md; vận hành/API/giới hạn: fr
 ## Matcher accuracy local-first — 2026-10-14
 
 Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
+
+## Advisor Chatbot — 2026-10-17
+
+Workspace có mục Tư vấn AI cho tài khoản đăng nhập, tạo/lưu/mở lại/xóa nhiều
+hội thoại; chọn chat chung, CV confirmed hoặc matching COMPLETED theo revision.
+REST phản hồi đầy đủ; giữ requestId khi retry. Nội dung hiển thị bằng React text,
+nguồn có thể mở xem, gợi ý viết lại có nút sao chép. Chat mẫu công khai vẫn riêng.
+Không duyệt sửa/tạo phiên bản/PDF/GitHub. Xem architecture/advisor-chatbot-design.md
+và doc/advisor-implementation.md từ root. Backend cần SQL Advisor001, Gateway
+mới và cấu hình Gemini trước khi sử dụng thật. Browser mock không chứng minh
+cloud end-to-end/quality/SLO.
+
+## Bong bóng Advisor và Docker — 2026-10-17
+
+Người dùng xác nhận đã áp Advisor001 và yêu cầu bong bóng chat/triển khai Docker.
+Preflight advisor_operation health trả ready. Workspace đã đăng nhập có bong
+bóng góc phải dưới ở các trang ngoài trang chat; mở dialog có focus trap/Escape,
+thu gọn giữ bản nháp và lịch sử trong bộ nhớ, logout bỏ state. Dùng semantic tokens
+Stitch hiện có, mobile không tràn ngang/dọc. Trang Tư vấn AI đầy đủ vẫn giữ riêng.
+Compose advisor image cvision-advisor:local; dựng lại Advisor/Gateway/frontend.
+JWT Supabase thực tế iat đi trước Docker khoảng9s: Advisor dùng dung sai0–30s,
+mặc định30s, qua JWT_CLOCK_SKEW_SECONDS; các service khác mặc định0. Chữ ký,
+issuer/audience/expiry vẫn kiểm, future iat90s bị chặn. Xem báo cáo triển khai
+bong bóng trong doc/advisor-implementation.md để biết kết quả runtime cuối cùng.
+## Chatbox theo bố cục ChatGPT, ngôn ngữ tự động — 2026-10-17
+
+Theo yêu cầu người dùng, bỏ dropdown ngôn ngữ. Mỗi câu hỏi được LLM nhận diện
+ngôn ngữ riêng; yêu cầu trả lời Việt/Anh rõ ràng được ưu tiên, thuật ngữ/code
+không tự đổi ngôn ngữ chính. Câu ngắn mơ hồ theo phản hồi gần nhất, rồi mới dùng
+language vi/en cũ làm fallback. Field này giữ tương thích persistence/retry;
+payload gửi LLM dùng language=auto/fallbackLanguage. Không cần migration SQL.
+Gemini dùng responseJsonSchema của Advice để ràng buộc cấu trúc trước validator.
+
+UI dùng bố cục hội thoại quen thuộc ChatGPT, giữ thương hiệu/màu semantic tokens
+CVision AI: thanh lịch sử thu gọn, tạo chat khi gửi tin đầu, ngữ cảnh CV/matching
+trong details, tin người dùng bên phải và phản hồi liền mạch bên trái. Ô nhập
+neo dưới, tự giãn, Enter gửi/Shift+Enter xuống dòng, không gửi khi IME đang ghép
+chữ. Dẫn chứng thu gọn, sao chép phản hồi, giữ bản nháp khi thu gọn bong bóng.
+Không thêm streaming hoặc tự áp sửa CV.
+
+Kiểm chứng:9 browser Advisor cases gồm mobile/desktop sáng/tối và bàn phím,
+TypeScript/Vite build; backend8 PASS/1 PostgreSQL SKIPPED trong lượt này.
+Smoke Docker Gateway+Supabase+Gemini thật đổi Anh→Việt→Anh cùng cuộc chat đạt
+3/3 (4.634/2.760/3.126s), kiểm tra mẫu bằng dấu tiếng Việt và đọc câu trả lời
+synthetic, không phải đánh giá quality/latency quy mô lớn. Session/account test
+được xóa. Frontend/Advisor được rebuild/deploy, không thay schema hoặc secret.
+Evidence: .local/advisor/auto-language-verification.json và screenshots.
+## Thiết kế mở rộng GitHub–CV — 2026-10-17
+
+Người dùng đã duyệt bước riêng “Đối chiếu GitHub với CV”: liên kết tài khoản,
+chọn một CV confirmed+tối đa3 repo public/private, tiến trình từng repo,
+xem phần bỏ sót và dẫn chứng, xác nhận vai trò, preview/chọn/bỏ dữ liệu gửi
+Gemini và duyệt lại khi thay đổi. Kết quả là gợi ý sao chép, có thể chọn đưa
+vào chat; không sửa CV hoặc tính lại điểm. Phân biệt ngắt liên kết chỉ xem
+lịch sử với ngắt và xóa dữ liệu. Đây là thiết kế, chưa có UI/API GitHub.
+Nguồn và nhật ký quyết định: `architecture/github-cv-evidence-design.md` từ root.
+## GitHub–CV — triển khai 2026-10-17
+
+Workspace xác thực có GitHub & CV riêng, dùng semantic tokens Stitch hiện có.
+Liên kết App, chọn tối đa3repo và1CV confirmed, xem tiến trình/lịch sử, bằng chứng
+và commit, tự khai vai trò; chọn thông tin/đoạn CV, xem bản dễ đọc và JSON chính
+xác rồi tick consent trước Gemini. Sửa lựa chọn hủy preview/consent. Gợi ý để
+sao chép; chọn nguồn mới tạo cuộc chat GitHub riêng. Không sửa CV/Matcher.
+Ngắt giữ lịch sử chỉ xem; dialog xóa báo số và xóa toàn bộ chat dẫn xuất.
+Callback code/state chỉ RAM, xóa query khỏiURL trước render/restoreSession,
+authenticatedPOST qua Gateway. Không tokenVite/localStorage, rendertextsafe.
+App chưa cấu hình có trạng thái riêng; không fallbackmock. Runbook service6
+docs/github-setup.md. Chưa nghiệm thu public/private GitHub App thật.

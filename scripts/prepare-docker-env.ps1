@@ -8,6 +8,7 @@ $sources = @{
   'workflow' = 'sevices/2.workflow-orchestrator'
   'parser' = 'sevices/4.document_parser-service'
   'matcher' = 'sevices/5.matching_gap-analysis'
+  'advisor' = 'sevices/6.advisor_chatbot-service'
 }
 foreach ($name in $sources.Keys) {
   $sourcePath = Join-Path $repoDir ($sources[$name] + '/.env')

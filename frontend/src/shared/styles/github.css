@@ -1,0 +1,16 @@
+.github-panel { display: grid; gap: 1.2rem; min-width: 0; }
+.github-panel .panel { padding: clamp(1rem,3vw,2rem); min-width: 0; }
+.github-panel p, .github-panel small { overflow-wrap: anywhere; }
+.github-panel .caption, .github-repo > small { display: block; }
+.github-toolbar { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.github-form { display: grid; gap: 1rem; }
+.github-form fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; min-width: 0; }
+.github-check { display: flex; align-items: flex-start; gap: .65rem; padding: .6rem 0; overflow-wrap: anywhere; }
+.github-check input { flex-shrink: 0; width: 1.1rem; height: 1.1rem; margin-top: .2rem; accent-color: var(--primary); }
+.github-panel select { width: 100%; padding: .65rem; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); }
+.github-repo, .github-preview { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; min-width: 0; }
+.github-finding { border-top: 1px solid var(--line); padding: 1rem 0; }
+.github-preview { background: var(--surface-alt); }
+.github-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+.github-dialog { max-width: min(36rem,90vw); max-height: 85dvh; overflow: auto; border: 1px solid var(--line); border-radius: 16px; padding: 1.5rem; color: var(--ink); background: var(--surface); }
+@media(max-width:600px) { .github-toolbar > .button { width: 100%; } .github-check { flex-wrap: wrap; } .github-check span { min-width: 0; flex: 1; } }

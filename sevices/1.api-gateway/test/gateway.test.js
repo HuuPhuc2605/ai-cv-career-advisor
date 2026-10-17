@@ -5,6 +5,33 @@ import { createGateway } from '../src/server.js';
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
 const close = (server) => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); });
 
+test('advisor routes use fixed authenticated upstream with bounded allowlist', async () => {
+  const seen = [];
+  const backend = http.createServer((req, res) => { seen.push([req.method, req.url]); req.resume(); res.end('{}'); });
+  const gateway = createGateway({ advisorPort: await listen(backend), verifyJwt: async () => ({ sub: 'test' }) });
+  const base = `http://127.0.0.1:${await listen(gateway)}`;
+  const headers = { Authorization: 'Bearer synthetic' };
+  const id = '00000000-0000-4000-8000-000000000001';
+  try {
+    for (const [method, path] of [['GET', '/chat/contexts?kind=cv'], ['POST', '/chat/sessions'],
+      ['GET', '/chat/sessions'], ['GET', `/chat/sessions/${id}`], ['DELETE', `/chat/sessions/${id}`],
+      ['POST', `/chat/sessions/${id}/messages`], ['GET','/github/status'], ['POST','/github/link'],
+      ['POST','/github/callback'], ['GET','/github/repositories'], ['GET','/github/jobs'],
+      ['POST','/github/jobs'], ['GET',`/github/jobs/${id}`], ['DELETE',`/github/jobs/${id}`],
+      ['POST',`/github/jobs/${id}/preview`], ['POST',`/github/jobs/${id}/generate`],
+      ['POST',`/github/jobs/${id}/retry?repositoryId=8`], ['DELETE','/github/connection?purge=true']]) {
+      assert.equal((await fetch(base + '/api' + path, { method, headers })).status, 200);
+      assert.deepEqual(seen.at(-1), [method, path]);
+    }
+    assert.equal((await fetch(base + '/api/chat/sessions')).status, 401);
+    assert.equal((await fetch(base + '/api/chat/admin', { headers })).status, 404);
+    assert.equal((await fetch(base + '/api/github/status')).status,401);
+    assert.equal((await fetch(base + '/api/github/admin',{headers})).status,404);
+    assert.equal((await fetch(base + '/api/github/callback',{headers})).status,404);
+    assert.equal((await fetch(base + `/api/chat/sessions/${id}`, { method: 'PUT', headers })).status, 404);
+  } finally { await close(gateway); await close(backend); }
+});
+
 test('matching routes reach fixed Matcher/Parser/Workflow upstreams and reject writes to catalog', async () => {
   const received = [];
   const backend = http.createServer(async (req, res) => {

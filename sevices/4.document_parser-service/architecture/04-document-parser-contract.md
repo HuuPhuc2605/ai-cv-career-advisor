@@ -1,5 +1,12 @@
 # Document Parser Service — Architecture Contract
 
+## PDF NUL — 2026-10-17
+
+TextExtractor thay U+0000 bằng U+FFFD trước khi tạo sourceSegments/citation bank
+và gọi LLM để tương thích PostgreSQL JSONB. Giữ nguyên tệp gốc, sourceId/location
+và số ký tự; exact quote được kiểm trên cùng nguồn đã làm sạch. Không đổi API,
+event hoặc schema. Xem [báo cáo](../../../doc/parser-pdf-nul-fix.md).
+
 ## Nối Matcher — 2026-10-14
 
 ### Lịch sử — 2026-10-15
@@ -190,3 +197,12 @@ Failure reason bổ sung `LLM_QUOTA_EXHAUSTED` cho HTTP429 có quotaId theo ngà
 ## Compact schema theo vai trò — 2026-10-15
 
 Runtime dùng generate_document để chọn schema nội bộ: CV không sinh requirements/responsibilities; JD không sinh education/experience/projects ứng viên, điều kiện tương ứng nằm trong requirements có citations. Adapter bổ sung arrays public bắt buộc cho JD; giữ sourceSegments, exact quote/source validation và schema/event public. Legacy schema không đổi. Mục tiêu mới5s chưa đạt upload→persisted JSON: synthetic CV21,156s/JD8,625s; component text+LLM1,609–2,609s không phải E2E. Xem doc/parser-five-seconds-and-compact-matching.md ở root.
+
+## Advisor integration — 2026-10-17
+
+Gói sevices/6.advisor_chatbot-service/migrations/202610170001_advisor.sql bổ sung
+hợp đồng đọc metadata parser_advisor_revisions(user,before) cho CV confirmed;
+không parse hoặc ghi revision. Advisor vẫn đọc chi tiết qua parser_history.
+Gói này dùng parser_lock_account và trigger dọn dữ liệu Advisor khi tombstone
+parser_deletions được tạo; Parser tiếp tục sở hữu xóa tệp/CV/revision.
+Không coi gói đã được áp cloud; xem doc/advisor-implementation.md từ root.

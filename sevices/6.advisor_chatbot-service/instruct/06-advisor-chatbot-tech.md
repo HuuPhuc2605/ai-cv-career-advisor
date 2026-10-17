@@ -1,3 +1,9 @@
+> Cập nhật 2026-10-17: tài liệu này là thiết kế cũ. Phạm vi Advisor bản đầu đã
+> được thay bằng [thiết kế đã duyệt](../../../architecture/advisor-chatbot-design.md):
+> chỉ tư vấn trong chat, REST đầy đủ, chưa streaming/duyệt sửa/phiên bản CV/PDF.
+> Ngữ cảnh qua hợp đồng đọc có owner/version; các tên bảng và ví dụ API dưới đây
+> chưa phải hợp đồng triển khai mới. Đối chiếu thiết kế mới trước khi code.
+
 # Advisor Chatbot Service — Tech
 
 ## Giao tiếp & convention

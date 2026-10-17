@@ -19,7 +19,17 @@ import { WorkspacePage } from '../pages/WorkspacePage';
 import type { WorkspaceView } from '../pages/WorkspacePage';
 import { useSession } from '../features/auth/useSession';
 import { apiClient, ApiError } from '../shared/api/client';
+import { ChatBubble } from '../features/chat/ChatBubble';
+import type { Callback } from '../features/github/api';
+function takeGithubCallback(): Callback | undefined {
+  const params=new URLSearchParams(window.location.search);
+  if(!params.has('code')&&!params.has('state'))return;
+  const code=params.get('code'),state=params.get('state');
+  window.history.replaceState(null,'',window.location.pathname);
+  return code&&state ? {code,state} : undefined;
+}
 export function App() {
+  const [githubCallback,setGithubCallback]=useState(takeGithubCallback);
   const authSession = useSession();
   const [checking, setChecking] = useState(true);
   const [isDemo, setIsDemo] = useState(false);
@@ -28,7 +38,7 @@ export function App() {
   const [screen, setScreen] = useState<'landing' | 'auth' | 'workspace'>(
     'landing',
   );
-  const [view, setView] = useState<WorkspaceView>('home');
+  const [view, setView] = useState<WorkspaceView>(githubCallback?'github':'home');
   const [menu, setMenu] = useState(false);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 800px)').matches);
   const sidebar = useRef<HTMLElement>(null);
@@ -102,7 +112,7 @@ export function App() {
     setSession((old) => old + 1);
   }
   function authenticated() {
-    setIsDemo(false); setSessionNotice(''); setView('home');
+    setIsDemo(false); setSessionNotice(''); setView(githubCallback?'github':'home');
     setSession((old) => old + 1); setScreen('workspace');
   }
   if (checking) return <main className="session-status panel" aria-busy="true"><p role="status">Đang kiểm tra phiên đăng nhập…</p></main>;
@@ -123,6 +133,8 @@ export function App() {
     { id: 'home', label: 'Trích xuất CV', icon: ScanLine },
     { id: 'analysis', label: 'Đối chiếu CV', icon: Files },
     { id: 'history', label: 'Lịch sử', icon: History },
+    { id: 'chat', label: 'Tư vấn AI', icon: Sparkles },
+    { id: 'github', label: 'GitHub & CV', icon: Files },
     { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
   ] satisfies { id: WorkspaceView; label: string; icon: typeof Files }[] : [
     { id: 'home', label: 'Tổng quan', icon: LayoutDashboard },
@@ -233,12 +245,13 @@ export function App() {
           </span>
         </div>}
         <main id="main" tabIndex={-1} className="workspace-main">
-          <WorkspacePage key={`${session}-${user?.id || 'demo'}`} view={view} onView={navigate} user={user} onUserChange={apiClient.updateUser} />
+          <WorkspacePage key={`${session}-${user?.id || 'demo'}`} view={view} onView={navigate} user={user} onUserChange={apiClient.updateUser} githubCallback={githubCallback} onGithubCallbackDone={()=>setGithubCallback(undefined)} />
         </main>
         <footer className="workspace-footer">
           <span>CVision AI · Đồng hành cùng bước tiến của bạn.</span>
           <span>Hỗ trợ Việt & Anh</span>
         </footer>
+        {user && view !== 'chat' && <ChatBubble key={user.id} />}
       </div>
     </div>
   );

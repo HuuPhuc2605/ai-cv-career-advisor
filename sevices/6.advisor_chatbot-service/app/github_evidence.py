@@ -1,0 +1,127 @@
+"""Local, bounded evidence extraction. Source text never becomes model data."""
+import ast
+import hashlib
+import json
+import re
+
+TECH = {
+    'react': ('react',), 'typescript': ('typescript',), 'express': ('express',),
+    'fastapi': ('fastapi',), 'django': ('django',), 'flask': ('flask',),
+    'spring': ('spring-boot', 'springframework'), 'postgresql': ('pg', 'psycopg', 'postgresql'),
+    'mysql': ('mysql', 'mysql2'), 'redis': ('redis', 'ioredis'),
+    'mongodb': ('mongoose', 'mongodb', 'pymongo'), 'pytest': ('pytest',),
+    'jest': ('jest',), 'vitest': ('vitest',), 'junit': ('junit',),
+    'docker': ('docker',), 'python': ('python',), 'java': ('java',),
+    'javascript': ('javascript',),
+}
+FEATURES = {'api': r'@(GetMapping|PostMapping|RequestMapping)|\.(get|post|put|delete)\s*\(|@\w+\.(get|post)\(',
+            'testing': r'\b(describe|it|test)\s*\(|\bdef test_|@Test\b',
+            'database': r'\b(execute|findOne|findMany|createQuery|save)\s*\(',
+            'authentication': r'\b(jwt\.verify|verify_token|SecurityFilterChain|passport\.authenticate)\b',
+            'caching': r'\b(redis|cache)\.(get|set|setex)\s*\('}
+ROLES = {'mine', 'partial', 'unsure', 'notmine'}
+SKIP = re.compile(r'(^|/)(node_modules|vendor|dist|build|target|\.git|__pycache__|generated|fixtures|examples)(/|$)|(?:\.min\.|lock$)', re.I)
+SECRET = re.compile(r'https?://|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:gh[pousr]_|github_pat_|AIza|sk-)[\w-]+|-----BEGIN|\b(password|secret|api[_ -]?key)\s*[:=]|[{};]|\b(import |def \w+\(|function\s*\()', re.I)
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+
+
+def digest(value):
+    return hashlib.sha256(canonical(value).encode()).hexdigest()
+
+
+def extract(path: str, text: str, contributed: bool, fork=False):
+    if SKIP.search(path) or 'generated' in text[:300].lower():
+        return []
+    ext = path.rsplit('.', 1)[-1].lower()
+    if ext not in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt', 'yml', 'yaml') and path != 'Dockerfile':
+        return []
+    found = set()
+    manifest = path.rsplit('/', 1)[-1] in ('package.json', 'requirements.txt', 'pyproject.toml', 'pom.xml', 'Dockerfile')
+    if manifest:
+        # Tokens are used only to select curated enum labels; never persisted as facts.
+        tokens = set(re.findall(r'[a-z][a-z0-9_-]*', text.lower()))
+        found.update((key, 'technology') for key, aliases in TECH.items() if tokens.intersection(aliases))
+    if ext == 'py':
+        try:
+            tree = ast.parse(text)
+            imports = {}
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    imports.update({a.asname or a.name.split('.')[0]: a.name.split('.')[0] for a in node.names})
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    imports.update({a.asname or a.name: node.module.split('.')[0] for a in node.names})
+            calls = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call):
+                    root = node.func
+                    while isinstance(root, ast.Attribute):
+                        root = root.value
+                    if isinstance(root, ast.Name):
+                        calls.add(root.id)
+            for key, aliases in TECH.items():
+                names = {name for name, module in imports.items() if module in aliases}
+                if names:
+                    found.add((key, 'implementation' if names & calls else 'technology'))
+        except (SyntaxError, ValueError, RecursionError):
+            pass
+    elif ext in ('js', 'jsx', 'ts', 'tsx', 'java'):
+        for key, aliases in TECH.items():
+            if any(re.search(r'(?:from\s*[\"\x27]|require\([\"\x27]|import\s+)[^\n;]*\b' + re.escape(alias) + r'\b', text) for alias in aliases):
+                # Import alone is only technology presence. Detect a referenced call
+                # conservatively; alias-heavy/bundled code may need human clarification.
+                call = any(re.search(r'\b'+re.escape(alias)+r'\s*\(', text) for alias in aliases)
+                found.add((key, 'implementation' if call else 'technology'))
+    if ext in ('py', 'js', 'jsx', 'ts', 'tsx', 'java'):
+        found.add(({'py': 'python', 'java': 'java', 'ts': 'typescript', 'tsx': 'typescript'}.get(ext, 'javascript'), 'implementation'))
+        found.update((key, 'implementation') for key, pattern in FEATURES.items() if re.search(pattern, text))
+    return [{'skill': skill, 'level': 'contribution' if contributed and not fork and level == 'implementation' else level,
+             'path': path, 'fork': fork} for skill, level in sorted(found)]
+
+
+def cv_segments(cv):
+    return [{'id': str(i), 'text': s['text']} for i, s in enumerate(cv['data'].get('sourceSegments', [])[:100])
+            if isinstance(s.get('text'), str) and 0 < len(s['text']) <= 1500 and not SECRET.search(s['text'])]
+
+
+def preview(job, selections, segment_ids):
+    available = {item['id']: item for repo in job['repos'] for item in repo.get('findings', [])}
+    segments = {s['id']: s for s in cv_segments(job['cv'])}
+    if not selections or len(selections) > 30 or len(segment_ids) > 20:
+        raise ValueError('Invalid selection')
+    facts = []
+    for choice in selections:
+        item = available[choice['id']]
+        if choice['role'] not in ROLES or item['skill'] not in TECH.keys() | FEATURES.keys():
+            raise ValueError('Invalid evidence')
+        facts.append({'id': item['id'], 'skill': item['skill'], 'level': item['level'], 'role': choice['role']})
+    # IDs are generated random opaque UUIDs, never repo-controlled source identifiers.
+    payload = {'version': 1, 'facts': sorted(facts, key=lambda f: f['id']),
+               'cv': [segments[key] for key in sorted(set(segment_ids))]}
+    if len(canonical(payload)) > 18000:
+        raise ValueError('Preview too large')
+    return payload
+
+
+def model_context(payload):
+    sources = {f"github:{f['id']}": {'kind': 'github', 'text': canonical({k:v for k,v in f.items() if k!='id'})} for f in payload['facts']}
+    sources.update({f"cv:{s['id']}": {'kind': 'cv', 'text': s['text']} for s in payload['cv']})
+    return {'sources': sources, 'binding': {'kind': 'github'}, 'superseded': False, 'truncated': False}
+
+
+def validate_suggestions(reply, payload, extra_sources=None):
+    from app.pipeline import validate_reply
+    context = model_context(payload)
+    if extra_sources:
+        context['sources'].update(extra_sources)
+    value = validate_reply(reply, context['sources'])
+    facts = {f"github:{f['id']}": f for f in payload['facts']}
+    for block in value['blocks']:
+        if block['kind'] == 'rewrite':
+            cited = [facts[key] for key in block['citations'] if key in facts]
+            if not cited or any(f['role'] not in ('mine', 'partial') or f['level'] == 'technology' for f in cited):
+                raise ValueError('Role or implementation evidence required')
+    value.update(sources=context['sources'], superseded=False)
+    return value

@@ -17,3 +17,12 @@ không từ request người dùng; route/JWT/CSRF và body limits giữ nguyên
 JWT ES256/RS256 xác minh qua JWKS tại Gateway và backend. Không forward admin/internal route tùy ý. Body streaming có giới hạn và upstream timeout; lỗi dependency không fallback dữ liệu mẫu. Gateway không đọc DB/S3 hoặc gọi Gemini; chưa có chat/WebSocket/production deployment.
 
 Hướng dẫn toàn hệ thống: [LOCAL_DEMO_README](../../LOCAL_DEMO_README.md).
+
+## Advisor REST — 2026-10-17
+
+Thêm /api/chat/contexts (GET), /api/chat/sessions (GET/POST),
+/api/chat/sessions/{UUID} (GET/DELETE), /api/chat/sessions/{UUID}/messages (POST)
+đến Advisor8003, host/port cấu hình ADVISOR_SERVICE_HOST/PORT. JWT, Origin,
+64KB body limit và no-store giữ nguyên; không expose internal/RPC/WebSocket.
+Xem sevices/6.advisor_chatbot-service/README.md từ root. Cần SQL Advisor001 trước
+khi khởi động dùng thật; các ghi chú chưa có chat phía trên là lịch sử.

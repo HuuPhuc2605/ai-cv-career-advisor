@@ -84,3 +84,22 @@ tests trong Linux image PASS (URL Auth giả lập cho unit tests). Không chạ
 hoặc upload CV trong lượt Docker này. Evidence .local/docker/verification.json và
 auth-smoke.json. Stack kiểm thử đã dừng sau xác minh; image/volume giữ để khởi động
 lại bằng lệnh trên, các tiến trình local có sẵn được giữ.
+
+## Thiếu migration lịch sử
+
+Nếu mục Lịch sử báo chưa sẵn sàng và RPC trả PGRST202, áp lần lượt Parser202610150007_history.sql và Matcher202610150004_history.sql theo sevices/4.document_parser-service/docs/history.md. Thiếu hai RPC này không chặn readiness/upload cốt lõi. Tên gốc của upload trong thời gian thiếu RPC không được lưu; API lịch sử chỉ hoạt động sau migration. Script start-docker in trạng thái container và log Parser khi startup thất bại.
+
+## Advisor — 2026-10-17
+
+Compose bổ sung service advisor (FastAPI8003, non-root, healthcheck /ready),
+Gateway dùng ADVISOR_SERVICE_HOST=advisor,PORT=8003. Chuẩn bị .env service6 rồi
+chạy scripts/prepare-docker-env.ps1. Review/áp SQL Advisor001 trước deploy;
+không tự migration cloud. Chạy docker compose up -d --build advisor gateway frontend.
+Xem sevices/6.advisor_chatbot-service/README.md. Ghi chú Service6 chưa có code
+ở các mục lịch sử không còn mô tả source hiện tại.
+
+## GitHub worker
+
+Compose thêm advisor-worker dùng cùng image Advisor, env Advisor, concurrency1.
+Khi thiếu GitHub App thì chờ; healthy heartbeat không có nghĩa GitHub đã cấu hình.
+Tạo App và áp SQL002 theo sevices/6.advisor_chatbot-service/docs/github-setup.md.

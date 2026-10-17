@@ -102,3 +102,19 @@ POST /api/documents?filename=cv.pdf forwards raw binary to Parser POST /document
 
 ## History routes2026-10-15
 GET /api/documents, /api/documents/{id}/extractions, /api/documents/{id}/extractions/{jobId}, /api/documents/revisions/{revisionId} route Parser. GET /api/matches và /api/matches/{taskId}/history route Matcher. JWT/no-store như API hiện có; header X-Document-Name encode được chuyển tiếp, không log hoặc tổng hợp dữ liệu ở Gateway.
+
+## Advisor REST — 2026-10-17
+
+Allowlist /api/chat/contexts GET; /api/chat/sessions GET/POST;
+/api/chat/sessions/{UUID} GET/DELETE; /api/chat/sessions/{UUID}/messages POST.
+Upstream ADVISOR_SERVICE_HOST/PORT (mặc định127.0.0.1:8003), giữ Bearer JWT,
+Origin, no-store và body limit64KB. Không expose RPC/admin/WebSocket.
+Xem hợp đồng Service6 v1, không nhận host hoặc userId định tuyến từ client.
+## GitHub Advisor — 2026-10-17
+
+Allowlist `/api/github/{status,repositories,jobs}` GET;
+`/api/github/{link,callback,jobs}` POST; `/api/github/connection` DELETE;
+`/api/github/jobs/{UUID}` GET/DELETE;
+`/api/github/jobs/{UUID}/{retry,preview,generate}` POST.
+Đến cố định Advisor8003, JWT/Origin/64KB/no-store như chat. Callback POST vẫn
+xác thực; không expose RPC, admin, webhook hoặc arbitrary proxy URL.
