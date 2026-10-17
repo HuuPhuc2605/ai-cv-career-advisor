@@ -1,100 +1,98 @@
-# Advisor Chatbot Service — Architecture Contract
+﻿# Advisor Chatbot — hợp đồng REST v1 (2026-10-17)
 
-## 1. Responsibility
+Thay hợp đồng legacy WebSocket/chat_sessions/cv_analyses. Tham chiếu
+[thiết kế](../../../architecture/advisor-chatbot-design.md) và [runbook](../README.md).
 
-Advisor Chatbot Service chịu trách nhiệm:
+## Trách nhiệm
 
-- Tạo và quản lý phiên chat (`chat_sessions`) cho từng user.
-- Nhận tin nhắn từ user (REST hoặc WebSocket).
-- Xây dựng ngữ cảnh (Context Builder) từ `user_profiles`, `cv_analyses`, `career_recommendations`, `skill_gaps`.
-- Xây dựng prompt (Prompt Builder) kết hợp ngữ cảnh + tin nhắn + lịch sử hội thoại gần nhất.
-- Gọi AI/LLM Provider để sinh câu trả lời (hỗ trợ cả chế độ trả 1 lần và streaming).
-- Áp dụng Guardrails để lọc/định dạng câu trả lời trước khi trả về.
-- Lưu lịch sử hội thoại (`chat_messages`).
+Tư vấn nghề/hướng học, giải thích matching/gap và gợi ý diễn đạt CV trong chat.
+Bắt buộc đăng nhập. Chỉ ghi advisor_sessions/advisor_turns; không parse, matching,
+sửa CV, duyệt đề xuất, lưu CV mới, xuất PDF, web hay GitHub.
 
-## 2. Out of Scope
+## API
 
-Advisor Chatbot Service **không** chịu trách nhiệm:
+Gateway thêm tiền tố /api; backend không có /internal hoặc WebSocket công khai.
+JWT Supabase ES256/RS256, issuer/audience/expiry và owner được xác minh hai tầng.
+Không nhận userId từ client. JSON snake_case trong session/turn phản ánh bản lưu;
+body và context dùng camelCase như ví dụ dưới. Lỗi dùng FastAPI {detail:string}.
 
-- Parse CV, trích xuất dữ liệu (thuộc Document Parser Service).
-- Tính matching score, phân tích skill gap, xếp hạng career (thuộc Matcher & Gap Analysis Service) — service này **chỉ đọc** kết quả đã có, không tự tính lại.
-- Quản lý trạng thái workflow upload/phân tích CV (thuộc Workflow Orchestrator).
-- Ghi/sửa dữ liệu vào `career_recommendations`, `skill_gaps`, `cv_analyses`, `cvs`.
+| Method / backend path | Input / output |
+| --- | --- |
+| POST /chat/sessions | {id:UUID,title:string,context:{kind:general hoặc cv hoặc matching,cvRevisionId?:string,taskId?:string}} → session,201 |
+| GET /chat/sessions | limit=20 (1–50),before=session UUID → {items:session[]} |
+| GET /chat/sessions/{id} | limit=20 (1–50),before=turn integer → {session,turns:turn[]} |
+| DELETE /chat/sessions/{id} | → {deleted:true}, cascade tin nhắn/ngữ cảnh |
+| POST /chat/sessions/{id}/messages | {requestId:UUID,question:string,language:vi hoặc en} → turn,200 |
+| GET /chat/contexts | kind=cv hoặc matching,before?:id,cursorTime?:ISO timestamp cho matching → {items:[metadata]} |
+| GET /health | Tiến trình,200 |
+| GET /ready | Persistence,200 hoặc503; không kiểm quota/model |
 
-## 3. Input Contract
+Session: {id,user_id,title,context,created_at}. context general không có ID;
+cv bắt buộc cvRevisionId; matching chỉ nhận taskId rồi server suy CV/JD/reference
+và resultHash từ kết quả đã lưu. Matching phải COMPLETED, CV phải confirmed.
+Metadata trả về có thể chứa thêm jdRevisionId/referenceId/resultHash.
 
-**REST:**
+Turn: {id,session_id,request_id,question,language,state,reply,error_code,created_at}.
+state RUNNING/FAILED/COMPLETED; reply null trước khi hoàn tất.
+Reply: {blocks:[{kind,text,citations:string[]}],sources:{sourceKey:{kind,text}},superseded:boolean}.
+Block kinds: advice/cv_fact/match_fact/self_report/rewrite/question.
+Nguồn namespace cv:/jd:/match:/user:; self_report khác dữ kiện đã xác minh.
+Token và lease nội bộ không trả client.
 
-```json
-POST /internal/chat/sessions
-{ "userId": "usr_123", "cvId": "cv_5567" }
+List sessions trả thứ tự created_at/id giảm dần; truyền ID cuối để lấy trang sau.
+Turns trả một trang mới nhất theo id tăng dần; truyền id đầu trang để lấy trang cũ.
+Trang đủ limit chưa chứng minh còn dữ liệu, trang kế tiếp có thể rỗng.
+Context picker CV lấy20 revision confirmed/trang; matching lấy20 task COMPLETED,
+phân trang theo before + cursorTime của metadata cuối.
 
-POST /internal/chat/messages
-{ "sessionId": "sess_01A", "message": "Tôi nên học thêm kỹ năng gì?" }
-```
+## Trạng thái và ràng buộc
 
-**WebSocket** (`/ws/chat/{sessionId}`, message JSON):
+401 thiếu/sai JWT;404 không tồn tại/khác owner/nguồn xóa;409 xung đột request,
+nguồn đổi, đang có lượt RUNNING hoặc retry lượt cũ;422 body sai;503 persistence,
+LLM hoặc validator lỗi. Không trả nội dung exception/provider/secret.
 
-```json
-{ "message": "Tôi nên học thêm kỹ năng gì?" }
-```
+Cùng requestId/question/language: completed trả cached; failed retry cùng lượt;
+running trả409. Khác nội dung/ngôn ngữ cùng ID trả409. Một lượt đang xử lý/cuộc.
+Lease40s phục hồi crash, token fence kết quả muộn; chỉ retry lượt cuối.
 
-| Field       | Bắt buộc | Ghi chú                              |
-| ------------- | -------- | ----------------------------------------- |
-| `sessionId`   | ✅       | Phải thuộc về user đang gọi (kiểm tra ownership) |
-| `message`     | ✅       | Không rỗng, giới hạn độ dài (config)          |
+Nguồn đọc thông qua parser_history/matcher_history; helper parser_advisor_revisions
+chỉ đọc metadata owner-bound. Không HTTP tùy ý hoặc tính lại score. Context kiểm
+trước gọi LLM và trước commit; nguồn mất không được tái tạo từ lịch sử.
 
-## 4. Output Contract
+Xóa chat kiểm owner và cascade. Account tombstone Parser trigger dọn Advisor
+trong transaction; khóa theo parser_lock_account để ngăn finish sau xóa.
+Mục tiêu toàn lượt20s/10 người đồng thời chưa được chứng minh.
 
-**REST response:**
+Giới hạn/timeout/retention và cách chạy test được ghi tại README. SQL001 cần
+áp trước runtime; không migration tự động, không fallback mẫu, không RabbitMQ
+cho từng lượt chat. Lịch sử vẫn lưu đến khi người dùng xóa; thời hạn tự động và
+chính sách retention provider chưa được nghiệm thu cho triển khai công khai.
 
-```json
-{
-  "success": true,
-  "data": { "sessionId": "sess_01A", "reply": "..." },
-  "meta": { "timestamp": "..." }
-}
-```
+## Ngôn ngữ tự động — 2026-10-17
 
-**WebSocket stream:**
+Chatbox bỏ chọn ngôn ngữ; trả lời theo câu hỏi hiện tại, hỗ trợ đổi Việt/Anh
+trong cùng hội thoại. Tin mơ hồ dùng ngôn ngữ phản hồi trước. language vi/en ở
+REST/DB giữ vai trò fallback và giữ nguyên khi retry; không còn ép ngôn ngữ LLM.
+Không migration SQL. Gemini responseJsonSchema ràng buộc shape Advice trước
+validator; phản hồi vẫn kiểm tra xong mới gửi client. Frontend tự tạo cuộc chat
+khi gửi câu đầu; Enter gửi, Shift+Enter xuống dòng, IME không gửi sớm.
+## Mở rộng GitHub — 2026-10-17
 
-```json
-{ "event": "chat.chunk", "sessionId": "sess_01A", "delta": "..." }
-{ "event": "chat.done" }
-```
-
-Service này **không publish event RabbitMQ** — toàn bộ giao tiếp là request/response (REST) hoặc kết nối trực tiếp (WebSocket), không phải một bước trong async workflow của Orchestrator.
-
-## 5. Data Contract
-
-**Read:**
-- `user_profiles`
-- `cv_analyses` (`extracted_data`)
-- `career_recommendations`
-- `skill_gaps`
-
-**Write:**
-- `chat_sessions`
-- `chat_messages`
-
-**Ràng buộc:** chỉ đọc (read-only) các bảng thuộc Matcher & Gap Analysis / Document Parser — không được cập nhật/ghi đè bất kỳ trường nào trong đó.
-
-## 6. Communication Contract
-
-| Từ              | Đến                         | Cách thức                   |
-| ---------------- | ------------------------------ | -------------------------------- |
-| API Gateway        | Advisor Chatbot Service          | Sync HTTP (REST) hoặc relay WebSocket |
-| Advisor Chatbot     | AI/LLM Provider                   | Sync HTTP, có timeout + fallback message |
-| Advisor Chatbot     | PostgreSQL                         | SQLAlchemy                           |
-
-Advisor Chatbot **không** giao tiếp qua RabbitMQ và **không** gọi trực tiếp Document Parser hay Matcher & Gap Analysis Service — chỉ đọc dữ liệu kết quả đã lưu sẵn trong PostgreSQL.
-
-## 7. Architecture Constraints
-
-- Architecture style: **Pipeline** (Context → Prompt → LLM → Guardrails), có Conversation Orchestrator điều phối cả REST và WebSocket.
-- Stack bắt buộc: Python 3.11 + FastAPI (native WebSocket).
-- Mọi lời gọi AI/LLM Provider **phải** có timeout (khuyến nghị 20s) và fallback message cố định khi timeout/lỗi — không được để request treo vô thời hạn.
-- Guardrails **bắt buộc** chạy trước khi trả bất kỳ câu trả lời nào về client (kể cả streaming — áp dụng lên full reply sau khi ghép xong các chunk).
-- Không được truy vấn/join trực tiếp vào bảng của Matcher & Gap Analysis để tự tính lại matching score — chỉ đọc kết quả đã lưu sẵn.
-- Không đưa logic parse CV hay matching vào service này dưới bất kỳ hình thức nào (kể cả gọi "hộ" service khác qua HTTP).
-- Thêm event WebSocket mới hoặc đổi format REST phải cập nhật lại Input/Output Contract này trước khi merge code.
+Gateway chuyển `/api/github` sang `/github` Advisor8003; mọi endpoint yêu cầu JWT.
+GET status/repositories/jobs, POST link/callback/jobs, DELETE connection?purge,
+GET/DELETE jobs/{UUID}, POST jobs/{UUID}/retry?repositoryId, preview và generate.
+Callback là authenticated POST {code,state}, không public server callback. Frontend
+loại query callback khỏi URL ngay, giữ code trong RAM cho đến khi xác thực.
+Job create {id,cvRevisionId,repositoryIds[1..3]}; idempotency theoid/owner/inputs.
+Preview {selections:[{id,role:mine|partial|unsure|notmine}],segmentIds}; trả đúng
+payload/hash/json. Generate chỉ nhận hash, đọc snapshot bất biến đã lưu, kiểm tra
+quyền online và cấp lease SQL trước gửi; không nhận payload tùy ý từ client.
+Job queue QUEUED→RUNNING→REVIEW→GENERATING→COMPLETED, STOPPED khi ngắt/nguồn mất;
+repo có QUEUED/COMPLETED/FAILED, retry riêng repo lỗi. Claims150s phục hồi crash;
+generation30s hết lease quay REVIEW khi đọc. Không tự thay pinnedSHA khi retry.
+ChatContext thêm {kind:github,githubJobId}; binding lưu consentHash. Nguồn chỉ
+gói approved, kiểm tra owner/CV/connection generation và quyền GitHub mỗi lượt.
+Ngắt giữ lịch sử, chặn sử dụng mới. Deletejob xóa toàn bộ chat có githubJobId;
+purgeconnection xóa mọi job/chatGitHub. Trigger tombstone dọn credential/oauth/job.
+RPC advisor_github chỉ service_role, SQL002; mã/diff không lưu DB, không gửiLLM.
+Runbook docs/github-setup.md nêu giới hạn và kiểm chứng chưa có App thật.

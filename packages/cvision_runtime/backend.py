@@ -68,8 +68,13 @@ def current_user(authorization: str | None = Header(default=None)) -> str:
         raise HTTPException(401, "Authentication required")
     token = authorization[7:]
     try:
+        # Optional bounded clock tolerance; other services retain strict default zero.
+        clock_skew = int(os.getenv("JWT_CLOCK_SKEW_SECONDS", "0"))
+        if not 0 <= clock_skew <= 30:
+            raise HTTPException(503, "Invalid identity clock tolerance")
         key = jwks().get_signing_key_from_jwt(token)
         claims = jwt.decode(token, key.key, algorithms=["ES256", "RS256"],
+            leeway=clock_skew,
             issuer=os.environ["SUPABASE_URL"].rstrip("/") + "/auth/v1",
             audience=os.getenv("JWT_AUDIENCE", "authenticated"),
             options={"require": ["exp", "sub", "iss", "aud"]})

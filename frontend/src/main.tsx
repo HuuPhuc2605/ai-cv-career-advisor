@@ -9,6 +9,8 @@ import './shared/styles/stitch.css';
 import './shared/styles/matching.css';
 import './shared/styles/refinement.css';
 import './shared/styles/history.css';
+import './shared/styles/advisor.css';
+import './shared/styles/github.css';
 
 createRoot(document.getElementById('root')!).render(
   <>

@@ -1,0 +1,184 @@
+"""Authenticated REST chat with durable claims and fail-closed source validation."""
+import asyncio
+import os
+import httpx
+from contextlib import asynccontextmanager
+from typing import Literal
+from uuid import UUID, uuid4
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
+from app.pipeline import GeminiClient, build_context, validate_reply
+
+
+class Context(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    kind: Literal['general', 'cv', 'matching', 'github'] = 'general'
+    githubJobId: UUID | None = None
+    cvRevisionId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
+    taskId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
+
+    @model_validator(mode='after')
+    def valid_binding(self):
+        if self.kind == 'github':
+            if not self.githubJobId or self.cvRevisionId or self.taskId:
+                raise ValueError('Invalid GitHub binding')
+            return self
+        if self.githubJobId:
+            raise ValueError('Invalid context binding')
+        if (self.kind == 'general' and (self.cvRevisionId or self.taskId)
+            or self.kind == 'cv' and (not self.cvRevisionId or self.taskId)
+            or self.kind == 'matching' and (not self.taskId or self.cvRevisionId)):
+            raise ValueError('Invalid context binding')
+        return self
+
+
+class SessionInput(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    id: UUID
+    title: str = Field(min_length=1, max_length=120)
+    context: Context = Field(default_factory=Context)
+
+
+class TurnInput(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    requestId: UUID
+    question: str = Field(min_length=1, max_length=4000)
+    language: Literal['vi', 'en'] = 'vi'
+
+
+def create_app(store=None, llm=None, identity=current_user):
+    @asynccontextmanager
+    async def lifespan(app):
+        load_dotenv(override=False)
+        os.environ.setdefault('JWT_CLOCK_SKEW_SECONDS', '30')
+        app.state.store = store or Backend(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SECRET_KEY'])
+        # GitHub jobs are separate from the 18s chat deadline. Their RPCs may
+        # include cold owner-read contracts and must not inherit chat's 3s limit.
+        app.state.github_store = store or Backend(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SECRET_KEY'])
+        if not store:
+            app.state.github_store.http.timeout = httpx.Timeout(8)
+        app.state.llm = llm or GeminiClient(os.environ['GEMINI_API_KEY'], os.environ['ADVISOR_MODEL'])
+        # Bound persistence independently; outer deadline does not extend a DB transaction.
+        if not store:
+            app.state.store.http.timeout = httpx.Timeout(3)
+        try:
+            yield
+        finally:
+            if not store:
+                app.state.github_store.http.close()
+            for resource in (app.state.store, app.state.llm):
+                if hasattr(resource, 'http'):
+                    resource.http.close()
+
+    app = FastAPI(title='CVision AI Advisor', lifespan=lifespan)
+    from app.github_api import attach_github
+    verify_github_chat = attach_github(app, identity)
+
+    async def op(user, action, **args):
+        try:
+            return await asyncio.to_thread(app.state.store.rpc, 'advisor_operation',
+                p_user_id=user, p_action=action, p_args=args)
+        except PersistenceError as error:
+            api_failure(error)
+
+    @app.get('/health')
+    def health():
+        return {'status': 'ok', 'service': 'advisor-chatbot'}
+
+    @app.get('/ready')
+    async def ready():
+        return await op('', 'health')
+
+    @app.post('/chat/sessions', status_code=201)
+    async def create(body: SessionInput, user: str = Depends(identity)):
+        return await op(user, 'create', **body.model_dump(mode='json', exclude_none=True))
+
+    @app.get('/chat/contexts')
+    async def contexts(kind: Literal['cv', 'matching'], user: str = Depends(identity),
+                       before: str | None = Query(None, max_length=200),
+                       cursor_time: str | None = Query(None, alias='cursorTime', max_length=100)):
+        try:
+            if kind == 'cv':
+                return await asyncio.to_thread(app.state.store.rpc, 'parser_advisor_revisions',
+                                               p_user_id=user, p_before=before)
+            args = {'limit': 20, 'status': 'COMPLETED'}
+            if before and cursor_time:
+                args.update(cursorId=before, cursorTime=cursor_time)
+            return await asyncio.to_thread(app.state.store.rpc, 'matcher_history', p_user_id=user, p_args=args)
+        except PersistenceError as error:
+            api_failure(error)
+
+    @app.get('/chat/sessions')
+    async def sessions(user: str = Depends(identity), limit: int = Query(20, ge=1, le=50), before: UUID | None = None):
+        return await op(user, 'list', limit=limit, **({'before': str(before)} if before else {}))
+
+    @app.get('/chat/sessions/{session_id}')
+    async def read(session_id: UUID, user: str = Depends(identity),
+                   limit: int = Query(20, ge=1, le=50), before: int | None = Query(None, ge=1)):
+        return await op(user, 'read', sessionId=str(session_id), limit=limit,
+                        **({'before': str(before)} if before else {}))
+
+    @app.delete('/chat/sessions/{session_id}')
+    async def delete(session_id: UUID, user: str = Depends(identity)):
+        return await op(user, 'delete', sessionId=str(session_id))
+
+    @app.post('/chat/sessions/{session_id}/messages')
+    async def message(session_id: UUID, body: TurnInput, user: str = Depends(identity)):
+        args = dict(sessionId=str(session_id), requestId=str(body.requestId), token=str(uuid4()))
+        claim = await op(user, 'claim', **args, question=body.question, language=body.language)
+        if claim['cached']:
+            return claim['turn']
+        try:
+            async with asyncio.timeout(18):
+                raw = await op(user, 'context', sessionId=str(session_id))
+                await asyncio.to_thread(verify_github_chat, user, raw)
+                # Permission check may race disconnect; recheck SQL generation before send.
+                if raw['binding']['kind'] == 'github':
+                    raw = await op(user, 'context', sessionId=str(session_id))
+                context = build_context(raw, body.question)
+                history = await op(user, 'read', sessionId=str(session_id), limit=12)
+                sources = context['sources']
+                # Include bounded self-reports; never present them as verified CV facts.
+                sources[f'user:{body.requestId}'] = {'kind': 'self', 'text': body.question}
+                recent = []
+                history_size = 0
+                for turn in reversed(history['turns']):
+                    if turn['state'] == 'COMPLETED':
+                        entry = {'question': turn['question'], 'reply': (turn['reply'] or {}).get('blocks', [])}
+                        cost = len(str(entry))
+                        if history_size + cost <= 12000 and len(recent) < 6:
+                            sources[f"user:{turn['request_id']}"] = {'kind': 'self', 'text': turn['question']}
+                            recent.append(entry)
+                            history_size += cost
+                payload = {'language': 'auto', 'fallbackLanguage': body.language, 'question': body.question,
+                           'context': context, 'recent': list(reversed(recent))}
+                value = await asyncio.to_thread(app.state.llm.generate, payload)
+                reply = validate_reply(value, sources)
+                if raw['binding']['kind'] == 'github':
+                    from app.github_evidence import validate_suggestions
+                    validate_suggestions(value, raw['github'], sources)
+                    await asyncio.to_thread(verify_github_chat, user, raw)
+                # Re-check source availability before commit; SQL finish repeats under lock.
+                await op(user, 'context', sessionId=str(session_id))
+                reply.update(sources={key: sources[key] for block in reply['blocks']
+                                      for key in block['citations']}, superseded=context['superseded'])
+                return await op(user, 'finish', **args, reply=reply)
+        except (Exception, asyncio.CancelledError) as error:
+            code = 'SOURCE_UNAVAILABLE' if isinstance(error, HTTPException) and error.status_code in (404, 409) else 'RESPONSE_UNAVAILABLE'
+            try:
+                await asyncio.shield(op(user, 'fail', **args, errorCode=code))
+            except Exception:
+                pass  # Durable lease expires even if persistence is unreachable.
+            if isinstance(error, asyncio.CancelledError):
+                raise
+            if isinstance(error, HTTPException):
+                raise error
+            raise HTTPException(503, 'Chưa thể trả lời. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
+
+    return app
+
+
+app = create_app()

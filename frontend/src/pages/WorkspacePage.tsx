@@ -4,6 +4,10 @@ import type { SelectedDocument } from '../features/documents/UploadPanel';
 import { ReviewPanel } from '../features/documents/ReviewPanel';
 import { AnalysisPanel } from '../features/analysis/AnalysisPanel';
 import { ChatPanel } from '../features/chat/ChatPanel';
+import { LiveChatPanel } from '../features/chat/LiveChatPanel';
+import { createSession } from '../features/chat/api';
+import { GithubPanel } from '../features/github/GithubPanel';
+import type { Callback } from '../features/github/api';
 import { EditorPanel } from '../features/cv-editor/EditorPanel';
 import { AccountPanel } from '../features/account/AccountPanel';
 import { LiveParserPanel } from '../features/documents/LiveParserPanel';
@@ -27,19 +31,24 @@ import {
   Sparkles,
   ArrowLeft,
 } from 'lucide-react';
-export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history';
+export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history' | 'chat' | 'github';
 export function WorkspacePage({
   view,
   onView,
   user,
   onUserChange,
+  githubCallback,
+  onGithubCallbackDone,
 }: {
   view: WorkspaceView;
   onView: (view: WorkspaceView) => void;
   user?: AccountUser;
   onUserChange: (user: AccountUser) => void;
+  githubCallback?: Callback;
+  onGithubCallbackDone: () => void;
 }) {
   const [cv, setCv] = useState<SelectedDocument | null>(null);
+  const [chatId,setChatId]=useState<string>();
   const [jd, setJd] = useState<SelectedDocument | null>(null);
   const [cvText, setCvText] = useState(sampleCv);
   const [jdText, setJdText] = useState(sampleJd);
@@ -71,6 +80,11 @@ export function WorkspacePage({
   const completed = step === 'result';
   if (user) {
     return <>
+      {view === 'chat' && <LiveChatPanel key={user.id} initialSessionId={chatId} />}
+      {view === 'github' && <GithubPanel callback={githubCallback} onCallbackDone={onGithubCallbackDone} onChat={id=>{
+        void createSession({id:crypto.randomUUID(),title:'Tư vấn từ GitHub đã duyệt',context:{kind:'github',githubJobId:id}}).then(s=>{setChatId(s.id);onView('chat');}).catch(e=>setNotice(e instanceof Error?e.message:'Không tạo được chat.'));
+      }} />}
+      {notice && <p role="alert">{notice}</p>}
       <div hidden={view !== 'home'}><LiveParserPanel onParsed={artifact => { setMatchingCv(artifact); setMatchingJd(undefined); }} onDocumentChange={() => { setMatchingCv(undefined); setMatchingJd(undefined); setMatchingGeneration(n => n + 1); }} onMatch={() => onView('analysis')} /></div>
       <div hidden={view !== 'analysis'}><LiveMatchingPanel key={`${matchingCv?.jobId || 'new'}:${matchingGeneration}`} seed={matchingCv} jdSeed={matchingJd} active={view === 'analysis'} /></div>
       {view === 'history' && <HistoryPage onContinue={(cv, jd) => { setMatchingCv(cv); setMatchingJd(jd); setMatchingGeneration(n => n + 1); onView('analysis'); }} />}

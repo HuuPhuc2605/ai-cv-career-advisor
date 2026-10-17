@@ -11,9 +11,9 @@ class TextExtractor:
     def extract(self, file_content: bytes, file_type: str) -> str:
         normalized_type = file_type.lower()
         if normalized_type == "pdf":
-            return self._extract_pdf(file_content)
+            return self._extract_pdf(file_content).replace("\x00", "\ufffd")
         if normalized_type == "docx":
-            return self._extract_docx(file_content)
+            return self._extract_docx(file_content).replace("\x00", "\ufffd")
         raise ValueError(f"Unsupported file type: {file_type}")
 
     @staticmethod
@@ -39,7 +39,9 @@ class TextExtractor:
                 if len(document.pages) > 100:
                     raise ValueError("Too many pages")
                 return [
-                    {"sourceId": f"page-{i + 1}", "text": page.extract_text() or "",
+                    # JSONB rejects NUL. Replace before citations are generated,
+                    # preserving character positions and the original raw file.
+                    {"sourceId": f"page-{i + 1}", "text": (page.extract_text() or "").replace("\x00", "\ufffd"),
                      "location": {"page": i + 1}}
                     for i, page in enumerate(document.pages)
                 ]
@@ -48,12 +50,12 @@ class TextExtractor:
         for index, child in enumerate(document.element.body):
             if child.tag == qn("w:p"):
                 segments.append({"sourceId": f"paragraph-{index}",
-                                 "text": Paragraph(child, document).text,
+                                 "text": Paragraph(child, document).text.replace("\x00", "\ufffd"),
                                  "location": {"paragraph": index}})
             elif child.tag == qn("w:tbl"):
                 for row_index, row in enumerate(Table(child, document).rows):
                     for cell_index, cell in enumerate(row.cells):
                         segments.append({"sourceId": f"table-{index}-{row_index}-{cell_index}",
-                                         "text": cell.text,
+                                         "text": cell.text.replace("\x00", "\ufffd"),
                                          "location": {"table": index, "row": row_index, "cell": cell_index}})
         return segments

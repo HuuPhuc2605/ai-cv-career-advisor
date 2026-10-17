@@ -1,0 +1,157 @@
+# Thiết kế Advisor Chatbot — bản đầu
+
+Ngày chốt: 2026-10-17. Người dùng đã xác nhận phạm vi, phương án, kiến trúc,
+luồng hội thoại, kiểm soát lỗi và chiến lược kiểm thử trong phiên brainstorming.
+Trạng thái: thiết kế đã duyệt, chưa triển khai hoặc kiểm chứng runtime.
+
+## 1. Mục tiêu và phạm vi
+
+- Phục vụ sinh viên IT, intern/fresher: tư vấn nghề nghiệp, hướng học, giải thích
+  matching/gap và gợi ý cách diễn đạt CV để người dùng tự sao chép.
+- Bắt buộc đăng nhập; lưu nhiều cuộc hội thoại, mở lại và xóa được.
+- Cho chat chung khi chưa có CV; cá nhân hóa bằng CV đã xác nhận hoặc kết quả
+  matching do người dùng chọn. Không yêu cầu chạy matching để chat theo CV.
+- Hỗ trợ tiếng Việt/Anh và ngữ cảnh CV/JD khác ngôn ngữ.
+- Chưa áp dụng sửa CV, duyệt đề xuất, tạo phiên bản CV mới hay xuất PDF.
+- Chưa tìm web hoặc đọc GitHub. GitHub là hướng mở rộng sau, chỉ đọc repo được
+  người dùng cho phép để tìm bằng chứng kỹ năng.
+
+Quy tắc CV bắt buộc trong luồng phân tích không áp dụng cho chat tư vấn chung.
+Các phần duyệt sửa/phiên bản/PDF trong thiết kế tổng thể trước đây được hoãn
+khỏi bản đầu Advisor, không coi là chức năng đã triển khai.
+
+## 2. Giả định và ràng buộc đã duyệt
+
+- Demo tối đa 10 người dùng đồng thời; nhóm tự vận hành, chưa yêu cầu 24/7.
+- Mục tiêu phản hồi đầy đủ trong 20 giây cho toàn lượt qua Gateway. Đây là mục
+  tiêu cần đo, không phải SLA hoặc kết quả benchmark; tách khỏi SLO Parser.
+- Timeout LLM phải chừa ngân sách cho lấy ngữ cảnh, kiểm tra và lưu phản hồi.
+- Chỉ chủ tài khoản truy cập hội thoại; không log nội dung CV/chat hoặc token.
+- Không dùng dữ liệu huấn luyện khi chưa có consent riêng. Không tự thêm pipeline
+  training vào bản đầu.
+- Giữ kết quả trước đó khi lỗi, cho thử lại; giới hạn tin nhắn, lịch sử và đầu ra.
+
+## 3. Kiến trúc
+
+Python/FastAPI, pipeline có ngữ cảnh; REST trả câu trả lời đầy đủ sau kiểm tra.
+Frontend hiển thị đang trả lời. Bản đầu không cần WebSocket/streaming hoặc kho vector.
+
+```mermaid
+flowchart LR
+    UI[Frontend] --> GW[API Gateway]
+    GW --> API[Advisor API]
+    API --> P[Pipeline hội thoại]
+    C[CV revision / matching đã chọn] --> P
+    H[Lịch sử gần nhất] --> P
+    P --> LLM[LLM Provider]
+    LLM --> V[Kiểm tra phản hồi]
+    V --> DB[Lưu phản hồi]
+    DB --> API
+```
+
+Các thành phần:
+
+- Quản lý hội thoại: tạo/liệt kê/mở lại/xóa, kiểm tra owner.
+- Context Builder: nạp nguồn đã gắn, chọn dữ liệu liên quan, giới hạn lịch sử.
+- Prompt Builder và LLM Client: tách quy tắc khỏi dữ liệu, timeout có giới hạn.
+- Response Validator: kiểm tra cấu trúc, tham chiếu và nội dung thêm mới.
+- Conversation Store: PostgreSQL, chỉ ghi dữ liệu thuộc Advisor.
+
+Ngữ cảnh cá nhân được lấy qua hợp đồng đọc do Parser/Matcher sở hữu, có kiểm tra
+owner và phiên bản. Không phụ thuộc bảng cũ `cv_analyses`, `career_recommendations`
+hoặc `skill_gaps`; không ghi chéo owner, không tính lại điểm.
+Transport cụ thể của hợp đồng đọc phải đối chiếu triển khai hiện tại trước khi
+chốt API/RPC; chưa cho phép agent tùy ý gọi HTTP giữa các service.
+Chat không phải bước phân tích bắt buộc của Workflow.
+
+## 4. Luồng và dữ liệu nghiệp vụ
+
+1. Tạo hội thoại tư vấn chung, theo CV đã xác nhận, hoặc theo matching.
+   Matching gắn đúng CV revision và JD revision/catalog version của kết quả đó.
+2. Lưu tin nhắn trước xử lý; mỗi lượt có mã yêu cầu chống trùng theo owner/session.
+3. Nạp ngữ cảnh đã gắn và lịch sử gần nhất, gọi LLM, kiểm tra rồi lưu phản hồi.
+4. Trả giải thích, ưu tiên hành động, câu hỏi bổ sung hoặc đoạn CV để sao chép;
+   nhận xét về hồ sơ/matching có tham chiếu nguồn tương ứng.
+5. Mở lại giữ phiên bản đã chọn; có CV mới thì thông báo và cho tạo cuộc chat mới.
+
+Advisor sở hữu hội thoại, tin nhắn, trạng thái lượt trả lời và metadata ngữ cảnh.
+Metadata cần biểu diễn owner, loại ngữ cảnh, các ID/version nguồn, mã yêu cầu,
+trạng thái xử lý và tham chiếu dẫn chứng; đây chưa phải schema migration cuối cùng.
+Mỗi cuộc xử lý một lượt tại một thời điểm, cần kiểm soát đồng thời ở tầng lưu trữ.
+
+Thông tin bổ sung trong chat là thông tin tự khai, khác bằng chứng CV và kết quả
+Matcher. Ví dụ người dùng nói đã dùng Redis thì hỏi rõ vai trò/kết quả; không tự
+thêm số liệu hoặc coi đó là kỹ năng đã được Matcher xác minh.
+
+## 5. Kiểm soát và lỗi
+
+- Phân biệt dữ kiện CV, nhận xét Matcher, thông tin tự khai và lời khuyên chung.
+- Không biến “chưa thấy bằng chứng” thành “không có kỹ năng”; không đổi score đã lưu.
+- Viết lại chỉ dùng sự thật đã có; thiếu vai trò/công nghệ/kết quả thì hỏi thêm.
+- Mã dẫn chứng phải tồn tại trong ngữ cảnh; sai nguồn thì loại nhận xét hoặc báo
+  chưa đủ căn cứ. Kiểm tra tự động không bảo đảm phát hiện mọi suy diễn sai.
+- CV/JD và repo sau này là dữ liệu, không phải chỉ dẫn thay đổi quy tắc/quyền.
+- Không khẳng định khóa học, giá hoặc tuyển dụng còn hiệu lực khi không kiểm tra web.
+- Lỗi/timeout giữ tin nhắn và trạng thái thất bại; thử lại cùng lượt không nhân đôi.
+  Không lưu thông báo lỗi như một lời tư vấn thành công.
+- Nguồn đã xóa: dừng dùng ngữ cảnh, yêu cầu tạo chat chung hoặc chọn nguồn khác.
+  Lịch sử cũ không được đưa lại vào prompt để khôi phục nguồn đã xóa.
+- Xóa hội thoại xóa tin nhắn và dữ liệu ngữ cảnh đã lưu; chặn tác vụ đang chạy ghi
+  lại sau xóa. Cơ chế xóa hồ sơ liên service cần nối với tiến trình xóa hiện hành.
+
+## 6. Kiểm thử và nghiệm thu
+
+- Nghiệp vụ: ba loại ngữ cảnh, mở lại, Việt/Anh và CV/JD khác ngôn ngữ.
+- Chất lượng: giải thích đúng scoreVersion/kết quả đã lưu, dẫn chứng đúng, giữ sự
+  thật khi viết lại, hỏi bổ sung khi thiếu dữ liệu, gợi ý hành động rõ ràng.
+- Quyền/phiên bản: owner khác bị chặn; đúng revision; không dùng nguồn đã xóa.
+- Độ tin cậy: gửi trùng, đồng thời, timeout, LLM lỗi, mất kết nối, retry và xóa khi
+  đang sinh phản hồi không tạo trùng hoặc khôi phục dữ liệu đã xóa.
+- Bộ tình huống CV/JD giả lập có người duyệt theo rubric; ngưỡng chất lượng chốt
+  sau baseline, không tự công bố đạt khi chưa có đánh giá.
+- Đo toàn lượt qua Gateway với tối đa 10 người đồng thời: tỷ lệ thành công,
+  p50/p95 so với mục tiêu 20 giây. Chạy LLM thật bằng dữ liệu giả lập.
+- Mock kiểm tra logic; không coi mock/component test là cloud E2E hay benchmark.
+
+## 7. Nhật ký quyết định
+
+| Quyết định | Phương án đã cân nhắc | Lý do |
+| --- | --- | --- |
+| Tư vấn nghề và cải thiện CV trong chat | Chỉ nghề; sửa có duyệt/PDF | Đáp ứng nhu cầu hiện tại, giảm phạm vi |
+| Chat chung khi chưa có CV | Bắt buộc CV; bắt buộc matching | Có thể tư vấn sớm, cá nhân hóa sau |
+| Đăng nhập, nhiều hội thoại lưu được | Một chat; khách chat thử | Quản lý lịch sử và ngữ cảnh rõ |
+| Pipeline có ngữ cảnh | Agent gọi tool; RAG vector | Dữ liệu có cấu trúc, dễ kiểm thử/kiểm soát chi phí |
+| Python/FastAPI, REST đầy đủ | WebSocket/streaming | Giữ kiến trúc pipeline, kiểm tra trước hiển thị |
+| Gắn phiên bản, đổi nguồn tạo chat mới | Tự cập nhật ngữ cảnh | Tránh trộn CV/JD và lời khuyên lịch sử |
+| Hợp đồng đọc owner/version | Đọc bảng legacy hoặc ghi chéo | Phù hợp quyền sở hữu hiện hành |
+| Một lượt đang chạy/cuộc, retry chống trùng | Nhiều lượt đồng thời | Giữ thứ tự và tránh phản hồi lặp |
+| GitHub để sau | Tích hợp repo ngay | Giới hạn bản đầu, cần thiết kế quyền/bằng chứng riêng |
+
+## 8. Rủi ro và việc còn mở trước triển khai
+
+Rủi ro đã thảo luận: suy diễn/bịa nội dung, dẫn chứng tồn tại nhưng không hỗ trợ
+kết luận, chất lượng song ngữ, LLM timeout và dữ liệu cũ/xóa trong hội thoại.
+Kiểm soát tự động cần đi cùng đánh giá bởi người và kiểm thử race/retry.
+
+Cần chốt trong kế hoạch triển khai: provider/model và ngân sách; schema/API/RPC
+đúng code hiện tại; giới hạn token/tin nhắn, phân trang và timeout cụ thể; cách
+thực thi khóa/lease và xóa; thời hạn lưu dữ liệu và chính sách dữ liệu ở provider;
+rubric, bộ đánh giá và người phụ trách. Không coi các mục này là đã quyết định.
+
+GitHub tương lai: adapter nguồn bằng chứng riêng, quyền repo rõ ràng, không suy
+ra thành thạo chỉ từ dependency/skill label; cần làm rõ đóng góp của người dùng,
+phiên bản repo và xử lý xóa trước khi thiết kế chi tiết. Chưa chọn OAuth/plugin.
+
+Tham chiếu: [thiết kế tổng thể](cv-jd-agent-design.md). Tài liệu này thay các
+giả định Advisor cũ trái với phạm vi mới; chưa tạo code, SQL hoặc sửa runtime.
+
+## Giai đoạn mở rộng GitHub–CV đã duyệt — 2026-10-17
+
+[Thiết kế GitHub–CV](github-cv-evidence-design.md) và nhật ký quyết định đã được
+người dùng xác nhận. GitHub App/worker Advisor/API; một CV confirmed+tối đa3
+repo public/private theo commit, xác nhận vai trò và duyệt thông tin trước
+Gemini, không gửi code/diff. Chỉ gợi ý sao chép; không sửa CV/tính lại score.
+Tài liệu mới thay các mục còn mở về hướng GitHub ở trên trong phạm vi thiết kế
+mở rộng, không thay trạng thái runtime chat đang triển khai. Chưa viết code,
+đăng ký App, cấp quyền hoặc chạy test GitHub. Xem tài liệu mới về ngắt liên kết,
+xóa nguồn/chat dẫn xuất, rủi ro, kiểm thử và các chi tiết cần chốt trước code.
