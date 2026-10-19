@@ -20,6 +20,7 @@ for (const width of [1440, 390]) {
     await page.route('**/auth/session', (route) => route.fulfill({ json: { accessToken: 'test', expiresIn: 3600,
       user: { id: 'synthetic-user', email: 'sample@example.com', fullName: 'Minh Anh' } } }));
     await page.route('**/api/**', async (route) => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
       const pathname = new URL(route.request().url()).pathname;
       if (pathname === '/api/documents') await route.fulfill({ status: 201, json: { cvId: 'cv_ui' } });
       else if (pathname === '/api/workflows') await route.fulfill({ status: 201, json: { data: { taskId: 'task_ui' } } });

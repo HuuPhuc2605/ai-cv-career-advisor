@@ -515,3 +515,42 @@ chưa áp SQL002 cloud hoặc nghiệm thu public/private/Gemini thật/quality/
 Người dùng chọn chuẩn bị code và hướng dẫn tạoApp; runbook service6/docs/github-setup.md,
 báo cáo doc/github-cv-implementation.md. Đây là cập nhật trạng thái triển khai,
 không phải bằng chứng tính năng mới đã được nghiệm thu tích hợp thật.
+
+
+## Admin — thiết kế và implementation 2026-10-19
+
+Người dùng đã chọn phạm vi A và duyệt tích hợp User/Matcher/Gateway: tài khoản,
+quyền/khóa, nghề/kỹ năng/quan hệ, JD mẫu có phiên bản, giám sát metadata và audit.
+Thiết kế/review APPROVED: architecture/admin-design.md; API: architecture/admin-api-contract.md;
+kế hoạch: admin-management-plan.md; runbook: doc/admin-implementation.md (từ root).
+User sở hữu quyền/trạng thái được bảo vệ; global lock kiểm lại actor và Admin hoạt
+động cuối cùng, audit cùng giao dịch; bootstrap DBA riêng cho tài khoản verified.
+Gateway và direct backend kiểm trạng thái trực tuyến, JWT cũ bị chặn ở request
+kế tiếp; không hứa hủy job/subscription đã nhận. Frontend /admin có5 mục, dùng
+Stitch semantic tokens, không xem CV/chat hoặc đổi consent. Matcher có
+draft→approved→published/withdrawn và snapshot bất biến; quan hệ quản lý theo
+phiên bản nguồn, không ghi ngược ESCO import legacy. Ngừng chặn lựa chọn mới,
+không fallback bản cũ; pinned workflow/history giữ snapshot. Không đổi model/score.
+
+Kiểm chứng: PostgreSQL16.4 thực7 ca quyền/RLS/last-admin concurrency/audit/withdraw/
+pinned workflow/skill disable;25User,7Gateway,35Workflow (3SKIP live),129Parser,
+58Matcher,24Advisor (2SKIP opt-in),15frontendunit/build và41browser mock (6Admin) PASS.
+Cloud probe chỉ đọc xác nhận schema nguồn; bảng Admin mới404/PGRST205. Chưa áp5SQL,
+chưa bootstrap tài khoản thật/chưa deploy runtime mới, chưa cloud E2E/tải/p95.
+Bundle .local/admin/admin-reviewed.sql sinh bằng scripts/admin/build-migration-bundle.ps1.
+SQL phải sẵn sàng trước rollout vì status gate fail closed. Dockerfile.admin và
+scripts/admin/build-matcher-image.ps1 giữ core/model từ image hiện chạy theo SHA-256;
+không build Dockerfile chính để rollout candidate v3.
+
+## Console Admin độc lập — 2026-10-19
+
+Admin đăng nhập hoặc khôi phục phiên tại trang chung được chuyển thẳng đến `/admin`.
+`/admin/login` là cửa vào đăng nhập quản trị riêng; đăng xuất console trở về đường dẫn này.
+AdminPage sở hữu sidebar, breadcrumb, menu điện thoại, theme và đăng xuất riêng;
+không dựng sidebar CV, quảng bá hoặc chat của WorkspacePage. Năm đường dẫn:
+`/admin`, `/admin/users`, `/admin/catalog`, `/admin/sample-jds`, `/admin/audit`.
+Quyền lấy từ máy chủ trước khi chọn giao diện. Lỗi quyền có retry, 403 có màn hình
+chặn; tài khoản thường truy cập đường dẫn Admin có lối về không gian CV.
+Không tạo mật khẩu hay tài khoản Admin mới; giữ quyền server và API hiện có.
+Giữ semantic tokens Stitch đã xác minh, sáng/tối, focus menu/Escape và deep link.
+Kiểm chứng giao diện dùng dữ liệu giả lập; không thay thế nghiệm thu Supabase thật.

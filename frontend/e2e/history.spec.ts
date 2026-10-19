@@ -18,6 +18,7 @@ for (const width of [1440, 390]) test(`saved history opens exact results without
   await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic', expiresIn: 3600,
     user: { id: 'owner', email: 'synthetic@example.invalid', fullName: 'Minh Anh' } } }));
   await page.route('**/api/**', async route => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     expect(req.headers().authorization).toBe('Bearer synthetic');
     if (req.method() !== 'GET') writes.push(path);

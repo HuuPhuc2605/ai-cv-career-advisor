@@ -18,6 +18,7 @@ for (const width of [1440, 390]) test(`workspace design and primary task at ${wi
   await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic-token', expiresIn: 3600,
     user: { id: 'synthetic-user', email: 'sample@example.invalid', fullName: 'Minh Anh' } } }));
   await page.route('**/api/**', async route => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/careers') return route.fulfill({ json: [{ referenceId: 'ref-backend', careerId: 'backend', title: 'Backend Developer',
       version: 1, language: 'en', sourceKind: 'catalog', sourceUri: 'https://example.invalid/career', collectedAt: '2026-10-14T00:00:00Z' }] });

@@ -8,6 +8,7 @@ test('first message creates chat automatically and Enter respects Shift and IME'
   await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic', expiresIn: 3600,
     user: { id: 'keyboard-owner', email: 'keyboard@example.invalid', fullName: 'Minh Anh' } } }));
   await page.route('**/api/**', route => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const req = route.request(), path = new URL(req.url()).pathname;
     if (path === '/api/chat/sessions' && req.method() === 'POST') {
       creates++; session = { ...req.postDataJSON(), created_at: '2026-10-17T00:00:00Z' };
@@ -49,6 +50,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic', expiresIn: 3600,
       user: { id: 'bubble-owner', email: 'bubble@example.invalid', fullName: 'Minh Anh' } } }));
     await page.route('**/api/**', route => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
       if (route.request().method() === 'POST' && new URL(route.request().url()).pathname === '/api/chat/sessions') {
         session = { ...route.request().postDataJSON(), created_at: '2026-10-17T00:00:00Z' };
         return route.fulfill({ status: 201, json: session });
@@ -86,6 +88,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic', expiresIn: 3600,
       user: { id: 'advisor-owner', email: 'advisor@example.invalid', fullName: 'Minh Anh' } } }));
     await page.route('**/api/**', async route => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
       const req = route.request(), path = new URL(req.url()).pathname;
       if (path === '/api/chat/sessions') {
         if (req.method() === 'POST') {

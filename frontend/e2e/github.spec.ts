@@ -12,6 +12,7 @@ for(const width of [1440,390])for(const theme of ['light','dark'])test(`github r
     segments:[{id:'0',text:'Built a backend project'}],result:generated?{blocks:[{text:'Đóng góp triển khai cache Redis; hãy kiểm tra vai trò trước khi thêm.',citations:[`github:${fid}`]}]}:null});
   await page.route('**/auth/**',r=>r.fulfill({json:{accessToken:'synthetic',expiresIn:3600,user:{id:'github-owner',email:'demo@example.invalid',fullName:'Minh Anh'}}}));
   await page.route('**/api/**',r=>{
+    if(new URL(r.request().url()).pathname === '/api/admin/access') return r.fulfill({json:{role:'user',blocked:false}});
     const req=r.request(),path=new URL(req.url()).pathname;
     if(path==='/api/github/status')return r.fulfill({json:{configured:true,connected:true,login:'demo',chatCount:2,installationUrl:'https://github.com/apps/cvision-demo/installations/new'}});
     if(path==='/api/github/repositories')return r.fulfill({json:{items:[{repositoryId:8,name:'synthetic/private-demo',private:true,state:'QUEUED'}],limited:false}});
@@ -65,6 +66,7 @@ test('github without App explains setup and callback code leaves URL immediately
   let consumed=0;
   await page.route('**/auth/**',r=>r.fulfill({json:{accessToken:'synthetic',expiresIn:3600,user:{id:'owner',email:'demo@example.invalid',fullName:'Demo'}}}));
   await page.route('**/api/**',r=>{
+    if(new URL(r.request().url()).pathname === '/api/admin/access') return r.fulfill({json:{role:'user',blocked:false}});
     if(new URL(r.request().url()).pathname==='/api/github/callback'){consumed++;return r.fulfill({json:{connected:true}});}
     if(new URL(r.request().url()).pathname==='/api/github/status')return r.fulfill({json:{configured:false,connected:false}});
     return r.fulfill({json:{items:[]}});

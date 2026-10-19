@@ -1,4 +1,4 @@
-﻿# Thiết kế frontend CViva
+# Thiết kế frontend CViva
 
 Ngày chốt: 2026-10-02. Thiết kế đã được người dùng xác nhận qua brainstorming. Đã có UI React demo theo [ghi chú triển khai](ui-implementation.md); chưa tích hợp hoặc thay đổi backend.
 
@@ -304,3 +304,24 @@ Callback code/state chỉ RAM, xóa query khỏiURL trước render/restoreSessi
 authenticatedPOST qua Gateway. Không tokenVite/localStorage, rendertextsafe.
 App chưa cấu hình có trạng thái riêng; không fallbackmock. Runbook service6
 docs/github-setup.md. Chưa nghiệm thu public/private GitHub App thật.
+
+
+## Admin — 2026-10-19
+
+Khu vực /admin có5 mục: Tổng quan, Tài khoản, Nghề & kỹ năng, JD mẫu và Nhật ký.
+Kiểm quyền server, confirmation, timeout chưa rõ kết quả và403 xóa dữ liệu Admin.
+Giữ semantic tokens Stitch, không đọc CV/chat. Build,15unit và41browser mock đạt.
+API/cloud rollout theo doc/admin-implementation.md từ root.
+
+## Console Admin độc lập — 2026-10-19
+
+Admin đăng nhập hoặc khôi phục phiên tại trang chung được chuyển thẳng đến `/admin`.
+`/admin/login` là cửa vào đăng nhập quản trị riêng; đăng xuất console trở về đường dẫn này.
+AdminPage sở hữu sidebar, breadcrumb, menu điện thoại, theme và đăng xuất riêng;
+không dựng sidebar CV, quảng bá hoặc chat của WorkspacePage. Năm đường dẫn:
+`/admin`, `/admin/users`, `/admin/catalog`, `/admin/sample-jds`, `/admin/audit`.
+Quyền lấy từ máy chủ trước khi chọn giao diện. Lỗi quyền có retry, 403 có màn hình
+chặn; tài khoản thường truy cập đường dẫn Admin có lối về không gian CV.
+Không tạo mật khẩu hay tài khoản Admin mới; giữ quyền server và API hiện có.
+Giữ semantic tokens Stitch đã xác minh, sáng/tối, focus menu/Escape và deep link.
+Kiểm chứng giao diện dùng dữ liệu giả lập; không thay thế nghiệm thu Supabase thật.

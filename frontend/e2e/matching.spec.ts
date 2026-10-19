@@ -20,6 +20,7 @@ async function setup(page: Page, options: { empty?: boolean; quotaJd?: boolean; 
   let input: Record<string, unknown> = {}, revisionFailure = Boolean(options.revisionError), creationFailure = Boolean(options.createError);
   await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic-token', expiresIn: 3600, user: { id: 'synthetic-user', email: 'sample@example.invalid', fullName: 'Ứng viên thử' } } }));
   await page.route('**/api/**', async route => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const request = route.request(); const url = new URL(request.url()); const path = url.pathname;
     expect(request.headers().authorization).toBe('Bearer synthetic-token');
     if (path === '/api/careers') return route.fulfill({ json: options.empty ? [] : options.careerTitles

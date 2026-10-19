@@ -10,6 +10,7 @@ test('login, select synthetic PDF, upload, start workflow and show parsed JSON',
     await route.fulfill({ status: loggedIn ? 200 : 401, json: loggedIn ? session : { error: 'No session' } });
   });
   await page.route('**/api/**', async (route) => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const request = route.request(); const path = new URL(request.url()).pathname;
     expect(request.headers().authorization).toBe('Bearer test-token');
     if (path === '/api/documents') {
@@ -44,6 +45,7 @@ test('login, select synthetic PDF, upload, start workflow and show parsed JSON',
 });
 
 test('authenticated upload error stays visible and does not use fixture results', async ({ page }) => {
+  await page.route('**/api/admin/access', route => route.fulfill({json:{role:'user',blocked:false}}));
   await page.route('**/auth/session', (route) => route.fulfill({ json: { accessToken: 'test', expiresIn: 3600, user: { id: 'fake', email: 'fake@example.com', fullName: 'Fake' } } }));
   await page.route('**/api/documents?*', (route) => route.fulfill({ status: 503, json: { detail: 'Document storage unavailable' } }));
   await page.goto('/');
@@ -59,6 +61,7 @@ test('confirmed failed workflow creates a new request identity without uploading
   await page.route('**/auth/session', (route) => route.fulfill({ json: { accessToken: 'test', expiresIn: 3600,
     user: { id: 'fake', email: 'fake@example.com', fullName: 'Fake' } } }));
   await page.route('**/api/**', async (route) => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/documents') {
       uploads++; await route.fulfill({ status: 201, json: { cvId: 'cv_test' } });
@@ -87,6 +90,7 @@ test('daily Gemini quota failure is shown immediately without waiting for workfl
   await page.route('**/auth/session', (route) => route.fulfill({ json: { accessToken: 'test', expiresIn: 3600,
     user: { id: 'fake', email: 'fake@example.com', fullName: 'Fake' } } }));
   await page.route('**/api/**', async (route) => {
+    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/documents') await route.fulfill({ status: 201, json: { cvId: 'cv_test' } });
     else if (path === '/api/workflows') await route.fulfill({ status: 201, json: { data: { taskId: 'task_test' } } });

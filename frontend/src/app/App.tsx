@@ -21,6 +21,9 @@ import { useSession } from '../features/auth/useSession';
 import { apiClient, ApiError } from '../shared/api/client';
 import { ChatBubble } from '../features/chat/ChatBubble';
 import type { Callback } from '../features/github/api';
+import { useAccountAccess } from '../features/auth/useAccountAccess';
+import { AdminPage } from '../pages/AdminPage';
+import { AccessGate } from '../shared/ui/AccessGate';
 function takeGithubCallback(): Callback | undefined {
   const params=new URLSearchParams(window.location.search);
   if(!params.has('code')&&!params.has('state'))return;
@@ -31,14 +34,23 @@ function takeGithubCallback(): Callback | undefined {
 export function App() {
   const [githubCallback,setGithubCallback]=useState(takeGithubCallback);
   const authSession = useSession();
+  const accountAccess = useAccountAccess(authSession?.user.id);
+  const [path,setPath] = useState(window.location.pathname);
   const [checking, setChecking] = useState(true);
   const [isDemo, setIsDemo] = useState(false);
   const [sessionNotice, setSessionNotice] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const [screen, setScreen] = useState<'landing' | 'auth' | 'workspace'>(
-    'landing',
+    path.startsWith('/admin') ? 'auth' : 'landing',
   );
   const [view, setView] = useState<WorkspaceView>(githubCallback?'github':'home');
+  useEffect(() => {
+    const pop=()=>{setPath(window.location.pathname);setMenu(false);};
+    window.addEventListener('popstate',pop); return ()=>window.removeEventListener('popstate',pop);
+  },[]);
+  useEffect(() => {
+    if (!isDemo && screen === 'workspace' && accountAccess.status === 'admin' && (!path.startsWith('/admin') || path === '/admin/login')) goPath('/admin', true);
+  },[accountAccess.status,screen,isDemo,path]);
   const [menu, setMenu] = useState(false);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 800px)').matches);
   const sidebar = useRef<HTMLElement>(null);
@@ -88,25 +100,31 @@ export function App() {
     setLoggingOut(true);
     try { await apiClient.logout(); setSessionNotice(''); }
     catch (error) { setSessionNotice(`Đã thoát trên trình duyệt; chưa xác nhận thu hồi phiên máy chủ. ${error instanceof Error ? error.message : ''}`); }
-    finally { leave(); setLoggingOut(false); }
+    finally { leave(path.startsWith('/admin')); setLoggingOut(false); }
   }
   useEffect(() => {
+    if (accountAccess.status === 'admin' && !isDemo && screen === 'workspace') return;
     window.scrollTo(0, 0);
     document.title = `CVision AI · ${screen === 'workspace' ? isDemo ? 'Không gian trải nghiệm' : 'Không gian CV' : screen === 'auth' ? 'Đăng nhập' : 'Một CV xứng tầm'}`;
     document.getElementById('main')?.focus();
-  }, [screen, view, isDemo]);
+  }, [screen, view, isDemo, accountAccess.status]);
   function demo() {
     setIsDemo(true);
     setSession((old) => old + 1);
     setView('home');
     setScreen('workspace');
   }
+  function goPath(next: string, replace = false) {
+    if (window.location.pathname !== next) window.history[replace ? 'replaceState' : 'pushState'](null,'',next);
+    setPath(next);
+  }
   function navigate(next: WorkspaceView) {
     setView(next);
     setMenu(false);
   }
-  function leave() {
-    setScreen('landing');
+  function leave(adminLogin = false) {
+    goPath(adminLogin ? '/admin/login' : '/', true);
+    setScreen(adminLogin ? 'auth' : 'landing');
     setView('home');
     setMenu(false);
     setSession((old) => old + 1);
@@ -126,8 +144,16 @@ export function App() {
         <LandingPage onStart={() => authSession ? authenticated() : setScreen('auth')} onDemo={demo} />
       </>
     );
-  if (screen === 'auth') return <AuthPanel onDemo={demo} onBack={leave} onAuthenticated={authenticated} />;
+  if (screen === 'auth') return <><AuthPanel admin={path.startsWith('/admin')} onDemo={demo} onBack={()=>leave()} onAuthenticated={authenticated} />{sessionNotice && <p className="session-status" role="alert">{sessionNotice}</p>}</>;
   const user = isDemo ? undefined : authSession?.user;
+  if (user) {
+    if (accountAccess.status === 'checking') return <AccessGate pending onLogout={()=>void logout()} />;
+    if (accountAccess.status === 'error') return <AccessGate message={accountAccess.message} onRetry={accountAccess.retry} onLogout={()=>void logout()} />;
+    if (accountAccess.status === 'denied' || (accountAccess.status === 'user' && path.startsWith('/admin'))) return <AccessGate denied onLogout={()=>void logout()}
+      onWorkspace={accountAccess.status==='user'?()=>{goPath('/',true);setView('home');}:undefined} />;
+    if (accountAccess.status === 'admin') return <AdminPage key={user.id} user={user} path={path === '/admin/login' || !path.startsWith('/admin') ? '/admin' : path}
+      onNavigate={goPath} onLogout={()=>void logout()} loggingOut={loggingOut} onAccessDenied={accountAccess.deny} />;
+  }
   const initial = (user?.fullName || user?.email || 'A').slice(0, 1).toUpperCase();
   const nav = user ? [
     { id: 'home', label: 'Trích xuất CV', icon: ScanLine },
