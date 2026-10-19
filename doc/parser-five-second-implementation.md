@@ -1,5 +1,18 @@
 # Tối ưu upload → JSON — 2026-10-19
 
+## Cập nhật: Supabase đã rollout
+
+Người dùng đã áp migration009; probe RPC và private bucket PASS. Đã chuyển
+STORAGE_PROVIDER=supabase trong `.env` Parser và Docker env (giữ credentials S3
+cho lịch sử), recreate API/worker. Runtime xác nhận SupabaseStorageClient;
+cả hai container healthy. Nội dung nói bị chặn/S3 bên dưới là lịch sử trước rollout.
+
+Smoke sau chuyển: CV DOCX7.945s (upload1.145s), JD DOCX4.922s (upload1.059s),
+COMPLETED/JSON có dẫn chứng và cleanup fixture PASS. Đo từ container qua storage,
+Workflow RPC/broker/worker/Gemini/persistence, chưa Gateway/JWT/browser; chỉ hai mẫu,
+chưa chứng minh đa số CV dưới5s. Nhãn `scope` trong script cũ vẫn ghi S3; runtime
+đã kiểm tra trực tiếp là Supabase, không dùng nhãn đó để suy provider.
+
 ## Kết quả và giới hạn
 
 **Chưa đạt phần lớn dưới5s.** Hai lượt DOCX giả lập qua storage/Workflow RPC/

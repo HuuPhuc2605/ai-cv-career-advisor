@@ -617,3 +617,11 @@ trong Docker env vì cloud chưa áp migration009. Hai synthetic DOCX cloud smok
 E2E/p80/20lượt; một startup timeout47.997s cũng được ghi nhận. Không so trực tiếp
 với CV21.1s khác đầu vào. Migration009/Supabase rollout và tối ưu tiếp còn mở.
 Báo cáo: doc/parser-five-second-implementation.md.
+
+## Parser Supabase rollout — 2026-10-19
+
+Người dùng xác nhận đã áp009; agent probe capability RPC và private bucket PASS.
+Đã đổi STORAGE_PROVIDER=supabase trong .env Parser và Docker env, giữ S3 credentials
+cho lịch sử; recreate API/worker healthy, runtime SupabaseStorageClient xác nhận.
+Synthetic CV DOCX7.945s/JD DOCX4.922s, JSON có dẫn chứng/cleanup PASS; chưa browser
+hoặc benchmark p80. Cập nhật này thay trạng thái migration009 bị chặn/S3 runtime.

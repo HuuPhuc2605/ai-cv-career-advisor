@@ -1,5 +1,13 @@
 # Parser — Supabase Storage
 
+## Rollout đã hoàn tất — 2026-10-19
+
+Người dùng đã áp migration009. Probe capability RPC/private bucket và synthetic
+upload/download/delete PASS. Local `.env` và Docker env đã dùng STORAGE_PROVIDER=supabase;
+API/worker recreate và healthy, runtime SupabaseStorageClient đã xác nhận.
+Smoke CV DOCX7.945s/JD DOCX4.922s, JSON có dẫn chứng/cleanup PASS; chưa browser
+hoặc p80. Các ghi chú chưa migration/chưa rollout ở cuối là lịch sử trước cập nhật này.
+
 Ngày 2026-10-19: tệp upload mới dùng Supabase Storage REST, bucket private
 `parser-documents`. Metadata dùng `supabase://parser-documents/cv/{owner}/{uploadId}/{sha256}.{ext}`;
 đây là tham chiếu nội bộ, không phải URL công khai. API/JWT/owner/revision và

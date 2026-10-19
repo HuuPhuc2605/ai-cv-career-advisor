@@ -580,3 +580,11 @@ Consumer startup failure tự retry; fork không dùng socket cha; UI giữ cùn
 153 Parser/15frontend/14browser PASS. Hai DOCX cloud smoke9.733/9.137s, chưa đạt5s;
 không phải Gateway/JWT/browser/p80. Docker vẫn S3 do migration009 chưa áp cloud.
 Xem doc/parser-five-second-implementation.md; Supabase rollout và nghiệm thu còn mở.
+
+## Parser Supabase rollout — 2026-10-19
+
+Migration009 do người dùng áp đã được probe PASS. Parser .env/Docker env chuyển
+STORAGE_PROVIDER=supabase, API/worker recreate healthy; runtime adapter đã xác nhận.
+S3 credentials giữ cho lịch sử. Synthetic CV DOCX7.945s/JD DOCX4.922s, JSON và
+cleanup PASS; chưa browser/p80. Trạng thái Supabase rollout hoàn tất thay ghi chú
+blocked phía trên; mục tiêu đa số CV dưới5s vẫn chưa được chứng minh.
