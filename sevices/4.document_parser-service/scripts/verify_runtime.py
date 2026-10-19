@@ -8,9 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import boto3
 import httpx
-from botocore.config import Config
 from kombu import Connection
 
 from app.core.config import get_settings
@@ -63,15 +61,14 @@ def main() -> int:
     check("Celery worker heartbeat", workers)
 
     def storage():
-        client = boto3.client("s3", endpoint_url=settings.s3_endpoint,
-                              aws_access_key_id=settings.s3_access_key,
-                              aws_secret_access_key=settings.s3_secret_key,
-                              region_name=settings.s3_region,
-                              config=Config(connect_timeout=5, read_timeout=5,
-                                            retries={"max_attempts": 0}))
-        client.head_bucket(Bucket=settings.s3_bucket)
+        from app.runtime import build_storage
+        configured = build_storage()
+        if settings.storage_provider == "supabase":
+            configured.check_ready()
+        else:
+            configured.client.head_bucket(Bucket=settings.s3_bucket)
 
-    check("S3 bucket metadata (does not test GetObject)", storage)
+    check("Storage bucket metadata (does not test download)", storage)
 
     def model():
         if not settings.llm_api_key:

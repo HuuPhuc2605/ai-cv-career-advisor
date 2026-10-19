@@ -63,7 +63,7 @@ def test_upload_with_pending_history_migration_still_registers_document(monkeypa
     client, storage = Mock(), Mock()
     def request(method, path, body):
         if path == 'rpc/parser_upload_health':
-            return {'status': 'ready', 'contractVersion': 1}
+            return {'status': 'ready', 'contractVersion': 1, 'storageSchemes': ['s3', 'supabase']}
         if path == 'rpc/parser_register_upload':
             return {'id': 'cv_test', 'version': 1, 'file_type': 'PDF', 'file_url': 's3://bucket/object'}
         raise SupabaseError(404, 'PGRST202')

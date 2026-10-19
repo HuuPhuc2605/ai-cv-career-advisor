@@ -206,3 +206,8 @@ không parse hoặc ghi revision. Advisor vẫn đọc chi tiết qua parser_his
 Gói này dùng parser_lock_account và trigger dọn dữ liệu Advisor khi tombstone
 parser_deletions được tạo; Parser tiếp tục sở hữu xóa tệp/CV/revision.
 Không coi gói đã được áp cloud; xem doc/advisor-implementation.md từ root.
+
+
+## Supabase Storage - 2026-10-19
+
+New uploads default to private Supabase Storage REST, using `supabase://bucket/cv/owner/uploadId/hash.ext` metadata. Legacy S3 reads/deletes remain supported. Apply migration009 before rollout; upload health declares `storageSchemes`. Public API/event shapes are unchanged. [Configuration, rollout and verification](../docs/supabase-storage.md).

@@ -34,6 +34,10 @@ class UploadRepository:
         result = get_supabase().request("POST", "rpc/parser_upload_health", {})
         if not isinstance(result, dict) or result.get("status") != "ready" or result.get("contractVersion") != 1:
             raise RuntimeError("Apply Parser upload migration 004")
+        from app.core.config import get_settings
+        if (get_settings().storage_provider == "supabase"
+                and "supabase" not in result.get("storageSchemes", [])):
+            raise RuntimeError("Apply Parser Supabase Storage migration 009")
 
     def register(self, cv_id: str, owner: str, reference: str, kind: str, digest: str) -> dict:
         return get_supabase().request("POST", "rpc/parser_register_upload", {

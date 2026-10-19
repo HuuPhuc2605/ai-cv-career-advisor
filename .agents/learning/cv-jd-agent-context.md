@@ -590,3 +590,16 @@ chặn; tài khoản thường truy cập đường dẫn Admin có lối về k
 Không tạo mật khẩu hay tài khoản Admin mới; giữ quyền server và API hiện có.
 Giữ semantic tokens Stitch đã xác minh, sáng/tối, focus menu/Escape và deep link.
 Kiểm chứng giao diện dùng dữ liệu giả lập; không thay thế nghiệm thu Supabase thật.
+
+## Parser Supabase Storage - 2026-10-19
+
+New CV/JD uploads use private Supabase Storage REST with SUPABASE_URL and
+SUPABASE_SECRET_KEY. STORAGE_PROVIDER=supabase, SUPABASE_STORAGE_BUCKET=parser-documents,
+STORAGE_TIMEOUT_SECONDS=15. References: supabase://bucket/cv/owner/uploadId/hash.ext.
+Legacy S3 objects remain readable/deletable via the lazy S3 adapter; no bulk migration.
+Owner/revision/idempotency/tombstone/atomic result-outbox and public API are preserved.
+Apply migrations/202610190009_supabase_storage.sql before API/worker rollout.
+145 pytest PASS, cloud private bucket and synthetic upload/download/delete PASS.
+Host downloads: 0.906/0.547/0.516s; not Docker/UI E2E or a latency guarantee.
+Cloud RPC currently lacks Supabase capability; SQL009 and runtime rollout pending.
+Runbook: sevices/4.document_parser-service/docs/supabase-storage.md.

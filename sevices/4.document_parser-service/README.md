@@ -130,3 +130,8 @@ Tối ưu dispatch qua kênh aio-pika confirmed đang mở, Gemini3 sampling/min
 ## Mục tiêu5s — 2026-10-15
 
 Schema compact theo CV/JD, giữ JSON public và validation dẫn chứng. Đo synthetic component bằng python scripts/benchmark_five_seconds.py; đo pipeline bằng python scripts/smoke_parser_cloud.py --document-type jd --target-seconds 5 (ghi/xóa fixture cloud có chủ đích). Target5s chưa đạt pipeline: CV21,156s/JD8,625s; không xem lỗi nhanh là success. Báo cáo ở root doc/parser-five-seconds-and-compact-matching.md.
+
+
+## Supabase Storage - 2026-10-19
+
+New uploads default to private Supabase Storage REST, using `supabase://bucket/cv/owner/uploadId/hash.ext` metadata. Legacy S3 reads/deletes remain supported. Apply migration009 before rollout; upload health declares `storageSchemes`. Public API/event shapes are unchanged. [Configuration, rollout and verification](docs/supabase-storage.md).

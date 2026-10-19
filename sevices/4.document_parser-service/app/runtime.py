@@ -12,10 +12,22 @@ from app.services.http_llm_provider import HttpLlmProvider
 from app.services.llm_client import LlmClient
 from app.services.text_extractor import TextExtractor
 from app.storage.object_storage_client import ObjectStorageClient
+from app.storage.supabase_storage_client import SupabaseStorageClient
 
 
 @lru_cache(maxsize=1)
-def build_storage() -> ObjectStorageClient:
+def build_storage() -> SupabaseStorageClient | ObjectStorageClient:
+    settings = get_settings()
+    if settings.storage_provider == "supabase":
+        return SupabaseStorageClient(settings.supabase_url or "",
+            settings.supabase_secret_key or "", settings.supabase_storage_bucket,
+            settings.max_file_size_bytes, settings.storage_timeout_seconds,
+            legacy_storage=build_legacy_storage if settings.s3_bucket else None)
+    return build_legacy_storage()
+
+
+@lru_cache(maxsize=1)
+def build_legacy_storage() -> ObjectStorageClient:
     settings = get_settings()
     if not settings.s3_bucket:
         raise RuntimeError("S3_BUCKET is required")
@@ -31,7 +43,6 @@ def build_pipeline() -> ParsePipeline:
         "SUPABASE_URL": settings.supabase_url,
         "SUPABASE_SECRET_KEY": settings.supabase_secret_key,
         "RABBITMQ_URL": settings.rabbitmq_url,
-        "S3_BUCKET": settings.s3_bucket,
         "GOOGLE_AI_API_KEY": settings.llm_api_key,
     }
     missing = [name for name, value in required.items() if not value]

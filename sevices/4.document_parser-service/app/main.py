@@ -66,8 +66,12 @@ async def ready() -> dict[str, str]:
         from app.workers.parse_worker import celery_app
         from app.core.worker_health import check_parser_workers
         settings = get_settings()
-        if not settings.s3_bucket or not settings.llm_api_key:
+        if not settings.llm_api_key:
             raise RuntimeError("Processing dependencies not configured")
+        from app.runtime import build_storage
+        storage = await asyncio.to_thread(build_storage)
+        if settings.storage_provider == "supabase":
+            await asyncio.to_thread(storage.check_ready)
         await asyncio.to_thread(check_parser_workers, celery_app,
                                 settings.celery_task_queue, settings.worker_inspection_timeout_seconds)
     except Exception as error:

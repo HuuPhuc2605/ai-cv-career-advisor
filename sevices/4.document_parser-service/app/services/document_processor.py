@@ -6,6 +6,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from app.services.llm_client import LlmResponseError, LlmTimeoutError
 from app.core.timing import timed_step
 from app.storage.object_storage_client import FileSourceError, FileSizeError
+from app.storage.supabase_storage_client import StorageError
 
 
 class ProcessingFailure(Exception):
@@ -25,6 +26,8 @@ def process_document(pipeline, event, max_text_chars: int) -> dict:
         raise ProcessingFailure("FILE_SOURCE_FORBIDDEN") from None
     except FileSizeError:
         raise ProcessingFailure("CV_FILE_TOO_LARGE") from None
+    except StorageError as exc:
+        raise ProcessingFailure("FILE_DOWNLOAD_FAILED", exc.status == 429 or exc.status >= 500) from None
     except (BotoCoreError, ClientError, httpx.HTTPError, ConnectionError, TimeoutError):
         raise ProcessingFailure("FILE_DOWNLOAD_FAILED", True) from None
     with timed_step("FILE_VALIDATION", event.task_id, event.attempt):

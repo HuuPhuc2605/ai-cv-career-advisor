@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     s3_secret_key: str | None = Field(default=None, repr=False)
     s3_bucket: str | None = None
     s3_region: str = "us-east-1"
+    storage_provider: str = Field(default="supabase", pattern="^(supabase|s3)$")
+    supabase_storage_bucket: str = "parser-documents"
+    storage_timeout_seconds: float = Field(default=15, ge=1, le=120)
 
     llm_api_key: str | None = Field(
         default=None,
