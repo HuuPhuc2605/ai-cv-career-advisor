@@ -1,5 +1,6 @@
 """Backend-only PostgREST client. Never expose provider bodies or credentials."""
 from functools import lru_cache
+import os
 from urllib.parse import urlparse
 import httpx
 from app.core.config import get_settings
@@ -54,8 +55,13 @@ class SupabaseClient:
         return self.request("POST", "rpc/parser_operation", {"p_operation": operation, "p_args": args})
 
 
-@lru_cache
 def get_supabase() -> SupabaseClient:
+    return _get_supabase_for_process(os.getpid())
+
+
+@lru_cache(maxsize=4)
+def _get_supabase_for_process(process_id: int) -> SupabaseClient:
+    # A Celery child must never reuse a parent's HTTP sockets after fork.
     settings = get_settings()
     if not settings.supabase_url or not settings.supabase_secret_key:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SECRET_KEY are required")

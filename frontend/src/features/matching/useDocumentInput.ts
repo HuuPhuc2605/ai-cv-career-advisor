@@ -58,7 +58,8 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
         if (reply?.state === 'FAILED' || reply?.state === 'CANCELLED') {
           setTerminal(true); setPolling(false); setError(extractionError(reply.errorCode)); setStatus('Lượt trích xuất đã dừng.'); return;
         }
-        if (Date.now() - lastWorkflowCheck >= 5000) {
+        if (Date.now() - lastWorkflowCheck >= 5000
+          && (reply?.state !== 'RUNNING' || Date.now() - started >= 5000)) {
           lastWorkflowCheck = Date.now();
           const state = await readExtractionWorkflow(workflowId);
           if (epoch !== generation.current) return;
@@ -68,7 +69,10 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
           }
         }
         if (Date.now() - started > 10 * 60 * 1000) throw new Error('Đã chờ 10 phút. Bấm Kiểm tra kết quả để tiếp tục lượt này.');
-        setStatus(reply?.state === 'RUNNING' ? 'Đang trích xuất nội dung…' : 'Đã nhận tài liệu, đang chờ xử lý…');
+        const slow = Date.now() - started >= 5000;
+        setStatus(reply?.state === 'RUNNING'
+          ? slow ? 'Tài liệu đang tiếp tục được trích xuất. Bạn không cần tải lại tệp.' : 'Đang trích xuất nội dung…'
+          : slow ? 'Lượt này đang chờ xử lý. Hệ thống vẫn giữ yêu cầu của bạn.' : 'Đã nhận tài liệu, đang chờ xử lý…');
         timer.current = setTimeout(() => void check(), Date.now() - started < 5000 ? 500 : 1200);
       } catch (error) { if (epoch === generation.current) { setPolling(false); setError(message(error)); } }
     }

@@ -603,3 +603,17 @@ Apply migrations/202610190009_supabase_storage.sql before API/worker rollout.
 Host downloads: 0.906/0.547/0.516s; not Docker/UI E2E or a latency guarantee.
 Cloud RPC currently lacks Supabase capability; SQL009 and runtime rollout pending.
 Runbook: sevices/4.document_parser-service/docs/supabase-storage.md.
+
+## Parser latency implementation — 2026-10-19
+
+Người dùng duyệt kế hoạch parser-five-second-plan.md: p80≤5s cho CV ngắn ít tải,
+không thêm dịch vụ trả phí, lượt chậm tiếp tục cùng job. Đã thêm capability TTL30s
+(không cache quyền), raw bytes RAM volume API/worker TTL120s/quota64MB/hash/owner,
+deletion fencing, fork-safe clients, consumer supervisor và UX sau5s. Không cache
+JSON AI hoặc bỏ claim/finish/outbox.153 Parser/15 frontend/14 browser PASS.
+Docker Parser/worker/frontend đã rollout healthy, /ready200; giữ STORAGE_PROVIDER=s3
+trong Docker env vì cloud chưa áp migration009. Hai synthetic DOCX cloud smoke
+9.733/9.137s; worker2.349/2.242s, download0.005/0.003s. Chưa đạt5s và chưa browser
+E2E/p80/20lượt; một startup timeout47.997s cũng được ghi nhận. Không so trực tiếp
+với CV21.1s khác đầu vào. Migration009/Supabase rollout và tối ưu tiếp còn mở.
+Báo cáo: doc/parser-five-second-implementation.md.

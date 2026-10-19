@@ -45,8 +45,10 @@ def process_job(job_id: str) -> None:
     from app.schemas.events import CvParseRequested
     from app.services.document_processor import process_document, ProcessingFailure
     store = get_job_store()
-    store.check_schema()
-    job = store.claim(job_id, settings.job_lease_seconds)
+    with timed_step("SCHEMA", job_id):
+        store.check_schema()
+    with timed_step("CLAIM", job_id):
+        job = store.claim(job_id, settings.job_lease_seconds)
     if not job:
         logger.debug("jobId=%s step=CLAIM status=SKIPPED", job_id)
         return
@@ -69,6 +71,12 @@ def process_job(job_id: str) -> None:
         with timed_step("COMMIT", event.task_id, event.attempt):
             committed = store.finish(job, {**payload, "extractedData": result}, "cv.parsed", save_analysis=True)
         logger.info("taskId=%s step=RESULT committed=%s", event.task_id, committed)
+        if committed and settings.upload_cache_directory:
+            try:
+                from app.runtime import build_storage
+                build_storage().cache.discard(event.file_url)
+            except Exception as exc:
+                logger.warning("step=UPLOAD_CACHE_CLEANUP failureType=%s", type(exc).__name__)
     except ProcessingFailure as exc:
         logger.warning("jobId=%s taskId=%s reason=%s httpStatus=%s quotaLimit=%s retryable=%s failures=%d",
                        job_id, event.task_id, exc.reason, exc.http_status, exc.quota_limit,

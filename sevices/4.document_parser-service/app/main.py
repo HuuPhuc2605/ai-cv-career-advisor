@@ -10,20 +10,26 @@ from app.api.history_router import router as history_router
 from app.consumers.parse_request_consumer import consume_parse_requests, recover_jobs
 from app.consumers.deletion_consumer import consume_deletions
 from app.core.config import get_settings
+from app.core.background import supervise
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app_logger = logging.getLogger("app")
+    if not app_logger.handlers:
+        app_logger.addHandler(logging.StreamHandler())
+    app_logger.setLevel(logging.INFO)
+    app_logger.propagate = False
     logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = get_settings()
     if not settings.rabbitmq_url:
         raise RuntimeError("RABBITMQ_URL must be configured")
 
-    consumer_task = asyncio.create_task(consume_parse_requests(settings))
+    consumer_task = asyncio.create_task(supervise(lambda: consume_parse_requests(settings), "parse-consumer"))
     app.state.consumer_task = consumer_task
     recovery_task = asyncio.create_task(recover_jobs(settings))
     app.state.recovery_task = recovery_task
-    deletion_task = asyncio.create_task(consume_deletions(settings))
+    deletion_task = asyncio.create_task(supervise(lambda: consume_deletions(settings), "deletion-consumer"))
     app.state.deletion_task = deletion_task
     try:
         yield

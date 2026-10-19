@@ -5,6 +5,7 @@ from uuid import UUID
 from app.services.file_validator import FileValidator
 from app.core.supabase import get_supabase, SupabaseError
 from app.runtime import build_storage
+from app.core.timing import timed_step
 
 
 class UploadValidationError(ValueError):
@@ -31,11 +32,17 @@ class UploadRepository:
         })
 
     def check_schema(self) -> None:
+        from app.core.capability_cache import check_capability
+        from app.core.config import get_settings
+        provider = get_settings().storage_provider
+        check_capability(get_supabase(), "upload-schema-" + provider,
+                         lambda: self._check_schema(provider))
+
+    def _check_schema(self, provider: str) -> None:
         result = get_supabase().request("POST", "rpc/parser_upload_health", {})
         if not isinstance(result, dict) or result.get("status") != "ready" or result.get("contractVersion") != 1:
             raise RuntimeError("Apply Parser upload migration 004")
-        from app.core.config import get_settings
-        if (get_settings().storage_provider == "supabase"
+        if (provider == "supabase"
                 and "supabase" not in result.get("storageSchemes", [])):
             raise RuntimeError("Apply Parser Supabase Storage migration 009")
 
@@ -62,23 +69,28 @@ class DocumentUploadService:
         if not validation.ok:
             raise UploadValidationError(validation.reason)
         digest = self.validator.checksum(content)
-        self.repository.check_schema()
+        trace_id = "cv_" + identity.hex
+        with timed_step("UPLOAD_SCHEMA", trace_id):
+            self.repository.check_schema()
         # User filename never becomes an object path. Hash prevents overwriting a
         # different payload when an idempotency key is accidentally reused.
         key = f"cv/{owner}/{identity}/{digest}.{kind}"
         mime = "application/pdf" if kind == "pdf" else (
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-        reference = self.storage.upload(content, key, mime)
-        if document_type == "jd":
-            row = self.repository.register_document("cv_" + identity.hex, owner, reference, kind, digest, document_type)
-        else:
-            row = self.repository.register("cv_" + identity.hex, owner, reference, kind, digest)
+        with timed_step("UPLOAD_STORAGE", trace_id):
+            reference = self.storage.upload(content, key, mime)
+        with timed_step("UPLOAD_REGISTER", trace_id):
+            if document_type == "jd":
+                row = self.repository.register_document(trace_id, owner, reference, kind, digest, document_type)
+            else:
+                row = self.repository.register(trace_id, owner, reference, kind, digest)
         if row["file_url"] != reference:
             # A confirmed deduplication result makes this candidate unreferenced.
             self.storage.delete(reference)
         # Keep only a display name, never a local path or control characters.
         display_name = (display_filename or filename).replace('\\', '/').rsplit('/', 1)[-1]
         display_name = ''.join(char for char in display_name if char.isprintable())[:255]
-        self.repository.save_filename(row['id'], owner, display_name or 'document.' + kind)
+        with timed_step("UPLOAD_FILENAME", trace_id):
+            self.repository.save_filename(row['id'], owner, display_name or 'document.' + kind)
         # Do not delete on ambiguous RPC failure: it may already have committed.
         return {"cvId": row["id"], "documentVersion": row["version"], "fileType": row["file_type"]}

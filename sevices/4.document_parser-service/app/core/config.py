@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     storage_provider: str = Field(default="supabase", pattern="^(supabase|s3)$")
     supabase_storage_bucket: str = "parser-documents"
     storage_timeout_seconds: float = Field(default=15, ge=1, le=120)
+    upload_cache_directory: str | None = None
+    upload_cache_max_mb: int = Field(default=64, ge=10, le=256)
+    upload_cache_ttl_seconds: int = Field(default=120, ge=10, le=600)
 
     llm_api_key: str | None = Field(
         default=None,

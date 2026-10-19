@@ -1,5 +1,6 @@
 from app.core.config import get_settings
 from functools import lru_cache
+import os
 from app.pipeline import ParsePipeline
 from app.publishers.parse_result_publisher import ParseResultPublisher
 from app.repositories.ports import StatusRepository
@@ -13,17 +14,29 @@ from app.services.llm_client import LlmClient
 from app.services.text_extractor import TextExtractor
 from app.storage.object_storage_client import ObjectStorageClient
 from app.storage.supabase_storage_client import SupabaseStorageClient
+from app.storage.upload_cache import CachedStorage
 
 
 @lru_cache(maxsize=1)
-def build_storage() -> SupabaseStorageClient | ObjectStorageClient:
+def build_storage() -> SupabaseStorageClient | ObjectStorageClient | CachedStorage:
     settings = get_settings()
     if settings.storage_provider == "supabase":
-        return SupabaseStorageClient(settings.supabase_url or "",
+        storage = SupabaseStorageClient(settings.supabase_url or "",
             settings.supabase_secret_key or "", settings.supabase_storage_bucket,
             settings.max_file_size_bytes, settings.storage_timeout_seconds,
             legacy_storage=build_legacy_storage if settings.s3_bucket else None)
-    return build_legacy_storage()
+    else:
+        storage = build_legacy_storage()
+    if settings.upload_cache_directory:
+        from app.storage.upload_cache import CachedStorage, UploadCache
+        return CachedStorage(storage, UploadCache(settings.upload_cache_directory,
+            settings.upload_cache_max_mb * 1024 * 1024, settings.upload_cache_ttl_seconds))
+    return storage
+
+
+def _clear_storage_after_fork() -> None:
+    build_storage.cache_clear()
+    build_legacy_storage.cache_clear()
 
 
 @lru_cache(maxsize=1)
@@ -87,3 +100,7 @@ def get_status_repository() -> StatusRepository:
 
 def get_job_store() -> SupabaseJobStore:
     return SupabaseJobStore()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_clear_storage_after_fork)

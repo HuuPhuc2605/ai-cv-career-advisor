@@ -1,5 +1,14 @@
 # Document Parser Service — Architecture Contract
 
+## Raw upload cache — 2026-10-19
+
+Optional UPLOAD_CACHE_DIRECTORY shares private ephemeral raw bytes between API and
+worker. TTL120s/quota64MB; identity is owner/uploadId/SHA256 within a trusted object
+reference. Worker reads only after valid durable claim; misses download as before.
+Delete-start tombstone precedes cache owner fencing/cleanup and cloud object cleanup.
+No API/event/JSON schema change. Schema capability checks cache successes30s only;
+authorization, owner, job state and commit remain live. See ../../../doc/parser-five-second-implementation.md.
+
 ## PDF NUL — 2026-10-17
 
 TextExtractor thay U+0000 bằng U+FFFD trước khi tạo sourceSegments/citation bank

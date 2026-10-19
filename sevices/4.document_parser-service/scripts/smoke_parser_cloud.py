@@ -61,6 +61,7 @@ def main(file_type="docx", document_type="cv", target_seconds=15):
     try:
         result = DocumentUploadService(10 * 1024 * 1024, storage=storage).upload(
             raw, "synthetic." + file_type, owner, run_id, document_type)
+        uploaded_at = time.monotonic()
         if result["cvId"] != cv_id:
             raise RuntimeError("Unexpected fixture deduplication")
         reference = client.rows("cvs", select="file_url", id="eq." + cv_id, limit="1")[0]["file_url"]
@@ -69,6 +70,7 @@ def main(file_type="docx", document_type="cv", target_seconds=15):
             "p_expected_state": "PENDING", "p_state": "PARSING", "p_status": "PROCESSING",
             "p_error_code": None, "p_history": [{"from_state": "PENDING", "to_state": "PARSING",
                 "event": "START", "triggered_by": "SYNTHETIC_TEST", "error_code": None}]})
+        workflow_at = time.monotonic()
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
             row = store.latest(cv_id, owner)
@@ -83,6 +85,9 @@ def main(file_type="docx", document_type="cv", target_seconds=15):
                               "documentType": document_type, "targetSeconds": target_seconds,
                               "targetMet": passed and seconds <= target_seconds,
                               "secondsUploadToPersistedJson": seconds, "under15Seconds": passed and seconds < 15,
+                              "uploadSeconds": round(uploaded_at-started, 3),
+                              "workflowSetupSeconds": round(workflow_at-uploaded_at, 3),
+                              "waitForJsonSeconds": round(time.monotonic()-workflow_at, 3),
                               "reason": (row.get("result") or {}).get("reason"),
                               "scope": "synthetic upload/S3/Workflow RPC/outbox/RabbitMQ/worker/Gemini/persistence; no browser"}
                     if report["reason"] == "LLM_QUOTA_EXHAUSTED":

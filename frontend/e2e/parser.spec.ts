@@ -1,5 +1,29 @@
 import { test, expect } from '@playwright/test';
 
+test('slow extraction continues the same job and never uploads or starts AI again', async ({ page }) => {
+  let uploads = 0, workflows = 0, completed = false;
+  await page.route('**/auth/session', route => route.fulfill({ json: { accessToken: 'test', expiresIn: 3600,
+    user: { id: 'fake', email: 'fake@example.com', fullName: 'Fake' } } }));
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/admin/access') return route.fulfill({ json: { role: 'user', blocked: false } });
+    if (path === '/api/documents') { uploads++; return route.fulfill({ status: 201, json: { cvId: 'cv_test' } }); }
+    if (path === '/api/workflows') { workflows++; return route.fulfill({ status: 201, json: { data: { taskId: 'task_test' } } }); }
+    if (path === '/api/workflows/task_test') return route.fulfill({ json: { data: { currentState: 'PARSING' } } });
+    if (path === '/api/documents/cv_test') return route.fulfill({ json: { taskId: 'task_test', state: completed ? 'COMPLETED' : 'RUNNING',
+      result: completed ? { extractedData: { skills: ['Python'] } } : null } });
+    return route.fulfill({ status: 404, json: {} });
+  });
+  await page.goto('/');
+  await page.getByLabel('Chọn CV', { exact: true }).setInputFiles({ name: 'fake.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
+  await page.getByRole('button', { name: 'Tải lên và trích xuất' }).click();
+  await expect(page.getByRole('status')).toContainText('Bạn không cần tải lại tệp', { timeout: 15000 });
+  await expect(page.locator('.parser-json')).toHaveCount(0);
+  completed = true;
+  await expect(page.locator('.parser-json')).toContainText('Python');
+  expect(uploads).toBe(1); expect(workflows).toBe(1);
+});
+
 test('login, select synthetic PDF, upload, start workflow and show parsed JSON', async ({ page }) => {
   let loggedIn = false, uploads = 0, workflows = 0;
   const session = { accessToken: 'test-token', expiresIn: 3600,

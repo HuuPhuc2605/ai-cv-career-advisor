@@ -37,7 +37,9 @@ async def consume_parse_requests(settings: Settings) -> None:
                     if len(message.body) > 65536:
                         raise ValueError("Event too large")
                     event = CvParseRequested.model_validate(json.loads(message.body))
-                    job_id = await asyncio.to_thread(accept_request, event)
+                    from app.core.timing import timed_step
+                    with timed_step("ACCEPT", event.task_id, event.attempt):
+                        job_id = await asyncio.to_thread(accept_request, event)
                     # Durable acceptance precedes dispatch; recovery handles any
                     # broker outage/crash between these steps.
                     started = time.monotonic()
@@ -69,6 +71,10 @@ async def recover_jobs(settings: Settings) -> None:
     publisher = ParseResultPublisher(settings.rabbitmq_url, settings.rabbitmq_exchange)
     while True:
         try:
+            from app.runtime import build_storage
+            storage = await asyncio.to_thread(build_storage)
+            if settings.upload_cache_directory:
+                await asyncio.to_thread(storage.cache.sweep)
             await asyncio.to_thread(store.check_schema)
             for job_id in await asyncio.to_thread(store.recoverable):
                 if task_channel is not None and not task_channel.is_closed:

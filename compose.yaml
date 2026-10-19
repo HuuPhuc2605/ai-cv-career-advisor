@@ -97,6 +97,8 @@ services:
     environment:
       RABBITMQ_EXCHANGE: document_parsing
       CELERY_TASK_QUEUE: document-parser.jobs
+      UPLOAD_CACHE_DIRECTORY: /run/parser-cache
+    volumes: ["parser-upload-cache:/run/parser-cache"]
     depends_on:
       parser-worker: {condition: service_started}
     healthcheck:
@@ -114,6 +116,8 @@ services:
     environment:
       RABBITMQ_EXCHANGE: document_parsing
       CELERY_TASK_QUEUE: document-parser.jobs
+      UPLOAD_CACHE_DIRECTORY: /run/parser-cache
+    volumes: ["parser-upload-cache:/run/parser-cache"]
     command: ["celery", "-A", "app.workers.parse_worker.celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "--hostname=parser-docker@%h", "--without-gossip", "--without-mingle"]
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; from app.workers.parse_worker import celery_app; r=celery_app.control.inspect(destination=['parser-docker@'+socket.gethostname()],timeout=10).ping(); raise SystemExit(0 if r else 1)"]
@@ -171,3 +175,8 @@ services:
 
 volumes:
   redis-data:
+  parser-upload-cache:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=160m,uid=1000,gid=1000,mode=0700

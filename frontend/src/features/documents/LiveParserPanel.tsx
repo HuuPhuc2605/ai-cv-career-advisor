@@ -59,12 +59,16 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
         // Document reads already reconcile terminal workflows on the backend.
         // Retain a periodic check for a workflow that has not created a job yet.
         let state: string | undefined;
-        if (Date.now() - lastWorkflowCheck >= 5000) {
+        if (Date.now() - lastWorkflowCheck >= 5000
+          && (document?.state !== 'RUNNING' || Date.now() - started >= 5000)) {
           lastWorkflowCheck = Date.now();
           state = await workflowState(run!.taskId);
         }
         if (!active) return;
-        setStatus(document?.state === 'RUNNING' ? 'Đang đọc và trích xuất nội dung CV…' : 'Đã nhận tài liệu. Đang chờ xử lý…');
+        const slow = timing.current && performance.now() - timing.current.started >= 5000;
+        setStatus(document?.state === 'RUNNING'
+          ? slow ? 'CV đang tiếp tục được trích xuất. Bạn không cần tải lại tệp.' : 'Đang đọc và trích xuất nội dung CV…'
+          : slow ? 'Lượt này đang chờ xử lý. Hệ thống vẫn giữ yêu cầu của bạn.' : 'Đã nhận tài liệu. Đang chờ xử lý…');
         if (state === 'FAILED' || state === 'CANCELLED') {
           setRunStopped(true);
           setError(document?.errorCode || 'Workflow đã dừng. Hãy kiểm tra trạng thái dịch vụ và tệp đầu vào.');

@@ -107,9 +107,12 @@ class SupabaseJobStore:
         return row
 
     def check_schema(self) -> None:
-        result = self.call("health")
-        if not isinstance(result, dict) or result.get("status") != "ready" or result.get("contractVersion") != 2:
-            raise RuntimeError("Apply Parser consistency migration003")
+        from app.core.capability_cache import check_capability
+        def probe():
+            result = self.call("health")
+            if not isinstance(result, dict) or result.get("status") != "ready" or result.get("contractVersion") != 2:
+                raise RuntimeError("Apply Parser consistency migration003")
+        check_capability(self.client, "job-schema-v2", probe)
 
     def revise(self, cv_id: str, user_id: str, parent_id: str, data: dict, request_id=None) -> str:
         revision_id = (uuid.uuid5(uuid.NAMESPACE_URL, json.dumps([user_id, cv_id, parent_id, str(request_id)])).hex
@@ -130,6 +133,8 @@ class SupabaseJobStore:
 
     def delete_account(self, user_id: str, request_id: str, storage) -> None:
         references = self.call("delete_start", user_id=user_id, request_id=request_id)
+        if hasattr(storage, "delete_owner_cache"):
+            storage.delete_owner_cache(user_id)
         for reference in references:
             storage.delete(reference)
         self.call("delete_finish", user_id=user_id, request_id=request_id)
