@@ -1,0 +1,62 @@
+"""Read-only deployment diagnosis. Never prints credentials or user data."""
+import json
+from pathlib import Path
+import sys
+
+import httpx
+from dotenv import dotenv_values
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'packages'))
+from cvision_runtime.backend import Backend, PersistenceError
+
+
+def inspect(config):
+    checks = {}
+    required = ('SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'GEMINI_API_KEY')
+    for key in required:
+        checks[key] = {'ready': bool(config.get(key))}
+    checks['internalKey'] = {'ready': len(config.get('CV_BUILDER_INTERNAL_KEY') or '') >= 32}
+    checks['model'] = {'ready': bool(config.get('CV_BUILDER_MODEL') or config.get('ADVISOR_MODEL'))}
+    if not all(config.get(k) for k in required[:2]):
+        return checks
+    backend = Backend(config['SUPABASE_URL'], config['SUPABASE_SECRET_KEY'])
+    try:
+        for name, args in (
+            ('cv_builder_operation', dict(p_user_id='', p_action='health', p_args={})),
+            ('cv_builder_purge_status', dict(p_user_id='')),
+        ):
+            try:
+                value = backend.rpc(name, **args)
+                checks[name] = {'ready': isinstance(value, dict) and (name != 'cv_builder_operation' or value.get('contractVersion') == 1)}
+            except PersistenceError as error:
+                checks[name] = {'ready': False, 'status': error.status, 'code': error.code}
+        # Confirm Advisor004 too; empty owner UUID cannot expose any user's data.
+        try:
+            backend.rpc('advisor_builder_evidence', p_user_id='00000000-0000-0000-0000-000000000000',
+                        p_job_id='00000000-0000-0000-0000-000000000000')
+            checks['advisorEvidence'] = {'ready': True}
+        except PersistenceError as error:
+            checks['advisorEvidence'] = {'ready': error.code == 'P0002', 'code': error.code}
+    finally:
+        backend.http.close()
+    key = config['SUPABASE_SECRET_KEY']
+    headers = {'apikey': key}
+    if key.startswith('eyJ'):
+        headers['Authorization'] = 'Bearer ' + key
+    try:
+        bucket = config.get('CV_BUILDER_STORAGE_BUCKET') or 'cv-builder-exports'
+        reply = httpx.get(config['SUPABASE_URL'].rstrip('/') + '/storage/v1/bucket/' + bucket,
+                          headers=headers, timeout=15, follow_redirects=False)
+        checks['privateBucket'] = {'ready': reply.is_success and reply.json().get('public') is False,
+                                   'status': reply.status_code}
+    except (httpx.HTTPError, ValueError):
+        checks['privateBucket'] = {'ready': False, 'code': 'STORAGE_UNAVAILABLE'}
+    return checks
+
+
+if __name__ == '__main__':
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'sevices/6.advisor_chatbot-service/.env'
+    result = inspect(dotenv_values(path))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    raise SystemExit(0 if result and all(c['ready'] for c in result.values()) else 1)
