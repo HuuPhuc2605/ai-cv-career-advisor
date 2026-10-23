@@ -1,12 +1,13 @@
 ﻿const AppError = require('../utils/httpError');
 const { createHash } = require('node:crypto');
 
-function createAuthService(supabase, users, verifyJwt) {
+function createAuthService(supabase, users, verifyJwt, checkAccess) {
   const refreshing = new Map();
   async function current(token) {
     const claims = await verifyJwt(token);
     const user = await supabase.request('/auth/v1/user', { token });
     if (!user || user.id !== claims.sub || !user.email_confirmed_at || user.is_anonymous) throw new AppError(401, 'Phiên đăng nhập không hợp lệ.');
+    if (checkAccess) await checkAccess(token);
     return user;
   }
   async function session(data) {

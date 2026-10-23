@@ -141,3 +141,13 @@ Hướng dẫn tạo App, quyền, biến môi trường, SQL002 và Docker:
 [docs/github-setup.md](docs/github-setup.md). Migration mới:
 [202610170002_github.sql](migrations/202610170002_github.sql), chạy sau001.
 Không chạy lại001; chưa tự áp migration lên Supabase của người dùng.
+
+
+## Admin — 2026-10-19
+
+Shared current_user kiểm User account state trực tuyến: blocked403, dependency503.
+GET /admin/advisor/stats chỉ counts sessions/turn states, không title/chat/context.
+Migration202610190003_admin.sql sau UserAdmin002. Không hủy job/response đã nhận.
+Runbook doc/admin-implementation.md từ root; chưa rollout cloud.
+
+Migration `202610210004_github_bulk_delete.sql` adds owner-locked atomic deletion of 1–500 selected GitHub jobs or every job for an owner (`p_job_ids = NULL`). The CV Builder calls it with the authenticated owner; it validates all IDs before deletion. Existing delete triggers remove derived chats and CV Builder source data. Apply it to the shared Supabase schema before deploying the new Builder endpoint/UI. This purge preserves the GitHub connection unless the user separately chooses unlink-and-purge.

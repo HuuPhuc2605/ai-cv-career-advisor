@@ -118,3 +118,17 @@ Allowlist `/api/github/{status,repositories,jobs}` GET;
 `/api/github/jobs/{UUID}/{retry,preview,generate}` POST.
 Đến cố định Advisor8003, JWT/Origin/64KB/no-store như chat. Callback POST vẫn
 xác thực; không expose RPC, admin, webhook hoặc arbitrary proxy URL.
+
+
+## CV Builder design preview — 2026-10-21
+
+POST `/api/cv-builder/drafts/{UUID}/pdf-preview` → Builder `/cv-builder/drafts/{UUID}/pdf-preview`.
+JWT/live access/Origin/64KB/no-store; trả binary PDF nguyên vẹn, không log payload.
+GET cùng đường dẫn không được allow; không expose internal renderer hoặc RPC.
+
+## Admin — 2026-10-19
+
+Allowlist /api/admin/* theo architecture/admin-api-contract.md từ root thay ghi chú
+cấm mọi Admin route trước đây trong phạm vi các endpoint cụ thể này. JWT và live
+User state cho mọi /api: non-admin403, status dependency503. Overview chỉ health
+metadata; không arbitrary proxy/RPC/legacy internal.

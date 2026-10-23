@@ -1,5 +1,11 @@
 # Thiết kế đối chiếu bằng chứng GitHub với CV
 
+> Mở rộng đã xác nhận 2026-10-20: thêm service CV Builder riêng cho đối chiếu,
+> xác nhận, biên soạn CV có/không có CV gốc và xuất PDF. Bộ đọc GitHub vẫn thuộc
+> Advisor giai đoạn đầu. Xem [thiết kế Builder](cv-builder-design.md) và
+> [kế hoạch](../github-cv-builder-plan.md). Chi tiết đang chờ duyệt, chưa đổi runtime;
+> yêu cầu CV bắt buộc và chỉ sao chép dưới đây mô tả luồng GitHub hiện có.
+
 Ngày chốt: 2026-10-17. Trạng thái: người dùng đã duyệt phạm vi, phương án,
 kiến trúc, luồng sử dụng, cách đánh giá bằng chứng, quyền dữ liệu và kiểm thử.
 Đã triển khai code/SQL002/kiểm thử local theo nhật ký mục12; xem
@@ -279,3 +285,11 @@ Preview dễ đọc + JSON chính xác, bỏ chọn CV, vai trò unsure/notmine 
 phân biệt lỗi cấu hình/quyền/quota/partial. Mục tiêu2phút không gồm chờ duyệt.
 Người dùng chưa có App: chuẩn bị code/hướng dẫn, chưa kiểm chứng liên kết thật.
 Các quyết định thay thế lựa chọn còn mở tương ứng ở mục11; không có phản biện tồn.
+
+## Hiệu năng collection — 2026-10-21
+
+Worker tải chi tiết commit, PR/compare/files và blob song song có giới hạn 6 request; mỗi request vẫn tính vào ngân sách GitHub tổng được đồng bộ bằng lock. Collection giả lập 20 ms upstream latency trên 94 request và 50 tệp hoàn tất trong 448 ms trên máy phát triển. Đây là benchmark harness giả lập, chưa đại diện latency GitHub thật hoặc p95 production.
+
+## Saved-run deletion and evidence review — 2026-10-21
+
+History in both GitHub & CV and Create CV & PDF supports selecting multiple runs or deleting all saved runs without disconnecting GitHub. The owner-scoped Advisor bulk-delete RPC validates every selected ID before one transaction and existing source/chat triggers purge dependent data; Builder cache is invalidated on success. Evidence is grouped by repository and commit with a single repository label/SHA, concise finding rows and semantic coverage colors.

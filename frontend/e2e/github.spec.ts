@@ -21,13 +21,14 @@ for(const width of [1440,390])for(const theme of ['light','dark'])test(`github r
       if(req.method()==='POST'){created=true;return r.fulfill({status:201,json:{id}});}
       return r.fulfill({json:{items:created&&!removed?[{id,state:job().state}]:[]}});
     }
+    if(path==='/api/cv-builder/github-jobs'&&req.method()==='DELETE'){removed=true;return r.fulfill({json:{deleted:1,all:false}});}
     if(path.endsWith('/preview')){
       previewCount++; const b=req.postDataJSON();
       const payload={version:1,facts:[{id:fid,skill:'redis',level:'implementation',role:b.selections[0].role}],cv:b.segmentIds.includes('0')?[{id:'0',text:'Built a backend project'}]:[]};
       return r.fulfill({json:{payload,hash:'a'.repeat(64),json:JSON.stringify(payload)}});
     }
     if(path.endsWith('/generate')){expect(req.postDataJSON().hash).toBe('a'.repeat(64));generated=true;return r.fulfill({json:job().result});}
-    if(path===`/api/github/jobs/${id}`){if(req.method()==='DELETE'){removed=true;return r.fulfill({json:{deleted:true}});}return r.fulfill({json:job()});}
+    if(path===`/api/github/jobs/${id}`)return r.fulfill({json:job()});
     return r.fulfill({json:{items:[]}});
   });
   await page.goto('/');
@@ -75,4 +76,68 @@ test('github without App explains setup and callback code leaves URL immediately
   await expect(page).toHaveURL('http://127.0.0.1:5174/');
   await expect(page.getByRole('heading',{name:'Chưa cấu hình GitHub App'})).toBeVisible();
   expect(consumed).toBe(1);
+});
+
+test('github repository list renders five first and reveals the prefetched next page',async({page})=>{
+  let pageFourRequests=0;
+  await page.route('**/auth/**',r=>r.fulfill({json:{accessToken:'synthetic',expiresIn:3600,user:{id:'github-owner',email:'demo@example.invalid',fullName:'Demo'}}}));
+  await page.route('**/api/**',r=>{
+    const path=new URL(r.request().url());
+    if(path.pathname==='/api/admin/access')return r.fulfill({json:{role:'user',blocked:false}});
+    if(path.pathname==='/api/github/status')return r.fulfill({json:{configured:true,connected:true,login:'demo'}});
+    if(path.pathname==='/api/github/jobs')return r.fulfill({json:{items:[]}});
+    if(path.pathname==='/api/chat/contexts')return r.fulfill({json:{items:[]}});
+    if(path.pathname==='/api/github/repositories'){
+      const cursor=path.searchParams.get('cursor');
+      if(cursor==='page-4'){pageFourRequests++;return r.fulfill({json:{items:Array.from({length:5},(_,i)=>({repositoryId:i+16,name:`demo/repo-${i+16}`,private:false,state:'QUEUED'})),limited:false}});}
+      if(cursor==='page-2'||cursor==='page-3'){
+        const start=cursor==='page-2'?6:11,next=cursor==='page-2'?'page-3':'page-4';
+        return r.fulfill({json:{items:Array.from({length:5},(_,i)=>({repositoryId:start+i,name:`demo/repo-${start+i}`,private:false,state:'QUEUED'})),nextCursor:next,limited:false}});
+      }
+      return r.fulfill({json:{items:Array.from({length:5},(_,i)=>({repositoryId:i+1,name:`demo/repo-${i+1}`,private:false,state:'QUEUED'})),nextCursor:'page-2',limited:false}});
+    }
+    return r.fulfill({json:{items:[]}});
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:'GitHub & CV',exact:true}).click();
+  await expect(page.getByLabel(/demo\/repo-[1-5]/)).toHaveCount(5);
+  const more=page.getByRole('button',{name:'Xem thêm 5 repo'});
+  await expect(more).toBeVisible();
+  await more.click();
+  await expect(page.locator('.github-form fieldset .github-check')).toHaveCount(10);
+  await page.getByRole('button',{name:'Xem thêm 5 repo'}).click();
+  await expect(page.locator('.github-form fieldset .github-check')).toHaveCount(15);
+  expect(pageFourRequests).toBe(0);
+  await page.getByRole('button',{name:'Tải thêm 5 repo từ GitHub'}).click();
+  await expect(page.locator('.github-form fieldset .github-check')).toHaveCount(20);
+  expect(pageFourRequests).toBe(1);
+});
+
+test('saved GitHub runs can be deleted by selection or all at once',async({page})=>{
+  const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
+  let jobs=ids.map(id=>({id,state:'COMPLETED'}));const deletes:unknown[]=[];
+  await page.route('**/auth/**',r=>r.fulfill({json:{accessToken:'synthetic',expiresIn:3600,user:{id:'owner',email:'demo@example.invalid',fullName:'Demo'}}}));
+  await page.route('**/api/**',r=>{
+    const req=r.request(),path=new URL(req.url()).pathname;
+    if(path==='/api/admin/access')return r.fulfill({json:{role:'user',blocked:false}});
+    if(path==='/api/github/status')return r.fulfill({json:{configured:true,connected:false,chatCount:0}});
+    if(path==='/api/github/jobs')return r.fulfill({json:{items:jobs}});
+    if(path==='/api/cv-builder/github-jobs'&&req.method()==='DELETE'){
+      const body=req.postDataJSON();deletes.push(body);
+      if(body?.ids)jobs=jobs.filter(job=>!body.ids.includes(job.id));else jobs=[];
+      return r.fulfill({json:{deleted:body?.ids?.length??2,all:!body?.ids}});
+    }
+    return r.fulfill({json:{items:[]}});
+  });
+  await page.goto('/');await page.getByRole('button',{name:'GitHub & CV',exact:true}).click();
+  await expect(page.locator('.cv-collection-row')).toHaveCount(2);
+  await page.locator('.cv-collection-row input').first().check();
+  await page.getByRole('button',{name:'Xóa đã chọn (1)'}).click();
+  await page.getByRole('button',{name:'Xác nhận xóa',exact:true}).click();
+  await expect(page.locator('.cv-collection-row')).toHaveCount(1);
+  expect(deletes[0]).toEqual({ids:[ids[0]]});
+  await page.getByRole('button',{name:'Xóa tất cả lượt đã lưu',exact:true}).click();
+  await page.getByRole('button',{name:'Xác nhận xóa',exact:true}).click();
+  await expect(page.getByText('Chưa có lượt đối chiếu.')).toBeVisible();
+  expect(deletes[1]).toBeNull();
 });

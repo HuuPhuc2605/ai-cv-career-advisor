@@ -1,0 +1,386 @@
+"""Owner-bound CV authoring. Slow work uses durable jobs, never request tasks."""
+import os
+import logging
+import re
+import time
+from contextlib import asynccontextmanager
+from uuid import UUID, uuid4
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from pydantic import Field
+from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
+from app.clients import Sources, Storage
+from app.cache import BootstrapCache
+from app.domain import Strict, Profile, Selection, Section, compare, prepare, validate_sections, digest
+
+
+class Create(Strict):
+    id: UUID
+    githubJobId: UUID
+    cvRevisionId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
+
+
+class Version(Strict):
+    expectedVersion: int = Field(ge=1)
+
+
+class LayoutPreview(Version):
+    profile: Profile
+    selections: list[Selection] = Field(max_length=90)
+    sections: list[Section] = Field(max_length=30)
+
+
+class Save(LayoutPreview):
+    requestId: UUID
+
+
+class Generate(Version):
+    requestId: UUID
+    hash: str = Field(pattern=r'^[0-9a-f]{64}$')
+    acceptPartial: bool = False
+
+
+class Export(Version):
+    requestId: UUID
+
+
+class GithubJobDelete(Strict):
+    ids: list[UUID] | None = Field(None, min_length=1, max_length=500)
+
+
+def create_app(store=None, sources=None, storage=None, identity=current_user):
+    @asynccontextmanager
+    async def lifespan(app):
+        load_dotenv(override=False)
+        os.environ.setdefault('CV_BUILDER_MODEL', os.getenv('ADVISOR_MODEL', ''))
+        os.environ.setdefault('JWT_CLOCK_SKEW_SECONDS', '30')
+        app.state.store = store or Backend(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SECRET_KEY'])
+        if not store:
+            import httpx
+            app.state.store.http.timeout = httpx.Timeout(5)
+        app.state.sources = sources or Sources()
+        app.state.storage = storage or Storage()
+        app.state.cache = BootstrapCache()
+        try:
+            yield
+        finally:
+            app.state.cache.close()
+            for obj in (app.state.store, app.state.sources, app.state.storage):
+                if hasattr(obj, 'http'):
+                    obj.http.close()
+    app = FastAPI(title='CVision AI CV Builder', lifespan=lifespan)
+    logger = logging.getLogger('cv_builder.http')
+
+    @app.middleware('http')
+    async def request_timing(request: Request, call_next):
+        started = time.perf_counter()
+        started_ms = int(time.time() * 1000)
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            route = request.scope.get('route')
+            path = route.path if route else 'unmatched'
+            workflow_id = request.headers.get('x-cv-workflow-id', '')
+            try:
+                workflow_id = str(uuid.UUID(workflow_id))
+            except (ValueError, AttributeError):
+                workflow_id = path.rsplit('/', 1)[-1] if path.startswith('/cv-builder/jobs/') else ''
+            end_ms = int(time.time() * 1000)
+            logger.info('request_timing route=%s method=%s status=%s workflow_id=%s start_ms=%s end_ms=%s duration_ms=%.2f',
+                        path, request.method, status, workflow_id, started_ms, end_ms, (time.perf_counter()-started)*1000)
+
+    def op(user, action, **args):
+        try:
+            if action in ('create','save','delete'):
+                app.state.cache.invalidate(user)
+            result = app.state.store.rpc('cv_builder_operation', p_user_id=user, p_action=action, p_args=args)
+            if action in ('create','save','delete'):
+                app.state.cache.invalidate(user)
+            return result
+        except PersistenceError as error:
+            code = error.code if re.fullmatch(r'[A-Z0-9]{4,12}', error.code or '') else 'NETWORK'
+            logger.warning('CV Builder persistence failure action=%s status=%s code=%s', action, error.status, code)
+            if code in ('PGRST202', 'PGRST205', '42P01', '42883'):
+                raise HTTPException(503, f'CV Builder database function/table missing ({code}); apply the Builder migrations.') from None
+            if code == 'NETWORK':
+                raise HTTPException(503, 'CV Builder database unavailable; check the Supabase connection and retry.') from None
+            if code in ('P0002', '42501', '23505', '22023', 'P0001'):
+                if code == '22023' and action == 'approve':
+                    raise HTTPException(409, 'CV or source changed before approval. Reload the draft and review it again.') from None
+                api_failure(error)
+            raise HTTPException(503, f'CV Builder database operation failed (action={action}, code={code}).') from None
+
+    def verify(user, draft, live=False):
+        try:
+            if live:
+                source = app.state.sources.evidence(user, draft['github_job_id'])
+            else:
+                app.state.store.rpc('cv_builder_check_source', p_user=user, p_draft=draft['id'])
+                return draft['source']
+        except Exception:
+            raise HTTPException(409, 'Nguồn GitHub chưa khả dụng; kiểm tra liên kết/quyền và thử lại.') from None
+        if source != draft['source']:
+            raise HTTPException(409, 'Bằng chứng đã thay đổi; tạo hồ sơ từ lượt thu thập mới.')
+        return source
+
+    def pdf_metadata(user, job_id):
+        try:
+            return app.state.store.rpc('cv_builder_pdf_metadata', p_user=user, p_job=job_id,
+                p_version=None, p_revision=None)
+        except PersistenceError as error:
+            # Keep PDF preview/download available on databases that have not
+            # received the compact metadata migration yet. Every lookup stays
+            # owner scoped, and the same source fence is applied before/after IO.
+            if error.code not in ('PGRST202', '42883'):
+                api_failure(error)
+            logger.warning('CV Builder PDF metadata RPC unavailable; using owner-scoped fallback code=%s', error.code)
+            job = op(user, 'job', id=job_id)
+            if (job.get('kind') != 'export' or job.get('state') != 'COMPLETED'
+                    or not job.get('object_key')):
+                raise HTTPException(409, 'PDF chưa sẵn sàng hoặc đã cũ; hãy xuất lại PDF.') from None
+            draft = op(user, 'read', draftId=job['draft_id'])
+            if (draft.get('deleted_at') is not None or draft.get('approved_revision') is None
+                    or job.get('input_version') != draft.get('version')):
+                raise HTTPException(409, 'PDF chưa sẵn sàng hoặc đã cũ; hãy xuất lại PDF.') from None
+            source = verify(user, draft)
+            return {'draft_id': draft['id'], 'github_job_id': draft['github_job_id'],
+                'version': draft['version'], 'approved_revision': draft['approved_revision'],
+                'source': source, 'object_key': job['object_key']}
+
+    def list_drafts(user):
+        try:
+            return app.state.store.rpc('cv_builder_draft_list', p_user=user)
+        except PersistenceError as error:
+            if error.code in ('PGRST202','42883'):
+                # Compatibility with deployments before the labeled draft-list RPC.
+                return op(user,'list')
+            api_failure(error)
+
+    def payload(draft):
+        try:
+            return prepare(draft, os.environ['CV_BUILDER_MODEL'])
+        except (ValueError, KeyError):
+            raise HTTPException(422, 'Kiểm tra thông tin bắt buộc, lựa chọn bằng chứng và giới hạn nội dung.') from None
+
+    @app.get('/health')
+    def health():
+        return {'status': 'ok', 'service': 'cv-builder'}
+
+    @app.get('/ready')
+    def ready():
+        result = op('', 'health')
+        try:
+            app.state.storage.ready()
+        except Exception:
+            raise HTTPException(503, 'Private export storage unavailable') from None
+        return result
+
+    @app.get('/cv-builder/drafts')
+    def drafts(user: str = Depends(identity)):
+        return list_drafts(user)
+
+    @app.delete('/cv-builder/github-jobs')
+    def delete_github_jobs(body: GithubJobDelete | None = None, user: str = Depends(identity)):
+        try:
+            result = app.state.store.rpc('advisor_github_delete_jobs', p_user_id=user,
+                p_job_ids=[str(job_id) for job_id in body.ids] if body and body.ids else None)
+        except PersistenceError as error:
+            api_failure(error)
+        app.state.cache.invalidate(user)
+        return result
+
+    @app.get('/cv-builder/bootstrap')
+    def bootstrap(user: str = Depends(identity)):
+        cached = app.state.cache.get(user)
+        if cached is not None:
+            return cached
+        def rpc(name, **args):
+            return app.state.store.rpc(name, **args)
+        try:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                drafts = pool.submit(list_drafts, user)
+                cvs = pool.submit(rpc, 'parser_advisor_revisions', p_user_id=user, p_before=None)
+                jobs = pool.submit(rpc, 'advisor_github', p_user_id=user, p_action='list', p_args={})
+                status = pool.submit(rpc, 'advisor_github', p_user_id=user, p_action='status', p_args={})
+                value = {'drafts':drafts.result(), 'cvs':cvs.result(), 'jobs':jobs.result(), 'status':status.result()}
+            app.state.cache.put(user, value)
+            return value
+        except PersistenceError as error:
+            api_failure(error)
+
+    @app.get('/cv-builder/deletions/{draft_id}')
+    def deletion(draft_id: UUID, user: str = Depends(identity)):
+        return op(user, 'deletion_status', draftId=str(draft_id))
+
+    @app.post('/cv-builder/drafts', status_code=201)
+    def create(body: Create, user: str = Depends(identity)):
+        try:
+            app.state.sources.evidence(user, str(body.githubJobId))
+        except Exception:
+            raise HTTPException(409, 'Repo chưa đọc xong hoặc chưa có quyền truy cập.') from None
+        args = body.model_dump(mode='json', exclude_none=True)
+        args['draftId'] = args.pop('id')
+        # Seed exact CV source text to retain awards/languages/other sections.
+        sections = []
+        if body.cvRevisionId:
+            try:
+                cv = app.state.store.rpc('advisor_context', p_user_id=user, p_context={'kind': 'cv', 'cvRevisionId': body.cvRevisionId})['cv']
+                from app.domain import segments
+                sections = [{'id': 'original-' + str(i), 'title': 'CV gốc · ' + str(i+1),
+                             'content': s['text'], 'citations': [s['id']]} for i, s in enumerate(segments(cv))]
+                if len(sections) > 30 or sum(len(s['content']) for s in sections) > 40000:
+                    raise HTTPException(422, 'CV quá dài cho bản đầu; giữ nguyên bản gốc và rút gọn đầu vào.')
+            except PersistenceError as error:
+                api_failure(error)
+        return op(user, 'create', **args, sections=sections)
+
+    @app.get('/cv-builder/drafts/{draft_id}')
+    def read(draft_id: UUID, user: str = Depends(identity)):
+        draft = op(user, 'read', draftId=str(draft_id))
+        draft['comparison'] = compare(draft['source'], draft.get('cv'))
+        return draft
+
+    @app.put('/cv-builder/drafts/{draft_id}')
+    def save(draft_id: UUID, body: Save, user: str = Depends(identity)):
+        draft = op(user, 'read', draftId=str(draft_id))
+        verify(user, draft)
+        update = body.model_dump(mode='json')
+        candidate = {**draft, **update}
+        try:
+            # Allow partial profile during editing; validate source refs only when complete.
+            available = {f['id'] for f in compare(draft['source'], draft.get('cv'))}
+            if len({s.id for s in body.selections}) != len(body.selections) or any(s.id not in available for s in body.selections):
+                raise ValueError()
+            if all(candidate['profile'].get(k) for k in ('name','targetRole')) and body.sections:
+                validate_sections(update['sections'], payload(candidate), allow_owner_project_text=True)
+        except ValueError:
+            raise HTTPException(422, 'Nội dung hoặc dẫn chứng không hợp lệ.') from None
+        return op(user, 'save', draftId=str(draft_id), **update)
+
+    @app.post('/cv-builder/drafts/{draft_id}/preview')
+    def preview(draft_id: UUID, body: Version, user: str = Depends(identity)):
+        draft = op(user, 'read', draftId=str(draft_id))
+        verify(user, draft)
+        value = payload(draft)
+        return op(user, 'preview', draftId=str(draft_id), expectedVersion=body.expectedVersion, payload=value, hash=digest(value))
+
+    @app.post('/cv-builder/drafts/{draft_id}/generate', status_code=202)
+    def generate(draft_id: UUID, body: Generate, user: str = Depends(identity)):
+        draft = op(user, 'read', draftId=str(draft_id))
+        verify(user, draft, live=True)
+        if draft['version'] == body.expectedVersion and digest(payload(draft)) != body.hash:
+            raise HTTPException(409, 'Dữ liệu hoặc cấu hình đã thay đổi; xem và đồng ý lại.')
+        return op(user, 'generate', draftId=str(draft_id), **body.model_dump(mode='json'))
+
+    @app.post('/cv-builder/drafts/{draft_id}/pdf-preview')
+    def preview_pdf(draft_id: UUID, body: LayoutPreview, user: str = Depends(identity)):
+        from app.pdf import render
+        draft = op(user, 'read', draftId=str(draft_id))
+        verify(user, draft)
+        if draft['version'] != body.expectedVersion:
+            raise HTTPException(409, 'CV đã thay đổi; đọc lại bản đã lưu trước khi xem trước.')
+        candidate = {**draft, **body.model_dump(mode='json')}
+        prepared = payload(candidate)
+        try:
+            if body.sections:
+                validate_sections(candidate['sections'], prepared, allow_owner_project_text=True)
+        except ValueError:
+            raise HTTPException(422, 'Nội dung hoặc dẫn chứng không hợp lệ.') from None
+        data = render(candidate)
+        current = op(user, 'read', draftId=str(draft_id))
+        verify(user, current)
+        if current['version'] != draft['version']:
+            raise HTTPException(409, 'CV đã thay đổi trong khi dựng bản xem trước; hãy thử lại.')
+        return Response(data, media_type='application/pdf', headers={'Cache-Control': 'no-store',
+            'Content-Disposition': 'inline; filename="CV-preview.pdf"'})
+
+    @app.post('/cv-builder/drafts/{draft_id}/approve')
+    def approve(draft_id: UUID, body: Version, user: str = Depends(identity)):
+        draft = op(user, 'read', draftId=str(draft_id))
+        verify(user, draft)
+        try:
+            validate_sections(draft['sections'], payload(draft), allow_owner_project_text=True)
+        except ValueError:
+            raise HTTPException(422, 'Kiểm tra nội dung và dẫn chứng trước khi duyệt.') from None
+        return op(user, 'approve', draftId=str(draft_id), expectedVersion=body.expectedVersion,
+                  revisionId=str(uuid4()), contentHash=digest({'profile': draft['profile'], 'sections': draft['sections']}))
+
+    @app.post('/cv-builder/drafts/{draft_id}/export', status_code=202)
+    def export(draft_id: UUID, body: Export, user: str = Depends(identity)):
+        draft = op(user, 'read', draftId=str(draft_id))
+        verify(user, draft)
+        return op(user, 'export', draftId=str(draft_id), **body.model_dump(mode='json'))
+
+    @app.get('/cv-builder/jobs/{job_id}')
+    def job(job_id: UUID, user: str = Depends(identity)):
+        return op(user, 'job', id=str(job_id))
+
+    @app.get('/cv-builder/jobs/{job_id}/status')
+    def job_status(job_id: UUID, user: str = Depends(identity)):
+        try:
+            return app.state.store.rpc('cv_builder_job_status', p_user=user, p_job=str(job_id))
+        except PersistenceError as error:
+            # Older deployments may not have the compact status RPC migration.
+            # Fall back to the existing owner-scoped operation and return only
+            # fields required by the polling UI.
+            if error.code in ('PGRST202', '42883'):
+                logger.warning('CV Builder compact status RPC unavailable; using owner-scoped job fallback code=%s',
+                               error.code)
+                job = op(user, 'job', id=str(job_id))
+                return {
+                    'id': job['id'],
+                    'state': job['state'],
+                    'kind': job['kind'],
+                    'input_version': job['input_version'],
+                    'error_code': job.get('error_code'),
+                }
+            api_failure(error)
+
+    @app.get('/cv-builder/jobs/{job_id}/pdf')
+    def pdf(job_id: UUID, user: str = Depends(identity)):
+        started = time.perf_counter()
+        workflow_id = ''
+        metadata = pdf_metadata(user, str(job_id))
+        try:
+            source = app.state.sources.evidence(user, metadata['github_job_id'])
+            workflow_id = str(metadata['github_job_id'])
+        except Exception:
+            raise HTTPException(409, 'GitHub source unavailable; check access and retry.') from None
+        if source != metadata['source']:
+            raise HTTPException(409, 'Evidence changed; create a draft from a new collection.')
+        try:
+            data = app.state.storage.download(metadata['object_key'])
+        except Exception as error:
+            logger.warning('PDF storage read failed workflow_id=%s error_type=%s', job_id, type(error).__name__)
+            raise HTTPException(503, 'PDF download failed; please retry.') from None
+        current = pdf_metadata(user, str(job_id))
+        if any(current.get(field) != metadata.get(field) for field in
+               ('draft_id', 'github_job_id', 'version', 'approved_revision', 'source', 'object_key')):
+            raise HTTPException(409, 'PDF hoặc bằng chứng đã thay đổi; hãy tải lại trạng thái mới.')
+        response = Response(data, media_type='application/pdf', headers={'Cache-Control': 'no-store',
+            'Content-Disposition': 'attachment; filename="CV.pdf"'})
+        logger.info('workflow_result workflow_id=%s outcome=success', workflow_id)
+        logger.info('pdf_download workflow_id=%s duration_ms=%.2f bytes=%s', workflow_id, (time.perf_counter()-started)*1000, len(data))
+        return response
+
+    @app.delete('/cv-builder/drafts/{draft_id}', status_code=202)
+    def delete(draft_id: UUID, user: str = Depends(identity)):
+        op(user, 'delete', draftId=str(draft_id))
+        try:
+            return app.state.store.rpc('cv_builder_operation', p_user_id=user,
+                p_action='deletion_status', p_args={'draftId':str(draft_id)})
+        except PersistenceError as error:
+            if error.code == 'P0002':
+                return {'deleted':True,'deletionPending':False}
+            api_failure(error)
+
+    return app
+
+
+app = create_app()

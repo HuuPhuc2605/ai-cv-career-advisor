@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
+from uuid import UUID
 from dotenv import dotenv_values
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -21,6 +22,8 @@ def rows(store, table):
 
 
 def sync(store, reviewer):
+    reviewer = str(UUID(reviewer))
+    store.rpc('user_require_admin', p_actor=reviewer)
     careers = rows(store, 'careers')
     skills = {s['id']: s for s in rows(store, 'skills')}
     links = defaultdict(list)
@@ -48,8 +51,19 @@ def sync(store, reviewer):
             'source_uri': uri, 'collected_at': now, 'review_status': 'approved',
             'reviewed_by': reviewer, 'reviewed_at': now, 'data': data})
     # Validate every career before publishing any; batch writes are transactional.
-    if pending:
-        store.request('POST', 'matcher_catalog_versions', pending)
+    for reference in pending:
+        # The operational script uses the same audited state machine as the UI.
+        payload = {'careerId': reference['career_id'], 'title': reference['title'], 'sourceKind': 'catalog',
+            'language': 'en', 'sourceUri': reference['source_uri'], 'collectedAt': reference['collected_at'],
+            'level': 'reference', 'requirements': [{'description': r['description'], 'skillId': link['skill_id'],
+                'relationType': link['relation_type']} for r, link in zip(reference['data']['requirements'],
+                    sorted(links[reference['career_id']], key=lambda row: row['skill_id']))]}
+        draft = store.rpc('matcher_admin', p_actor=reviewer, p_operation='create',
+            p_args={'payload': payload, 'data': reference['data'], 'reason': 'Reviewed catalog sync'})
+        approved = store.rpc('matcher_admin', p_actor=reviewer, p_operation='approve',
+            p_args={'id': draft['id'], 'expectedVersion': draft['edit_version'], 'reason': 'Reviewed catalog sync'})
+        store.rpc('matcher_admin', p_actor=reviewer, p_operation='publish',
+            p_args={'id': draft['id'], 'expectedVersion': approved['edit_version'], 'reason': 'Reviewed catalog sync'})
     return {'careers': len(careers), 'published': len(pending), 'available': len(store.rpc('matcher_catalog_list'))}
 
 

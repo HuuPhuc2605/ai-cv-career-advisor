@@ -186,3 +186,12 @@ POST /api/documents?filename=cv.pdf forwards raw binary to Parser POST /document
 ## Permanent Parser quota failure — 2026-10-12
 
 Parser reason LLM_QUOTA_EXHAUSTED (quota provider theo ngày) được consumer xử lý thành FAILED trong một workflow_transition RPC: history PARSING→RETRYING (PARSE_FAILED)→FAILED (FAIL). Trạng thái RETRYING không được commit riêng nên scheduler không chạy retry cho quota ngày. DB error code vẫn PARSER_ERROR để tương thích các constraint hiện có; UI đọc reason từ Parser. Giữ kiểm attempt/workflowGeneration/CV trước xử lý event. Lỗi transient vẫn dùng retry handler cũ. Không yêu cầu migration mới cho đường này.
+
+
+## Admin — 2026-10-19
+
+GET /internal/admin/workflow/stats kiểm live User Admin và RPC workflow_admin_stats.
+Migration008 thêm publication_status check khi tạo reference workflow; replay giữ
+reference. HTTP filter kiểm user_access trực tuyến, lấy role từ owner thay env;
+blocked token403, status unavailable503. Không hủy worker đã nhận.
+Xem root architecture/admin-api-contract.md.

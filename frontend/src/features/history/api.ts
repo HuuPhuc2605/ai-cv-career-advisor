@@ -5,6 +5,16 @@ export type HistoryItem = { id: string; filename: string; createdAt: string; sta
   jobId?: string; taskId?: string; target?: string; mode?: string; score?: number };
 export type HistoryPage = { items: HistoryItem[]; nextCursor: string | null };
 const options = { authenticated: true, gateway: true };
+const listCache=new Map<string,HistoryPage>();
+let cacheOwner=apiClient.getSession()?.user.id;
+apiClient.subscribe(()=>{const owner=apiClient.getSession()?.user.id;if(owner!==cacheOwner){cacheOwner=owner;listCache.clear();}});
+if(typeof window!=='undefined')window.addEventListener('cvision:api-mutation',()=>listCache.clear());
+function listKey(tab:HistoryTab,filters:{q:string;kind:string;status:string}){
+  return `${cacheOwner||'anonymous'}:${tab}:${filters.q.trim()}:${filters.kind}:${filters.status}`;
+}
+export function cachedHistory(tab:HistoryTab,filters:{q:string;kind:string;status:string}){
+  const value=listCache.get(listKey(tab,filters));return value?{items:[...value.items],nextCursor:value.nextCursor}:undefined;
+}
 export const historyText = (value: unknown): string => {
   if (typeof value !== 'string' || !value || value.length > 100000) throw new ApiError('Dữ liệu lịch sử không hợp lệ.');
   return value;
@@ -37,7 +47,9 @@ export async function listHistory(tab: HistoryTab, filters: { q: string; kind: s
     }
     return item;
   });
-  return { items, nextCursor: data.nextCursor as string | null };
+  const page={ items, nextCursor: data.nextCursor as string | null };
+  if(!cursor){listCache.set(listKey(tab,filters),page);if(listCache.size>40)listCache.delete(listCache.keys().next().value!);}
+  return page;
 }
 export async function extractionDetail(cvId: string, jobId: string) {
   return record(await apiClient.request(`/documents/${encodeURIComponent(cvId)}/extractions/${encodeURIComponent(jobId)}`, options));

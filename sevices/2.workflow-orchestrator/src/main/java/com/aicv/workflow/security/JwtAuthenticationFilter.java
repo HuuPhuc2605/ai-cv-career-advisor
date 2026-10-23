@@ -22,6 +22,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
+    private final AccountAccess accountAccess;
 
     @Override
     protected void doFilterInternal(
@@ -35,6 +36,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (StringUtils.hasText(jwt)) {
                 UserPrincipal userPrincipal = tokenProvider.validateAndExtract(jwt);
                 if (userPrincipal != null) {
+                    userPrincipal = accountAccess.check(userPrincipal);
+                    if (userPrincipal == null) {
+                        response.setStatus(403);
+                        response.setContentType("application/json");
+                        response.getWriter().write("{\"error\":\"Account is blocked\"}");
+                        return;
+                    }
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userPrincipal, null, userPrincipal.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -42,7 +50,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception ex) {
-            log.error("Could not set user authentication in security context", ex);
+            SecurityContextHolder.clearContext();
+            response.setStatus(503);
+            response.setContentType("application/json");
+            response.getWriter().write("{\"error\":\"Account status unavailable\"}");
+            return;
         }
 
         filterChain.doFilter(request, response);

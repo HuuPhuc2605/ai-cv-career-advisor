@@ -33,11 +33,13 @@ services:
       WORKFLOW_SERVICE_HOST: workflow
       MATCHER_SERVICE_HOST: matcher
       ADVISOR_SERVICE_HOST: advisor
+      CV_BUILDER_SERVICE_HOST: cv-builder
       USER_SERVICE_PORT: 3001
       PARSER_SERVICE_PORT: 8001
       WORKFLOW_SERVICE_PORT: 8002
       MATCHER_SERVICE_PORT: 8005
       ADVISOR_SERVICE_PORT: 8003
+      CV_BUILDER_SERVICE_PORT: 8007
       ALLOWED_ORIGINS: http://127.0.0.1:${CVISION_WEB_PORT:-8080},http://localhost:${CVISION_WEB_PORT:-8080}
     depends_on:
       user-service: {condition: service_healthy}
@@ -146,6 +148,39 @@ services:
       JWT_CLOCK_SKEW_SECONDS: 30
     mem_limit: 512m
     cpus: 1
+
+  cv-builder:
+    <<: *runtime
+    profiles: [cv-builder]
+    image: cvision-cv-builder:local
+    build: {context: ., dockerfile: sevices/7.cv-builder-service/Dockerfile}
+    env_file: .local/docker/env/advisor.env
+    environment:
+      ADVISOR_INTERNAL_URL: http://advisor:8003
+      CV_BUILDER_STORAGE_BUCKET: cv-builder-exports
+      CV_BUILDER_REDIS_URL: redis://redis:6379/2
+      JWT_CLOCK_SKEW_SECONDS: 30
+    mem_limit: 512m
+    cpus: 1
+
+  cv-builder-worker:
+    <<: *runtime
+    profiles: [cv-builder]
+    image: cvision-cv-builder:local
+    build: {context: ., dockerfile: sevices/7.cv-builder-service/Dockerfile}
+    env_file: .local/docker/env/advisor.env
+    environment:
+      ADVISOR_INTERNAL_URL: http://advisor:8003
+      CV_BUILDER_STORAGE_BUCKET: cv-builder-exports
+    command: ["python", "-m", "app.worker"]
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; raise SystemExit(0 if time.time()-os.path.getmtime('/tmp/cv-builder-heartbeat')<180 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
 
   redis:
     <<: *runtime

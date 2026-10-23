@@ -20,6 +20,7 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
         else:
             settings = get_runtime_settings()
             os.environ['SUPABASE_URL'] = settings.supabase_url
+            os.environ['SUPABASE_SECRET_KEY'] = settings.supabase_secret_key
             os.environ['JWT_AUDIENCE'] = settings.jwt_audience
             store = Backend(settings.supabase_url, settings.supabase_secret_key)
             encoder = E5Encoder(settings.model_path, settings.model_cpu_threads)
@@ -35,6 +36,8 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
                 runtime.store.http.close()
 
     app = FastAPI(title='CVision AI Matcher', lifespan=lifespan)
+    from app.admin_api import attach_admin
+    attach_admin(app, identity)
 
     @app.get('/health')
     def health():

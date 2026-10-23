@@ -7,6 +7,7 @@ import { ChatPanel } from '../features/chat/ChatPanel';
 import { LiveChatPanel } from '../features/chat/LiveChatPanel';
 import { createSession } from '../features/chat/api';
 import { GithubPanel } from '../features/github/GithubPanel';
+import { CvBuilderPanel } from '../features/cv-builder/CvBuilderPanel';
 import type { Callback } from '../features/github/api';
 import { EditorPanel } from '../features/cv-editor/EditorPanel';
 import { AccountPanel } from '../features/account/AccountPanel';
@@ -31,7 +32,7 @@ import {
   Sparkles,
   ArrowLeft,
 } from 'lucide-react';
-export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history' | 'chat' | 'github';
+export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history' | 'chat' | 'github' | 'builder';
 export function WorkspacePage({
   view,
   onView,
@@ -80,14 +81,15 @@ export function WorkspacePage({
   const completed = step === 'result';
   if (user) {
     return <>
+      <div hidden={view !== 'builder'}><CvBuilderPanel key={user.id} active={view === 'builder'} onGithub={() => onView('github')} /></div>
       {view === 'chat' && <LiveChatPanel key={user.id} initialSessionId={chatId} />}
-      {view === 'github' && <GithubPanel callback={githubCallback} onCallbackDone={onGithubCallbackDone} onChat={id=>{
+      <div hidden={view !== 'github'}><GithubPanel key={user.id} active={view==='github'} callback={githubCallback} onCallbackDone={onGithubCallbackDone} onChat={id=>{
         void createSession({id:crypto.randomUUID(),title:'Tư vấn từ GitHub đã duyệt',context:{kind:'github',githubJobId:id}}).then(s=>{setChatId(s.id);onView('chat');}).catch(e=>setNotice(e instanceof Error?e.message:'Không tạo được chat.'));
-      }} />}
+      }} /></div>
       {notice && <p role="alert">{notice}</p>}
       <div hidden={view !== 'home'}><LiveParserPanel onParsed={artifact => { setMatchingCv(artifact); setMatchingJd(undefined); }} onDocumentChange={() => { setMatchingCv(undefined); setMatchingJd(undefined); setMatchingGeneration(n => n + 1); }} onMatch={() => onView('analysis')} /></div>
       <div hidden={view !== 'analysis'}><LiveMatchingPanel key={`${matchingCv?.jobId || 'new'}:${matchingGeneration}`} seed={matchingCv} jdSeed={matchingJd} active={view === 'analysis'} /></div>
-      {view === 'history' && <HistoryPage onContinue={(cv, jd) => { setMatchingCv(cv); setMatchingJd(jd); setMatchingGeneration(n => n + 1); onView('analysis'); }} />}
+      <div hidden={view !== 'history'}><HistoryPage key={user.id} active={view==='history'} onContinue={(cv, jd) => { setMatchingCv(cv); setMatchingJd(jd); setMatchingGeneration(n => n + 1); onView('analysis'); }} /></div>
       {view === 'account' && <><div className="page-heading"><div><span className="eyebrow">TÀI KHOẢN & QUYỀN RIÊNG TƯ</span>
         <h1>Thông tin và lựa chọn của bạn.</h1><p>Quản lý hồ sơ và quyền sử dụng dữ liệu tại một nơi.</p></div></div>
         <AccountPanel user={user} onUserChange={onUserChange} onDelete={reset} /></>}

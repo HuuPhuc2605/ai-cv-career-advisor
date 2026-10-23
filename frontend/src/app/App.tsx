@@ -161,6 +161,7 @@ export function App() {
     { id: 'history', label: 'Lịch sử', icon: History },
     { id: 'chat', label: 'Tư vấn AI', icon: Sparkles },
     { id: 'github', label: 'GitHub & CV', icon: Files },
+    { id: 'builder', label: 'Tạo CV & PDF', icon: Files },
     { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
   ] satisfies { id: WorkspaceView; label: string; icon: typeof Files }[] : [
     { id: 'home', label: 'Tổng quan', icon: LayoutDashboard },

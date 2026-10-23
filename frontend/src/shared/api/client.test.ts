@@ -6,6 +6,49 @@ const user = { id: 'user-1', email: 'fake@example.com', fullName: 'Fake' };
 const session = (token = 'access') => ({ accessToken: token, expiresIn: 3600, user });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+test('PDF download authenticates, refreshes once and preserves binary content', async () => {
+  let refreshes=0;
+  const client=createApiClient(async (input,init)=>{
+    if(String(input).endsWith('/login'))return json(session('old'));
+    if(String(input).endsWith('/session')){refreshes++;return json(session('new'));}
+    assert.equal(String(input),'/api/cv-builder/jobs/job/pdf');
+    if(new Headers(init?.headers).get('Authorization')!=='Bearer new')return json({detail:'expired'},401);
+    return new Response('%PDF-synthetic',{headers:{'Content-Type':'application/pdf'}});
+  });
+  await client.login(user.email,'synthetic');
+  assert.equal(await (await client.download('/cv-builder/jobs/job/pdf')).text(),'%PDF-synthetic');
+  assert.equal(refreshes,1);
+});
+
+test('workflow correlation header survives authenticated request and refresh retry', async () => {
+  let seen: string[] = [];
+  const client=createApiClient(async (input,init)=>{
+    if(String(input).endsWith('/login'))return json(session('old'));
+    if(String(input).endsWith('/session'))return json(session('new'));
+    seen.push(new Headers(init?.headers).get('X-CV-Workflow-ID')||'');
+    return new Headers(init?.headers).get('Authorization')==='Bearer new'?json({ok:true}):json({detail:'expired'},401);
+  });
+  await client.login(user.email,'synthetic');
+  await client.request('/cv-builder/jobs/job/status',{authenticated:true,gateway:true,headers:{'X-CV-Workflow-ID':'11111111-1111-4111-8111-111111111111'}});
+  assert.deepEqual(seen,['11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111']);
+});
+
+test('CV design preview retries POST with identical JSON and returns a PDF blob', async () => {
+  const bodies: unknown[]=[];
+  const client=createApiClient(async(input,init)=>{
+    if(String(input).endsWith('/login'))return json(session('old'));
+    if(String(input).endsWith('/session'))return json(session('new'));
+    assert.equal(init?.method,'POST');bodies.push(init?.body);
+    if(new Headers(init?.headers).get('Authorization')!=='Bearer new')return json({detail:'expired'},401);
+    return new Response('%PDF-preview',{headers:{'Content-Type':'application/pdf'}});
+  });
+  await client.login(user.email,'synthetic');
+  const body={expectedVersion:3,profile:{accentColor:'#13745B'},sections:[],selections:[]};
+  const result=await client.request('/cv-builder/drafts/id/pdf-preview',{method:'POST',body,authenticated:true,gateway:true,binary:true});
+  assert.ok(result instanceof Blob);assert.equal(await result.text(),'%PDF-preview');
+  assert.deepEqual(bodies,[JSON.stringify(body),JSON.stringify(body)]);
+});
+
 test('binary upload preserves body and idempotency key across a shared auth refresh', async () => {
   const bodies: unknown[] = [];
   const keys: (string | null)[] = [];

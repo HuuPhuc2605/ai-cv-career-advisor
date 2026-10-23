@@ -1,5 +1,45 @@
 # Thiết kế frontend CViva
 
+## Cache CV Builder và phân trang repository — 2026-10-22
+
+Menu Lịch sử, GitHub & CV, Tạo CV & PDF hiển thị dữ liệu cache trong bộ nhớ gắn
+tài khoản/phiên trước, đồng thời làm mới nền. Không lưu CV, repo, token hoặc cache
+cá nhân vào localStorage/IndexedDB. Logout/đổi tài khoản xóa cache; mutation chỉ
+báo thành công sau API xác nhận và invalidate phần dữ liệu liên quan. Cache không
+thay thế kiểm tra quyền backend.
+
+Repository hiển thị 5 mục đầu, prefetch tuần tự tối đa tổng 15 mục. “Xem thêm” mở
+ngay trang đã cache; sau mục 15, chỉ thao tác này mới yêu cầu trang tiếp từ
+GitHub. Lỗi giữ các trang đã có và cho retry cursor.
+
+Thẻ CV đã lưu hiển thị `profile.name` và `profile.targetRole`; tên PDF tải xuống
+cũng được tạo an toàn từ hai giá trị. Mô tả dự án phải đọc nội dung repository
+thật tại SHA đã pin (README và tệp chức năng liên quan), kèm citation đường dẫn/
+SHA, cho người dùng chỉnh sửa và duyệt. Không chạy mã repo/không gửi code hoặc
+diff cho Gemini. Khi nội dung không đủ căn cứ, yêu cầu người dùng bổ sung.
+
+## Đọc repo trước trong Builder — 2026-10-21
+
+Chọn ổn định 3s khi panel Builder hoạt động thì tạo job trong nền, không hiện
+“Đang đọc trước”, không khóa control, không tự chuyển lượt GitHub đang xem.
+Bấm đọc dùng chung job/request; gọi verifyFresh để kiểm quyền và HEAD trước
+khi nhận kết quả. Đổi tập repo đặt lại debounce; rời panel/unmount hủy timer.
+Không lưu điều phối vào localStorage, không tự gửi Gemini. Job đã được nhận
+có thể hoàn tất trong lịch sử dù lựa chọn đã đổi. Xóa lịch sử xóa lựa chọn và
+chờ request tạo đã gửi trước khi DELETE. Chỉ trạng thái server được hiển thị.
+User Timing github-click-to-review đo từ bấm tới REVIEW (không ghi repo/content).
+
+## CV Builder: màu và xem trước — 2026-10-21
+
+Workspace có panel Màu sắc & xem trước: sáu màu mẫu và color picker, ảnh tròn
+tùy chọn và dòng thông tin đầu CV. Màu preset là lựa chọn cho tài liệu, không đổi
+theme ứng dụng Stitch. Bản xem trước PDF dùng cùng renderer xuất, cập nhật sau
+500ms ngừng chỉnh sửa, bỏ response cũ và thu hồi object URL khi đổi/đóng/unmount.
+Nhãn phân biệt nội dung đang chỉnh sửa với bản đã lưu/duyệt; đổi thiết kế cần lưu
+và duyệt lại. Các control có label/radio/focus; mobile xếp dọc, không tràn ngang.
+Ảnh được crop160px trong trình duyệt, chỉ ở bộ nhớ và profile backend, không đưa
+vào localStorage/LLM. Xem architecture/cv-builder-api-contract.md từ repo root.
+
 Ngày chốt: 2026-10-02. Thiết kế đã được người dùng xác nhận qua brainstorming. Đã có UI React demo theo [ghi chú triển khai](ui-implementation.md); chưa tích hợp hoặc thay đổi backend.
 
 > Cập nhật UI 2026-10-15: thương hiệu CVision AI, dùng Stitch Alexandria với Noto Serif/Inter/Public Sans phục vụ cục bộ. Workspace trích xuất/CV–JD matching và shell đã thiết kế lại, thu gọn tài liệu sau xác nhận/kết quả, có khung mục tiêu và hỗ trợ bàn phím mobile. Không thay nghiệp vụ/backend. [Thiết kế và audit](workspace-redesign.md) thay các mô tả palette tím/demo-only cũ dưới đây trong phạm vi đã triển khai.
@@ -325,3 +365,17 @@ chặn; tài khoản thường truy cập đường dẫn Admin có lối về k
 Không tạo mật khẩu hay tài khoản Admin mới; giữ quyền server và API hiện có.
 Giữ semantic tokens Stitch đã xác minh, sáng/tối, focus menu/Escape và deep link.
 Kiểm chứng giao diện dùng dữ liệu giả lập; không thay thế nghiệm thu Supabase thật.
+
+## Saved CV and GitHub data deletion (2026-10-21)
+
+The authenticated CV Builder exposes separate confirmed actions for deleting saved drafts and GitHub collection jobs. Deleting a GitHub job also removes dependent CV drafts and GitHub chat context through database triggers. A CV draft remains as a minimal tombstone only while its stored PDF is being removed; the API reports pending cleanup until the database row is physically deleted. Personal bootstrap state is refreshed after successful deletion.
+
+## GitHub evidence review and saved-run controls (2026-10-21)
+
+The two GitHub/CV flows expose saved collection history with individual selection, select-all, delete-selected and delete-all actions. Delete-all removes saved runs but does not disconnect GitHub; the separate disconnect-and-purge action remains distinct. CV evidence is grouped by repo/commit, with one repo heading and short SHA, concise skill/status rows, basename-only path text and existing semantic status tokens. Keep status text distinct for non-color access and retain the full path as a title.
+
+## GitHub/CV pagination and CV infographic refresh (2026-10-21)
+
+GitHub and CV revision lists show their first page immediately. Remaining cursor pages are prefetched sequentially in memory; “Xem thêm” reveals a ready page immediately. Failed prefetch may be resumed. Semantic design tokens from Stitch remain the source for UI colors and status states.
+
+The CV export follows a Vietnamese editorial infographic direction based on `Modern Vietnamese CV Infographic Template.png`: pale-blue skill/contact sidebar, white content column, navy/blue section hierarchy and simple vector icons. Contact information and languages are user-entered and optional; categories organize skills. Skill activity labels state that they count months with observed repo evidence and do not represent work tenure. Existing CV content is carried into a newly formatted draft and does not replace the original revision.

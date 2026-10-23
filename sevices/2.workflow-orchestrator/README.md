@@ -420,3 +420,12 @@ Dùng scripts/start-workflow.ps1 và scripts/start-parser.ps1 từ root để gi
 ## Gemini model access fix — 2026-10-12
 
 HTTP404 LLM_UNAVAILABLE đã xác nhận model gemini-2.5-flash-lite không còn khả dụng cho tài khoản mới; GET metadata vẫn200 nên không chứng minh generateContent. Đổi model local/default/example sang gemini-3.1-flash-lite, giữ key/endpoint. HTTP404 reason LLM_MODEL_UNAVAILABLE không retry nội bộ; Workflow permanent failure để ngừng retry nghiệp vụ; UI thông báo dễ hiểu. Synthetic LlmClient schema/evidence PASS15,92s, chưa đạt dưới15s hoặc E2E. Parser105 PASS, Workflow31 PASS/3 SKIPPED. Xem doc/gemini-model-access-fix.md. Không thay quota/billing hoặc gửi CV thật.
+
+
+## Admin — 2026-10-19
+
+HTTP filter và CONNECT/SUBSCRIBE kiểm User-owner account state/role trực tuyến;
+ADMIN_USER_IDS không cấp quyền vượt bảng User mới. Bổ sung
+GET /internal/admin/workflow/stats và migration202610190008: chặn nguồn ngừng
+cho workflow mới, replay/pinned giữ snapshot. Runbook: doc/admin-implementation.md
+từ root; chưa cloud rollout.

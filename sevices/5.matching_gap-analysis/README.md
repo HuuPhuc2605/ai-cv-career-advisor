@@ -141,3 +141,13 @@ Người dùng xác nhận ánh xạ careers → career_skills → skills: ESSEN
 ## Matcher accuracy local-first — 2026-10-14
 
 Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
+
+
+## Admin — 2026-10-19
+
+Draft/catalog/skill APIs và metadata stats/audit theo root architecture/admin-api-contract.md.
+Migration202610190005 sau UserAdmin002; publication_status tách khỏi approved snapshot.
+Quyền/khóa được kiểm trực tuyến. Script sync_career_catalog --approved-by nay yêu cầu
+UUID Admin đang active và dùng audited RPC create/approve/publish; mỗi bước transaction
+riêng, lỗi giữ nháp để xem lại. Dockerfile.admin dùng image hiện chạy giữ core/model,
+không rollout candidate v3. Runbook doc/admin-implementation.md; chưa cloud migration/deploy.

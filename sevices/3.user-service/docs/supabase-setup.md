@@ -1,4 +1,4 @@
-﻿# User Service với Supabase
+# User Service với Supabase
 
 Trạng thái: backend đã triển khai; chưa áp dụng migration hoặc kiểm chứng E2E trên project Supabase thật. Frontend hiện vẫn là demo. User Service không cần MySQL, Redis, SMTP riêng, JWT secret tự ký hoặc AWS S3. Email do Supabase Auth gửi.
 
@@ -83,3 +83,12 @@ Sau migration/cấu hình, dùng tài khoản giả lập kiểm tra đăng ký 
 
 Frontend đã tích hợp auth/tài khoản qua proxy. Xem [hướng dẫn demo local](../../../frontend/docs/local-demo.md); dùng npm run doctor để kiểm tra Supabase. Mẫu email tại supabase/email-templates/. Runtime backend đã chạy trên local, nhưng project vẫn thiếu bảng trong schema cache và cấu hình email OTP; chưa kiểm chứng E2E tài khoản thật.
 
+
+
+## Admin — 2026-10-19
+
+Migration202610190002_admin.sql sau001: protected role/status, audit và RLS.
+API /admin/access, GET /admin/users, PUT /admin/users/{UUID}, /admin/user/{stats,audit}.
+JWT, CSRF, quyền trong RPC, expectedVersion và global lock bảo vệ Admin cuối cùng.
+Login/refresh/current kiểm blocked. Bootstrap riêng scripts/admin/bootstrap-first-admin.sql
+từ root; không API tự cấp quyền. Runbook doc/admin-implementation.md; chưa áp cloud.

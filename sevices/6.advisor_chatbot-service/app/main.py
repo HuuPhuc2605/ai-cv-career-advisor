@@ -1,13 +1,15 @@
 """Authenticated REST chat with durable claims and fail-closed source validation."""
 import asyncio
+import logging
 import os
+import time
 import httpx
 from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID, uuid4
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
 from app.pipeline import GeminiClient, build_context, validate_reply
@@ -59,7 +61,7 @@ def create_app(store=None, llm=None, identity=current_user):
         # include cold owner-read contracts and must not inherit chat's 3s limit.
         app.state.github_store = store or Backend(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SECRET_KEY'])
         if not store:
-            app.state.github_store.http.timeout = httpx.Timeout(8)
+            app.state.github_store.http.timeout = httpx.Timeout(5)
         app.state.llm = llm or GeminiClient(os.environ['GEMINI_API_KEY'], os.environ['ADVISOR_MODEL'])
         # Bound persistence independently; outer deadline does not extend a DB transaction.
         if not store:
@@ -74,6 +76,28 @@ def create_app(store=None, llm=None, identity=current_user):
                     resource.http.close()
 
     app = FastAPI(title='CVision AI Advisor', lifespan=lifespan)
+    logger = logging.getLogger('advisor.http')
+
+    @app.middleware('http')
+    async def request_timing(request, call_next):
+        started = time.perf_counter()
+        started_ms = int(time.time() * 1000)
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            route = request.scope.get('route')
+            path = route.path if route else 'unmatched'
+            workflow_id = getattr(request.state, 'workflow_id', '')
+            if not workflow_id:
+                workflow_id = request.scope.get('path_params', {}).get('job_id', '')
+            end_ms = int(time.time() * 1000)
+            logger.info('request_timing route=%s method=%s status=%s workflow_id=%s start_ms=%s end_ms=%s duration_ms=%.2f',
+                        path, request.method, status, workflow_id, started_ms, end_ms, (time.perf_counter()-started)*1000)
+    from cvision_runtime.admin import attach_stats
+    attach_stats(app, identity, 'advisor', lambda: app.state.store)
     from app.github_api import attach_github
     verify_github_chat = attach_github(app, identity)
 
@@ -155,7 +179,12 @@ def create_app(store=None, llm=None, identity=current_user):
                             history_size += cost
                 payload = {'language': 'auto', 'fallbackLanguage': body.language, 'question': body.question,
                            'context': context, 'recent': list(reversed(recent))}
-                value = await asyncio.to_thread(app.state.llm.generate, payload)
+                started = time.perf_counter()
+                try:
+                    value = await asyncio.to_thread(app.state.llm.generate, payload)
+                finally:
+                    logger.info('stage_timing stage=gemini_generation duration_ms=%.2f',
+                                (time.perf_counter()-started)*1000)
                 reply = validate_reply(value, sources)
                 if raw['binding']['kind'] == 'github':
                     from app.github_evidence import validate_suggestions

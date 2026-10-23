@@ -1,5 +1,9 @@
 # API Gateway local
 
+CV Builder preview: POST `/api/cv-builder/drafts/{UUID}/pdf-preview` forward tới
+Builder cố định, JWT/live account status/Origin/no-store/body limit64KB như các
+mutation CV khác. Không expose renderer qua GET hoặc URL upstream do client chọn.
+
 Node.js 22.14+, không có dependency npm ngoài. Copy .env.example thành .env nếu chưa có; điền SUPABASE_URL cùng project Auth. Chạy `npm.cmd start`, port 3000, bind 127.0.0.1. Tests: `npm.cmd test`.
 
 Docker chung: [DOCKER_README](../../DOCKER_README.md). HOST điều khiển bind
@@ -26,3 +30,12 @@ Thêm /api/chat/contexts (GET), /api/chat/sessions (GET/POST),
 64KB body limit và no-store giữ nguyên; không expose internal/RPC/WebSocket.
 Xem sevices/6.advisor_chatbot-service/README.md từ root. Cần SQL Advisor001 trước
 khi khởi động dùng thật; các ghi chú chưa có chat phía trên là lịch sử.
+
+
+## Admin — 2026-10-19
+
+Thêm allowlist /api/admin/* theo architecture/admin-api-contract.md từ root.
+Mọi API đã xác thực kiểm User /admin/access trực tuyến sau JWT, timeout5s, fail closed;
+mutation Admin cần CSRF. Overview probe fixed upstream health3s; stats theo owner.
+Không expose RPC hoặc legacy admin/internal tùy ý. Cần migration Admin trước rollout.
+Runbook: doc/admin-implementation.md từ root.

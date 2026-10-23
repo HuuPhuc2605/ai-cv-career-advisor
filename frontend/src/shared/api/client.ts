@@ -25,16 +25,20 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
   const listeners = new Set<() => void>();
   const publish = (next: AuthSession | null) => { session = next; listeners.forEach((listener) => listener()); };
   const clear = () => { generation++; refreshing = null; publish(null); };
-  async function raw(path: string, method: string, body?: unknown, token?: string, gateway = false, idempotencyKey?: string): Promise<unknown> {
+  async function raw(path: string, method: string, body?: unknown, token?: string, gateway = false, idempotencyKey?: string, binary = false, extraHeaders?: Record<string,string>): Promise<unknown> {
     let response: Response;
     try {
       response = await fetchImpl(gateway ? `/api${path}` : `/auth${path}`, {
         method, credentials: 'include', signal: AbortSignal.timeout(body instanceof Blob ? 90000 : 20000),
-        headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-CSRF-Protection': '1', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}), ...(body instanceof File ? { 'X-Document-Name': encodeURIComponent(body.name) } : {}) },
+        headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-CSRF-Protection': '1', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}), ...(body instanceof File ? { 'X-Document-Name': encodeURIComponent(body.name) } : {}), ...(extraHeaders || {}) },
         ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
       });
     } catch { throw new ApiError('Không kết nối được máy chủ. Kiểm tra kết nối và thử lại.'); }
     let value: unknown;
+    if (binary && response.ok) {
+      if (!response.headers.get('content-type')?.startsWith('application/pdf')) throw new ApiError('Máy chủ không trả tệp PDF.', response.status);
+      return response.blob();
+    }
     try { value = await response.json(); } catch { throw new ApiError('Máy chủ không trả JSON hợp lệ.', response.status); }
     if (!response.ok) {
       const error = record(value);
@@ -61,13 +65,15 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
     task.then(() => { if (refreshing === task) refreshing = null; }, () => { if (refreshing === task) refreshing = null; });
     return task;
   }
-  async function request(path: string, { method = 'GET', body, authenticated = false, retry = true, gateway = false, idempotencyKey }: { method?: string; body?: unknown; authenticated?: boolean; retry?: boolean; gateway?: boolean; idempotencyKey?: string } = {}): Promise<unknown> {
-    if (!authenticated) return raw(path, method, body, undefined, gateway, idempotencyKey);
+  async function request(path: string, { method = 'GET', body, authenticated = false, retry = true, gateway = false, idempotencyKey, binary = false, headers }: { method?: string; body?: unknown; authenticated?: boolean; retry?: boolean; gateway?: boolean; idempotencyKey?: string; binary?: boolean; headers?: Record<string,string> } = {}): Promise<unknown> {
+    const announceMutation=()=>{if(method!=='GET'&&typeof window!=='undefined')window.dispatchEvent(new Event('cvision:api-mutation'));};
+    if (!authenticated) return raw(path, method, body, undefined, gateway, idempotencyKey, binary, headers);
     const before = session || await refresh();
     const started = generation;
     try {
-      const value = await raw(path, method, body, before.accessToken, gateway, idempotencyKey);
+      const value = await raw(path, method, body, before.accessToken, gateway, idempotencyKey, binary, headers);
       if (started !== generation) throw new ApiError('Phiên đã thay đổi.', 401);
+      announceMutation();
       return value;
     } catch (error) {
       if (started !== generation || !(error instanceof ApiError) || error.status !== 401) throw error;
@@ -75,8 +81,9 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
       const next = session?.accessToken !== before.accessToken && session ? session : await refresh();
       if (next.user.id !== before.user.id || started !== generation) throw new ApiError('Tài khoản đã thay đổi.', 401);
       try {
-        const value = await raw(path, method, body, next.accessToken, gateway, idempotencyKey);
+        const value = await raw(path, method, body, next.accessToken, gateway, idempotencyKey, binary, headers);
         if (started !== generation) throw new ApiError('Phiên đã thay đổi.', 401);
+        announceMutation();
         return value;
       }
       catch (second) { if (second instanceof ApiError && second.status === 401) clear(); throw second; }
@@ -84,6 +91,11 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
   }
   return {
     request, refresh, clear,
+    download: async (path: string, headers?: Record<string,string>): Promise<Blob> => {
+      const value = await request(path, { authenticated: true, gateway: true, binary: true, headers });
+      if (!(value instanceof Blob)) throw new ApiError('Tệp tải xuống không hợp lệ.');
+      return value;
+    },
     getSession: () => session,
     subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     updateUser: (user: AccountUser) => { if (session?.user.id === user.id) publish({ ...session, user }); },

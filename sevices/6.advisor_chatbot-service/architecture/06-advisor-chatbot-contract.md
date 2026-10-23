@@ -96,3 +96,14 @@ Ngắt giữ lịch sử, chặn sử dụng mới. Deletejob xóa toàn bộ ch
 purgeconnection xóa mọi job/chatGitHub. Trigger tombstone dọn credential/oauth/job.
 RPC advisor_github chỉ service_role, SQL002; mã/diff không lưu DB, không gửiLLM.
 Runbook docs/github-setup.md nêu giới hạn và kiểm chứng chưa có App thật.
+
+## Nhận lượt đọc trước — 2026-10-21
+
+POST /github/jobs nhận thêm verifyFresh:boolean mặc định false. true chỉ được
+dùng với job đã tồn tại đúng owner/id/CV/repositoryIds; không tồn tại trả404,
+không tạo lại. Kiểm usable, quyền GitHub live, connection generation và HEAD
+các repo song song, sau IO đọc lại job để chặn unlink/delete/generation đổi.
+Trả {id,state,stale:boolean}; stale=true nghĩa HEAD khác SHA đã pin. Frontend
+tạo UUID mới để thu thập, không tự sửa snapshot cũ. false giữ idempotency cũ.
+Không thêm migration, cache quyền hay endpoint Gateway. Worker thu thập và
+consent Gemini giữ hợp đồng hiện có. Lượt đọc trước là job thật trong lịch sử.

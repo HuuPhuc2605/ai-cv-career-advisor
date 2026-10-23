@@ -3,15 +3,28 @@ import hashlib
 import logging
 import re
 import secrets
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from cvision_runtime.backend import PersistenceError, api_failure
 from app.github_client import GithubConfig, GithubError, GithubClient, token_client
 from app.github_evidence import canonical, cv_segments, digest, model_context, preview, validate_suggestions
+
+logger = logging.getLogger('advisor.github')
+
+
+def log_flow(workflow_id, stage, started, started_ms, **fields):
+    """Log one bounded workflow stage without including repository content."""
+    ended_ms = int(time.time() * 1000)
+    suffix = ''.join(f' {key}={value}' for key, value in fields.items())
+    logger.info('flow_timing workflow_id=%s stage=%s start_ms=%s end_ms=%s duration_ms=%.2f%s',
+                workflow_id, stage, started_ms, ended_ms,
+                (time.perf_counter() - started) * 1000, suffix)
 
 
 class Strict(BaseModel):
@@ -25,7 +38,8 @@ class Callback(Strict):
 
 class JobInput(Strict):
     id: UUID
-    cvRevisionId: str = Field(min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
+    verifyFresh: bool = False
+    cvRevisionId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
     repositoryIds: list[int] = Field(min_length=1, max_length=3)
 
 
@@ -68,21 +82,22 @@ def attach_github(app, identity):
             raise HTTPException(503, error.code) from None
         return config
 
-    def access(user, repos=None):
+    def access(user, repos=None, include_repositories=False):
         config = configured()
         credentials = op(user, 'credentials')
         client = token_client(config, credentials)
         try:
-            client.verify(credentials['github_id'], repos or [])
+            verified_repos = client.verify(credentials['github_id'], repos or [], installation_scope=include_repositories)
         except Exception:
             client.http.close()
             raise
-        return client, credentials
+        return (client, credentials, verified_repos) if include_repositories else (client, credentials)
 
     @app.exception_handler(GithubError)
     async def github_error(_request, error):
         from fastapi.responses import JSONResponse
-        return JSONResponse(status_code=409 if error.code in ('PERMISSION_REQUIRED', 'RELINK_REQUIRED', 'QUOTA') else 503,
+        status = 400 if error.code == 'INVALID_CURSOR' else 409 if error.code in ('PERMISSION_REQUIRED', 'RELINK_REQUIRED', 'QUOTA') else 503
+        return JSONResponse(status_code=status,
                             content={'detail': error.code})
 
     @router.get('/status')
@@ -123,11 +138,14 @@ def attach_github(app, identity):
         return op(user, 'disconnect', purge=purge, generation=str(uuid4()))
 
     @router.get('/repositories')
-    def repositories(user: str = Depends(identity)):
-        client, _ = access(user)
+    def repositories(cursor: str | None = Query(None, max_length=256), user: str = Depends(identity)):
+        # The credential is already bound to this authenticated owner. Listing the
+        # token's installations is sufficient; identity+full-repository verification
+        # here used to scan every repo twice before returning the first result.
+        credentials = op(user, 'credentials')
+        client = token_client(configured(), credentials)
         try:
-            repos, limited = client.repositories()
-            return {'items': list(repos.values())[:500], 'limited': limited or len(repos)>500}
+            return client.repositories_page(cursor)
         finally:
             client.http.close()
 
@@ -135,24 +153,68 @@ def attach_github(app, identity):
     def jobs(user: str = Depends(identity)):
         return op(user, 'list')
 
+    @router.get('/jobs/{job_id}/status')
+    def job_status(job_id: UUID, user: str = Depends(identity)):
+        try:
+            return app.state.github_store.rpc('advisor_github_job_status', p_user_id=user, p_job_id=str(job_id))
+        except PersistenceError as error:
+            # Older deployments may not have the compact status RPC migration yet.
+            # The existing owner-scoped read action has the same authorization and
+            # provides a safe compatibility path until PostgREST sees the migration.
+            if error.code in ('PGRST202', '42883'):
+                logger.warning('GitHub status RPC unavailable; using owner-scoped read fallback code=%s', error.code)
+                job = op(user, 'read', id=str(job_id))
+                return {
+                    'id': job['id'],
+                    'state': job['state'],
+                    'usable': job.get('usable') is True,
+                    'repos': [{key: repo[key] for key in ('repositoryId', 'name', 'state', 'sha', 'error', 'scope') if key in repo}
+                              for repo in job.get('repos', [])],
+                }
+            api_failure(error)
+
     @router.post('/jobs', status_code=201)
-    def create(body: JobInput, user: str = Depends(identity)):
+    def create(body: JobInput, request: Request, user: str = Depends(identity)):
+        request.state.workflow_id = str(body.id)
         if len(set(body.repositoryIds)) != len(body.repositoryIds) or any(i<=0 for i in body.repositoryIds):
             raise HTTPException(422, 'Invalid repositories')
         try:
             existing = op(user, 'read', id=str(body.id))
         except HTTPException as error:
-            if error.status_code != 404:
+            if error.status_code != 404 or body.verifyFresh:
                 raise
         else:
             if existing['cv_revision_id'] != body.cvRevisionId or {r['repositoryId'] for r in existing['repos']} != set(body.repositoryIds):
                 raise HTTPException(409, 'Request conflict')
+            if body.verifyFresh:
+                if not existing.get('usable'):
+                    raise HTTPException(409, 'RELINK_REQUIRED')
+                client, credentials = access(user, existing['repos'])
+                try:
+                    if credentials['generation'] != existing['connection_generation']:
+                        raise HTTPException(409, 'RELINK_REQUIRED')
+                    def unchanged(repo):
+                        commits = client.get(f"/repositories/{repo['repositoryId']}/commits", {'per_page': 1})
+                        return bool(commits) and commits[0]['sha'] == repo['sha']
+                    with ThreadPoolExecutor(max_workers=len(existing['repos'])) as pool:
+                        fresh = all(pool.map(unchanged, existing['repos']))
+                finally:
+                    client.http.close()
+                # Recheck deletion/unlink after external IO; never resurrect a job.
+                # Use the existing owner-bound read RPC; compact status is an
+                # optional rollout migration and must not gate activating a job.
+                current = op(user, 'read', id=str(body.id))
+                if not current.get('usable') or current['generation'] != existing['generation']:
+                    raise HTTPException(409, 'RELINK_REQUIRED')
+                return {'id': existing['id'], 'state': current['state'], 'stale': not fresh}
             return {'id': existing['id']}
-        client, credentials = access(user, [{'repositoryId': i} for i in body.repositoryIds])
+        started, started_ms = time.perf_counter(), int(time.time() * 1000)
+        client, credentials, repos = access(user, [{'repositoryId': i} for i in body.repositoryIds], include_repositories=True)
+        log_flow(str(body.id), 'github_permission_precheck', started, started_ms, repos=len(body.repositoryIds))
         try:
-            repos, _ = client.repositories()
             selected = [repos[i] for i in body.repositoryIds]
-            for repo in selected:
+            started, started_ms = time.perf_counter(), int(time.time() * 1000)
+            def pin_commit(repo):
                 try:
                     commits = client.get(f"/repositories/{repo['repositoryId']}/commits", {'per_page': 1})
                 except GithubError as error:
@@ -162,17 +224,25 @@ def attach_github(app, identity):
                 if not commits:
                     raise GithubError('EMPTY_REPOSITORY')
                 repo['sha'] = commits[0]['sha']
+                return repo
+            with ThreadPoolExecutor(max_workers=min(3, len(selected))) as pool:
+                selected = list(pool.map(pin_commit, selected))
+            log_flow(str(body.id), 'github_pin_commits', started, started_ms, repos=len(selected))
         finally:
             client.http.close()
-        return op(user, 'create', id=str(body.id), cvRevisionId=body.cvRevisionId, repos=selected,
-                  connectionGeneration=credentials['generation'], generation=str(uuid4()))
+        started, started_ms = time.perf_counter(), int(time.time() * 1000)
+        result = op(user, 'create', id=str(body.id), cvRevisionId=body.cvRevisionId, repos=selected,
+                    connectionGeneration=credentials['generation'], generation=str(uuid4()))
+        log_flow(str(body.id), 'github_job_enqueue', started, started_ms, repos=len(selected))
+        return result
 
     @router.get('/jobs/{job_id}')
     def read(job_id: UUID, user: str = Depends(identity)):
         job = op(user, 'read', id=str(job_id))
-        segments = cv_segments(job['cv'])
+        cv = job.get('cv') or {'data': {}}
+        segments = cv_segments(cv)
         job['segments'] = segments
-        job['omittedSegments'] = max(0, len(job['cv']['data'].get('sourceSegments', []))-len(segments))
+        job['omittedSegments'] = max(0, len(cv['data'].get('sourceSegments', []))-len(segments))
         # Full CV snapshot stays internal; previewable CV segments only.
         del job['cv']
         return job
@@ -193,6 +263,8 @@ def attach_github(app, identity):
     @router.post('/jobs/{job_id}/preview')
     def prepare(job_id: UUID, body: PreviewInput, user: str = Depends(identity)):
         job = op(user, 'read', id=str(job_id))
+        if job.get('cv') is None:
+            raise HTTPException(409, 'Lượt chỉ đọc repo được sử dụng tại Tạo CV & PDF.')
         try:
             payload = preview(job, [s.model_dump(mode='json') for s in body.selections], body.segmentIds)
         except (KeyError, ValueError):
@@ -213,7 +285,12 @@ def attach_github(app, identity):
         if digest(payload) != body.hash:
             raise HTTPException(409, 'Consent changed')
         try:
-            value = app.state.llm.generate(payload)
+            started = time.perf_counter()
+            try:
+                value = app.state.llm.generate(payload)
+            finally:
+                logging.getLogger('advisor.github').info('stage_timing stage=gemini_generation duration_ms=%.2f',
+                                                         (time.perf_counter()-started)*1000)
             result = validate_suggestions(value, payload)
             client, _ = access(user, job['repos'])
             client.http.close()
@@ -227,6 +304,8 @@ def attach_github(app, identity):
             raise HTTPException(503, 'Chưa tạo được gợi ý; dữ liệu đã duyệt vẫn được giữ.') from None
 
     app.include_router(router)
+    from app.builder_evidence_api import attach_builder_evidence
+    attach_builder_evidence(app, access)
     # Used by chat before sending provider requests. SQL separately checks generations.
     def verify_chat(user, raw):
         if raw['binding']['kind'] == 'github':

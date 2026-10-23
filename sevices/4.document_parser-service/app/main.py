@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from app.api.internal_router import router as internal_router
 from app.api.documents_router import router as documents_router
 from app.api.history_router import router as history_router
+from app.api.admin_router import router as admin_router
 from app.consumers.parse_request_consumer import consume_parse_requests, recover_jobs
 from app.consumers.deletion_consumer import consume_deletions
 from app.core.config import get_settings
@@ -48,6 +49,7 @@ app = FastAPI(
 app.include_router(internal_router)
 app.include_router(history_router)
 app.include_router(documents_router)
+app.include_router(admin_router)
 
 
 @app.get("/health")

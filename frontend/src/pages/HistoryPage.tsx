@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Clock3, FileText, History, LoaderCircle, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import { listHistory, extractionDetail, extractionList, revisionDetail, matchDetail, historyText } from '../features/history/api';
+import { listHistory, cachedHistory, extractionDetail, extractionList, revisionDetail, matchDetail, historyText } from '../features/history/api';
 import type { HistoryItem, HistoryTab } from '../features/history/api';
 import { record, ApiError } from '../shared/api/client';
 import { parseDocument, parseMatch } from '../features/matching/contracts';
@@ -19,7 +19,7 @@ const message = (error: unknown) => error instanceof ApiError && error.status ==
 type Detail = { item: HistoryItem; data?: Record<string, unknown>; result?: MatchResult; target?: string; reference?: Career;
   artifact?: ParsedArtifact; jdArtifact?: ParsedArtifact; superseded?: boolean; latestRevisionId?: string; state: string; jobId?: string };
 
-export function HistoryPage({ onContinue }: { onContinue: (cv: ParsedArtifact, jd?: ParsedArtifact) => void }) {
+export function HistoryPage({ onContinue, active=true }: { onContinue: (cv: ParsedArtifact, jd?: ParsedArtifact) => void; active?:boolean }) {
   const [tab, setTab] = useState<HistoryTab>('documents');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -34,11 +34,14 @@ export function HistoryPage({ onContinue }: { onContinue: (cv: ParsedArtifact, j
   const [opening, setOpening] = useState(false);
   const [attempts, setAttempts] = useState<Awaited<ReturnType<typeof extractionList>> | null>(null);
   const generation = useRef(0);
+  const wasActive=useRef(active);
   const detailHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{if(active&&!wasActive.current)setReload(value=>value+1);wasActive.current=active;},[active]);
   useEffect(() => { const timer = setTimeout(() => setSearch(query), 300); return () => clearTimeout(timer); }, [query]);
   useEffect(() => {
     const epoch = ++generation.current;
-    setBusy(true); setOpening(false); setError(''); setItems([]); setCursor(null); setDetail(null); setAttempts(null);
+    const cached=cachedHistory(tab,{q:search,kind,status});
+    setBusy(!cached); setOpening(false); setError(''); if(cached){setItems(cached.items);setCursor(cached.nextCursor);}else{setItems([]);setCursor(null);} setDetail(null); setAttempts(null);
     listHistory(tab, { q: search, kind, status }).then(page => { if (epoch === generation.current) { setItems(page.items); setCursor(page.nextCursor); } })
       .catch(error => { if (epoch === generation.current) setError(message(error)); })
       .finally(() => { if (epoch === generation.current) setBusy(false); });

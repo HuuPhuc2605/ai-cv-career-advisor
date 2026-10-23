@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from app.github_client import GithubClient, GithubError, GithubConfig
 from app.github_evidence import canonical, digest, extract, preview, validate_suggestions
-from app.github_worker import collect
+from app.github_worker import collect, readme_overview
 from app.main import create_app
 
 
@@ -49,13 +49,94 @@ def test_permissions_require_user_app_intersection_and_immutable_identity():
         if req.url.path=='/user':return httpx.Response(200,json={'id':7,'login':'changed-name'})
         if req.url.path=='/user/installations':return httpx.Response(200,json={'total_count':2,'installations':[{'app_id':42,'id':12},{'app_id':99,'id':99}]})
         if req.url.path=='/user/installations/12/repositories':return httpx.Response(200,json={'repositories':[{'id':8,'full_name':'org/private','private':True,'fork':False}]})
+        if req.url.path=='/repositories/8':return httpx.Response(200,json={'id':8,'full_name':'org/private','private':True,'fork':False})
+        if req.url.path=='/repositories/99':return httpx.Response(200,json={'id':99,'full_name':'org/uninstalled','private':False,'fork':False})
         raise AssertionError(req.url)
     client=GithubClient('not-real','42',transport=httpx.MockTransport(handler))
     assert client.verify(7,[{'repositoryId':8}])[8]['private']
     with pytest.raises(GithubError,match='RELINK_REQUIRED'):client.verify(9,[])
-    with pytest.raises(GithubError,match='PERMISSION_REQUIRED'):client.verify(7,[{'repositoryId':99}])
+    assert client.verify(7,[{'repositoryId':99}])[99]['name']=='org/uninstalled'
     assert '/user/installations/99/repositories' not in paths
     client.http.close()
+
+
+def test_repository_pages_return_five_then_continue_without_rescanning_repositories():
+    calls=[]
+    installations=[{'app_id':42,'id':12}]
+    repos=[{'id':i,'full_name':f'owner/repo-{i}','private':False,'fork':False} for i in range(1,12)]
+    client=GithubClient('not-real','42',transport=httpx.MockTransport(lambda _:httpx.Response(200,json={})))
+    def get(path,params=None):
+        calls.append((path,params))
+        if path=='/user/installations':return {'total_count':1,'installations':installations}
+        page=params['page'];size=params['per_page'];start=(page-1)*size
+        return {'total_count':len(repos),'repositories':repos[start:start+size]}
+    client.get=get
+    first=client.repositories_page()
+    second=client.repositories_page(first['nextCursor'])
+    third=client.repositories_page(second['nextCursor'])
+    assert [len(first['items']),len(second['items']),len(third['items'])]==[5,5,1]
+    assert [item['repositoryId'] for item in first['items']+second['items']+third['items']]==list(range(1,12))
+    assert first['nextCursor'] and second['nextCursor'] and third['nextCursor'] is None
+    pages=[params for path,params in calls if path.endswith('/repositories')]
+    assert [params['page'] for params in pages]==[1,2,3]
+    assert all(params['per_page']==5 for params in pages)
+    with pytest.raises(GithubError,match='INVALID_CURSOR'):
+        client.repositories_page('not-a-valid-cursor')
+    client.http.close()
+
+
+def test_repository_page_cursor_preserves_items_across_multiple_installations():
+    calls=[]
+    client=GithubClient('not-real','42',transport=httpx.MockTransport(lambda _:httpx.Response(200,json={})))
+    def get(path,params=None):
+        calls.append(path)
+        if path=='/user/installations':return {'total_count':2,'installations':[{'app_id':42,'id':12},{'app_id':42,'id':13}]}
+        count=3 if path.endswith('/12/repositories') else 5
+        values=[{'id':(12 if count==3 else 13)*100+i,'full_name':f'owner/repo-{i}','private':False,'fork':False} for i in range(count)]
+        return {'total_count':count,'repositories':values}
+    client.get=get
+    first=client.repositories_page()
+    second=client.repositories_page(first['nextCursor'])
+    assert len(first['items'])==5 and len(second['items'])==3
+    assert [r['repositoryId'] for r in first['items']+second['items']]==[1200,1201,1202,1300,1301,1302,1303,1304]
+    assert second['nextCursor'] is None
+    client.http.close()
+
+
+def test_compact_github_job_status_does_not_return_findings():
+    class StatusStore:
+        def rpc(self,name,**kwargs):
+            assert name=='advisor_github_job_status'
+            assert kwargs['p_user_id']=='owner'
+            return {'id':kwargs['p_job_id'],'state':'RUNNING','usable':True,
+                    'repos':[{'repositoryId':8,'name':'demo/repo','state':'COMPLETED','scope':{'files':5}}]}
+    from test_advisor import FakeLLM
+    job_id=str(uuid4())
+    with TestClient(create_app(StatusStore(),FakeLLM(),lambda:'owner')) as client:
+        response=client.get(f'/github/jobs/{job_id}/status')
+    assert response.status_code==200
+    assert response.json()['repos'][0]['scope']['files']==5
+    assert 'findings' not in response.json()['repos'][0]
+
+
+def test_github_job_status_falls_back_when_compact_rpc_migration_is_missing(caplog):
+    from cvision_runtime.backend import PersistenceError
+    from test_advisor import FakeLLM
+    job_id=str(uuid4())
+    class LegacyStatusStore:
+        def rpc(self,name,**kwargs):
+            if name=='advisor_github_job_status':raise PersistenceError(404,'PGRST202')
+            assert name=='advisor_github'
+            assert kwargs['p_action']=='read' and kwargs['p_args']=={'id':job_id}
+            return {'id':job_id,'state':'RUNNING','usable':True,'cv':{'data':{'private':'excluded'}},
+                    'repos':[{'repositoryId':8,'name':'demo/repo','state':'COMPLETED','scope':{'files':5},
+                              'findings':[{'skill':'private'}]}]}
+    with TestClient(create_app(LegacyStatusStore(),FakeLLM(),lambda:'owner')) as client:
+        response=client.get(f'/github/jobs/{job_id}/status')
+    assert response.status_code==200
+    assert response.json()=={'id':job_id,'state':'RUNNING','usable':True,
+                             'repos':[{'repositoryId':8,'name':'demo/repo','state':'COMPLETED','scope':{'files':5}}]}
+    assert 'PGRST202' in caplog.text
 
 
 def test_api_budget_quota_redirect_and_deadline():
@@ -107,6 +188,43 @@ def test_persistence_diagnostics_distinguish_network_schema_and_database(monkeyp
     assert 'private-owner' not in caplog.text and 'synthetic' not in caplog.text
 
 
+def test_create_github_job_logs_stages_and_enqueues(monkeypatch,caplog):
+    import logging
+    from cryptography.fernet import Fernet
+    from cvision_runtime.backend import PersistenceError
+    from test_advisor import FakeLLM
+    caplog.set_level(logging.INFO,logger='advisor.github')
+    for key,value in {'GITHUB_APP_ID':'42','GITHUB_CLIENT_ID':'synthetic','GITHUB_CLIENT_SECRET':'synthetic',
+                      'GITHUB_APP_SLUG':'demo','GITHUB_REDIRECT_URI':'http://127.0.0.1:8080/',
+                      'GITHUB_TOKEN_KEY':Fernet.generate_key().decode()}.items():monkeypatch.setenv(key,value)
+
+    class Store:
+        def rpc(self,name,**kwargs):
+            action=kwargs['p_action'];args=kwargs['p_args']
+            if action=='read':raise PersistenceError(404,'P0002')
+            if action=='credentials':return {'github_id':7,'generation':'generation','credential':'encrypted','expires_at':'2099-01-01T00:00:00+00:00'}
+            if action=='create':return {'id':args['id']}
+            raise AssertionError(action)
+
+    class Client:
+        http=httpx.Client()
+        def verify(self,github_id,selected,installation_scope=False):
+            assert github_id==7 and installation_scope
+            return {8:{'repositoryId':8,'name':'owner/repo','private':False,'fork':False}}
+        def get(self,path,params=None):return [{'sha':'a'*40}]
+
+    import app.github_api as github_api
+    monkeypatch.setattr(github_api,'token_client',lambda *_:Client())
+    job_id=str(uuid4())
+    with TestClient(create_app(Store(),FakeLLM(),lambda:'owner')) as client:
+        response=client.post('/github/jobs',json={'id':job_id,'repositoryIds':[8]})
+    assert response.status_code==201 and response.json()=={'id':job_id}
+    assert f'workflow_id={job_id}' in caplog.text
+    assert 'stage=github_permission_precheck' in caplog.text
+    assert 'stage=github_pin_commits' in caplog.text
+    assert 'stage=github_job_enqueue' in caplog.text
+
+
 def test_pinned_collect_excludes_symlink_and_unrelated_authors():
     import base64
     sha='a'*40
@@ -124,6 +242,35 @@ def test_pinned_collect_excludes_symlink_and_unrelated_authors():
     assert next(f for f in value['findings'] if f['skill']=='redis')['coverage']=='present'
 
 
+def test_readme_overview_uses_repository_description_and_feature_section():
+    overview=readme_overview('''# Campus Planner\n\nA web application for students to organize courses and assignments.\n\n## Features\n- Build a weekly timetable.\n- Track assignment deadlines.\n\n## Installation\nRun npm install.\n''')
+    assert 'A web application for students to organize courses and assignments.' in overview
+    assert 'Build a weekly timetable.' in overview
+    assert 'Track assignment deadlines.' in overview
+    assert 'Run npm install' not in overview
+
+
+def test_collect_persists_readme_summary_at_pinned_sha():
+    import base64
+    from urllib.parse import quote
+    sha='a'*40;readme_sha='c'*40
+    content=b'# Course Hub\n\nA platform for managing university courses.\n\n## Features\n- Browse courses.\n- Enroll in a course.\n'
+    class Client:
+        def get(self,path,params=None):
+            if path=='/repositories/8':return {'full_name':'org/course-hub','fork':False}
+            if path.endswith('/commits'):return []
+            if path.endswith('/pulls'):return []
+            if '/git/trees/' in path:return {'tree':[{'path':'README.md','type':'blob','mode':'100644','sha':readme_sha,'size':len(content)}]}
+            if path.endswith(readme_sha):return {'encoding':'base64','size':len(content),'content':base64.b64encode(content).decode()}
+            raise AssertionError(path)
+    value=collect(Client(),{'repositoryId':8,'sha':sha},7,None)
+    project=value['project']
+    assert project['sha']==sha and project['path']=='README.md'
+    assert 'managing university courses' in project['description']
+    assert 'Browse courses.' in project['description'] and 'Enroll in a course.' in project['description']
+    assert project['url']==f'https://github.com/org/course-hub/blob/{sha}/{quote("README.md",safe="/")}'
+
+
 def test_worker_retry_earlier_repo_finishes_when_last_repo_already_complete(monkeypatch):
     from app.github_worker import work
     from types import SimpleNamespace
@@ -131,6 +278,7 @@ def test_worker_retry_earlier_repo_finishes_when_last_repo_already_complete(monk
     job={'repos':[{'repositoryId':8,'state':'FAILED'},{'repositoryId':9,'state':'COMPLETED'}],'cv':{}}
     class Store:
         def rpc(self,_,**kw):
+            if _=='advisor_github_queue_age':return 5
             action,args=kw['p_action'],kw['p_args'];calls.append((action,args))
             if action=='next':return {'id':'job','user':'a'}
             if action=='claim':return job
@@ -151,6 +299,7 @@ def test_worker_permission_loss_discards_new_findings(monkeypatch):
     job={'repos':[{'repositoryId':8,'state':'QUEUED'}],'cv':{}}
     class Store:
         def rpc(self,_,**kw):
+            if _=='advisor_github_queue_age':return 5
             action,args=kw['p_action'],kw['p_args']
             if action=='next':return {'id':'job','user':'a'}
             if action=='claim':return job
@@ -189,7 +338,7 @@ def test_github_sql_owner_consent_revoke_delete_and_account_fences(monkeypatch):
            IF $1<>'a' THEN RAISE EXCEPTION 'Owner' USING ERRCODE='P0002'; END IF;
            RETURN '{"revisionId":"rev","confirmed":true,"data":{"documentType":"cv","sourceSegments":[{"sourceId":"s","text":"Redis"}]}}'; END $$;
           CREATE FUNCTION matcher_history(text,jsonb) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;''')
-        for name in ('202610170001_advisor.sql','202610170002_github.sql'):db.execute((root/'migrations'/name).read_text(encoding='utf-8'))
+        for name in ('202610170001_advisor.sql','202610170002_github.sql','202610210003_queue_age.sql'):db.execute((root/'migrations'/name).read_text(encoding='utf-8'))
         def op(action,user='a',**args):return db.execute('SELECT advisor_github(%s,%s,%s)',(user,action,Jsonb(args))).fetchone()[0]
         def chat(action,**args):return db.execute('SELECT advisor_operation(%s,%s,%s)',('a',action,Jsonb(args))).fetchone()[0]
         gen,jid,token=map(str,(uuid4(),uuid4(),uuid4()))

@@ -38,6 +38,14 @@ def inspect(config):
             checks['advisorEvidence'] = {'ready': True}
         except PersistenceError as error:
             checks['advisorEvidence'] = {'ready': error.code == 'P0002', 'code': error.code}
+        # An empty selection is rejected before any DELETE; 22023 proves the
+        # owner-scoped bulk-delete RPC is deployed without mutating data.
+        try:
+            backend.rpc('advisor_github_delete_jobs', p_user_id='00000000-0000-0000-0000-000000000000',
+                        p_job_ids=[])
+            checks['githubBulkDelete'] = {'ready': False, 'code': 'UNEXPECTED_SUCCESS'}
+        except PersistenceError as error:
+            checks['githubBulkDelete'] = {'ready': error.code == '22023', 'code': error.code}
     finally:
         backend.http.close()
     key = config['SUPABASE_SECRET_KEY']

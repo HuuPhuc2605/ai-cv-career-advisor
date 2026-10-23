@@ -17,6 +17,7 @@ async function fixture(t, handler) {
     if (handler) { const result = await handler(path, options); if (result !== undefined) return result; }
     if (path.startsWith('/auth/v1/token')) return { access_token: 'access', refresh_token: 'refresh', expires_in: 3600, user };
     if (path === '/auth/v1/user') return user;
+    if (path === '/rest/v1/rpc/user_access') return {userId:id,role:'user',blocked:false,version:0};
     if (path.startsWith('/rest/v1/profiles')) return [{ id, full_name: 'Test' }];
     if (path.startsWith('/rest/v1/training_consents')) return [];
     return null;
@@ -100,7 +101,7 @@ test('consent is false by default and requires actual boolean', async (t) => {
   const response = await request('/auth/profile/consent', undefined, { Authorization: 'Bearer access' }, 'GET');
   assert.equal((await response.json()).granted, false);
   assert.equal((await request('/auth/profile/consent', { granted: 'true' }, { Authorization: 'Bearer access' }, 'PUT')).status, 400);
-  assert.equal(calls.filter((call) => call.method === 'POST').length, 0);
+  assert.equal(calls.filter((call) => call.method === 'POST' && call.path.includes('training_consents')).length, 0);
 });
 
 test('invalid email/password/OTP rejected before provider requests', async (t) => {

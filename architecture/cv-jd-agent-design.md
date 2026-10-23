@@ -1,5 +1,71 @@
 # Thiết kế web phân tích và chỉnh sửa CV bằng AI
 
+## Bổ sung scope CV Builder — 2026-10-22
+
+CV Builder nhận diện draft theo tên + vị trí mục tiêu, đọc nội dung repository
+GitHub thật tại SHA đã pin để tạo mô tả dự án có citation cho người dùng duyệt,
+và dùng cache bộ nhớ gắn tài khoản cho các menu Lịch sử, GitHub & CV, Tạo CV &
+PDF. Repo list tải 5 mục đầu, prefetch tối đa 15, các trang sau chỉ tải theo
+yêu cầu người dùng. Không cache quyền; không chạy mã repo hoặc gửi code/diff cho
+Gemini; nội dung chưa đủ căn cứ cần người dùng bổ sung. Chi tiết hợp đồng và ranh
+giới lưu trữ tại [CV Builder](cv-builder-design.md) và
+[REST contract](cv-builder-api-contract.md). Thiết kế chưa triển khai.
+
+> 2026-10-21: Builder đọc trước âm thầm sau 3s lựa chọn repo ổn định, theo yêu cầu
+> người dùng. Bấm sớm dùng chung job; nhận kết quả kiểm lại quyền/connection/HEAD.
+> HEAD đổi thì thu thập mới; không tự gửi Gemini. Giữ job bền vững/lịch sử hiện có,
+> bỏ refresh bootstrap sau tạo job. Mục tiêu warm click-to-REVIEW <3s chưa là
+> cam kết latency mạng thật. Xem github-silent-prefetch-plan.md ở root.
+
+> 2026-10-21: Nếu compact status RPC chưa được áp dụng, việc xác nhận job chuẩn bị
+> phải dùng owner-bound GitHub job read hiện hữu; activation không được phụ thuộc
+> migration compact poll. Giữ kiểm connection/HEAD/deletion trước khi nhận.
+
+> CV Builder 2026-10-21: xem trước và chọn màu toàn CV, ảnh tròn tùy chọn, dòng
+> thông tin đầu CV theo ảnh mẫu người dùng. Thiết kế lưu cùng profile/version;
+> thay đổi cần lưu/duyệt lại. POST /cv-builder/drafts/{id}/pdf-preview dùng renderer
+> xuất thật và kiểm owner/source/CAS trước/sau; không ghi DB/object hoặc tự approve.
+> Ảnh/màu chỉ dùng tại Builder, loại khỏi Gemini. Xem doc/cv-appearance-preview.md.
+
+> PDF Builder cập nhật 2026-10-21 theo ảnh người dùng: icon riêng theo nội dung,
+> nền sidebar kéo hết vùng in A4, chữ 10.5–11pt và khoảng cách đo theo nội dung;
+> dự án liên tiếp cùng nhóm dùng một heading, nội dung dài tự phân trang.
+> Giữ ReportLab/Noto Sans, không thêm RDLC và không đổi dữ liệu đã duyệt.
+> Chi tiết: `doc/pdf-layout-fix-2026-10-21.md`.
+
+> Builder giữ mọi kỹ năng repo được chọn với role mine/partial, kể cả technology,
+> theo phản hồi người dùng 2026-10-20. Technology được phân biệt tự xác nhận,
+> không phải bằng chứng triển khai; không suy mức thành thạo/số năm/thành tích.
+
+> Cập nhật Builder sau rollout 2026-10-20: migration đã sẵn sàng, sửa Gemini400
+> bằng schema cấu trúc inline và giữ validation backend; UI không bắt duyệt dữ
+> liệu lại khi retry cùng version. API/worker/frontend đã cập nhật. Synthetic
+> PG local + Gemini thật + private Storage thật tải PDF200, chưa authenticated
+> browser E2E dữ liệu người dùng. Chi tiết doc/cv-builder-pdf-fix.md.
+
+> Trạng thái Builder 2026-10-20: code và kiểm thử local đã có; cloud thiếu
+> Advisor004/Builder001 RPC, chưa rollout API/worker. Bucket private và key kết nối
+> đã chuẩn bị; xem [chẩn đoán PDF](../doc/cv-builder-pdf-fix.md). Cần áp bundle SQL
+> trước khởi động, không coi tính năng PDF đã hoạt động trên cloud.
+
+## Cập nhật phạm vi CV Builder — 2026-10-20
+
+Người dùng đã xác nhận thêm service độc lập `sevices/7.cv-builder-service/`:
+đối chiếu kỹ năng GitHub với CV, xác nhận đóng góp, thu thập thông tin thiếu,
+biên soạn/chỉnh sửa/duyệt CV, lưu phiên bản và xuất PDF. Có hai luồng: bổ sung
+CV đã có và tạo mới từ repo khi chưa có CV. Bộ đọc GitHub tạm giữ tại Advisor;
+Parser giữ tài liệu gốc/revision trích xuất; Builder sở hữu bản nháp, phiên bản
+CV biên soạn và metadata PDF, thay ownership Advisor ở thiết kế ban đầu bên dưới.
+Hệ thống đích có bảy service; runtime chưa được thay đổi bởi nhiệm vụ lập kế hoạch.
+Quy tắc CV bắt buộc vẫn áp dụng matching, không áp dụng đầu vào tạo CV mới;
+Builder không tự đổi score hoặc tự tạo Parser revision.
+Phần dữ liệu, duyệt phiên bản và xuất PDF đã được người dùng duyệt;
+stack/renderer, hợp đồng kỹ thuật và tiêu chí nghiệm thu còn cần hoàn thiện.
+Tham chiếu [thiết kế](cv-builder-design.md);
+[kế hoạch](../github-cv-builder-plan.md). Không coi scope đã duyệt là đã có code,
+migration hoặc nghiệm thu. Các ràng buộc lịch sử sáu service/không xuất PDF từ
+GitHub được thay thế cho giai đoạn Builder; chat hiện tại giữ hợp đồng runtime.
+
 Ngày chốt: 2026-10-02. Trạng thái: thiết kế đã được người dùng xác nhận; chưa triển khai.
 
 ## 1. Phạm vi đã xác nhận
@@ -588,3 +654,43 @@ STORAGE_PROVIDER=supabase, API/worker recreate healthy; runtime adapter đã xá
 S3 credentials giữ cho lịch sử. Synthetic CV DOCX7.945s/JD DOCX4.922s, JSON và
 cleanup PASS; chưa browser/p80. Trạng thái Supabase rollout hoàn tất thay ghi chú
 blocked phía trên; mục tiêu đa số CV dưới5s vẫn chưa được chứng minh.
+
+## Mục tiêu performance GitHub/CV — 2026-10-21
+
+Mục tiêu UI cho thao tác chuyển bước là dưới 1 giây. Collection song song hóa các lần đọc độc lập với tối đa 6 luồng, đồng bộ ngân sách GitHub API, worker polling tối đa 500 ms khi rảnh (CV Builder 1 giây khi rảnh) và UI polling 750 ms. Đã bỏ một lượt gọi refresh không cần thiết sau khi collection/draft hoàn tất. Benchmark giả lập 94 request với độ trễ 20 ms/request, 50 tệp, đạt 448 ms; render PDF tổng hợp 8 mục có warm median 13.34 ms. Chưa có phép đo live GitHub/cloud hoặc p95 nên các số này không chứng minh SLO end-to-end dưới 1 giây; provider, DB, storage và mạng ngoài nằm ngoài giới hạn kiểm soát của UI.
+
+## Performance implementation decisions (2026-10-21)
+
+- List GitHub repositories in five-item pages and prefetch one following page after first render. Keep an explicit ?Xem th?m repo? control for progressive display; do not cache authorization or repository pages because GitHub access can be revoked independently of the app connection.
+- Reuse the validated repository map when creating a collection job. Repository browsing uses the current owner-bound token and requests only the page being displayed.
+- Keep PDF bytes private and streamed by CV Builder. Use a single owner-bound metadata/source RPC before the download, one live GitHub evidence validation, then a version/source recheck after storage IO. Do not mint a storage capability that could remain valid after source deletion/revocation.
+- Poll owner-bound compact job states during work; read full results once when a job completes. Record privacy-safe route/stage timing and report nearest-rank p50/p95 from observed logs. Synthetic timings are not production latency evidence.
+
+
+## End-to-end performance target: GitHub to PDF (2026-10-21)
+
+Target p95 machine processing time is <=30 seconds from accepted GitHub collection request to PDF response, excluding user idle/edit/consent intervals. This is not yet verified: current Docker logs had no route/stage timing records in the last 24 hours. GitHub collection is bounded at 110 seconds and serializes selected repositories; Gemini timeout is 35 seconds, source verification 20 seconds, and storage 15 seconds. These individual limits exceed the end-to-end target. Earlier synthetic measurements (448 ms GitHub fixture, 13.34 ms warm PDF render) do not establish real service latency. Measure queue, each repo, source checks, Gemini, PDF render/upload/download separately and report p50/p95 for at least 30 successful real-repo runs before making an SLO claim. Full audit: `doc/github-cv-builder-performance-audit-2026-10-21.md`.
+
+## PDF delivery and permanent saved-data deletion (2026-10-21)
+
+PDF access remains private and owner-bound. The compact metadata RPC is preferred; older deployments may use owner-scoped job/draft reads plus the database source fence, with matching version/source checks before and after storage IO. A saved CV draft is physically deleted after any queued PDF cleanup finishes; its tombstone remains only while needed to fence late uploads. Deleting a GitHub collection physically removes its job and invokes database triggers to purge dependent saved CVs and GitHub chat sessions. The UI confirms these destructive actions and reports when PDF cleanup is still pending.
+
+## CV Builder pagination and infographic PDF (2026-10-21)
+
+GitHub repositories are returned in five-item cursor pages. The client displays the first page immediately and sequentially prefetches later pages in memory. “Xem thêm” reveals the next ready page without a request wait; failed prefetch can resume from the failed cursor. CV revisions use the same reveal-on-demand pattern over Parser's existing 20-item pages. This cache is session memory only: do not persist private repository names, cursors, or access decisions across sessions, and do not treat it as an authorization cache.
+
+CV Builder exports a two-column A4 infographic with local Noto Sans, semantic navy/blue accents, vector section icons, optional contact fields, grouped skills, user-entered languages, and the usual CV sections. An existing CV revision remains an immutable source; the Builder creates a separate draft and transforms the source segments to the new template. Contact is optional; name and target role remain required. GitHub project blocks state the repository name, URL, and detected technologies, and ask the user to fill in project goal and their role instead of guessing from dependency/file evidence.
+
+The UI may show a qualified skill activity estimate: count distinct YYYY-MM values present in dated references attached to that skill. References are limited to the collector scope of the latest 20 authored commits and up to 10 eligible merged PRs; absence of dates is not zero experience. This metric describes observed repository activity only, not employment tenure, proficiency, or professional experience. Preserve that explanation in the editor and PDF.
+
+Repository names and links are added as local editable sections after generation and excluded from the Gemini request. Manually entered project text remains part of the exact consent preview like other profile fields.
+
+## Dự án nổi bật từ repo — 2026-10-21
+
+CV mới tự thêm mục Dự án nổi bật cho repo có kỹ năng đã được xác nhận mine/partial,
+ngay khi chọn vai trò. Nội dung gồm tên repo, mô tả từ các dấu vết triển khai/chức năng
+đã đọc, ngôn ngữ, công nghệ/công cụ và URL GitHub hợp lệ. Không suy diễn mục tiêu
+sản phẩm, thành tích hoặc phần đóng góp từ dependency. Bản nháp chỉ có technology
+nêu rõ công nghệ được ghi nhận và xác nhận, không khẳng định đã triển khai.
+Giữ nội dung người dùng đã sửa khi tập citation không đổi; repo-project-* vẫn được
+loại khỏi payload Gemini và phải lưu/duyệt trước khi xuất PDF.

@@ -134,8 +134,10 @@ def test_backend_signed_jwt_required_claims(monkeypatch):
             return SimpleNamespace(key=key.public_key())
     monkeypatch.setenv('SUPABASE_URL', 'https://identity.example.invalid')
     monkeypatch.setattr(auth, 'jwks', lambda: Keys())
+    state = {'blocked': False, 'role': 'user'}
+    monkeypatch.setattr(auth, 'backend', lambda: SimpleNamespace(rpc=lambda *a, **k: state))
     claims = {'sub': 'owner', 'iss': 'https://identity.example.invalid/auth/v1',
-              'aud': 'authenticated', 'exp': int(time.time()) + 60}
+              'aud': 'authenticated', 'role': 'authenticated', 'exp': int(time.time()) + 60}
     assert auth.current_user('Bearer ' + jwt.encode(claims, key, algorithm='ES256')) == 'owner'
     monkeypatch.setenv('JWT_CLOCK_SKEW_SECONDS', '30')
     assert auth.current_user('Bearer ' + jwt.encode({**claims, 'iat': int(time.time()) + 10}, key, algorithm='ES256')) == 'owner'
@@ -145,6 +147,16 @@ def test_backend_signed_jwt_required_claims(monkeypatch):
         with pytest.raises(HTTPException) as error:
             auth.current_user('Bearer ' + jwt.encode({**claims, **changes}, key, algorithm='ES256'))
         assert error.value.status_code == 401
+    state['blocked'] = True
+    with pytest.raises(HTTPException) as blocked:
+        auth.current_user('Bearer ' + jwt.encode(claims, key, algorithm='ES256'))
+    assert blocked.value.status_code == 403
+    def unavailable(*a, **k):
+        raise auth.PersistenceError(503)
+    monkeypatch.setattr(auth, 'backend', lambda: SimpleNamespace(rpc=unavailable))
+    with pytest.raises(HTTPException) as outage:
+        auth.current_user('Bearer ' + jwt.encode(claims, key, algorithm='ES256'))
+    assert outage.value.status_code == 503
 
 
 @pytest.mark.skipif(not os.getenv('ADVISOR_TEST_DSN'), reason='isolated PostgreSQL required')

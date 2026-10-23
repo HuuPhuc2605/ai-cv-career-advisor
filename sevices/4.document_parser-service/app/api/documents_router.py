@@ -31,9 +31,23 @@ async def current_user(authorization: str | None = Header(default=None)) -> str:
         claims = jwt.decode(token, key.key, algorithms=["ES256", "RS256"],
             issuer=url + "/auth/v1", audience=settings.jwt_audience,
             options={"require": ["exp", "sub", "iss", "aud"]})
-        return str(claims["sub"])
-    except Exception:
+    except jwt.PyJWKClientConnectionError:
+        raise HTTPException(503, 'Identity provider unavailable') from None
+    except (jwt.PyJWTError, ValueError):
         raise HTTPException(401, "Invalid authentication") from None
+    if claims.get('role') != 'authenticated':
+        raise HTTPException(401, 'Invalid authentication role')
+    from app.core.supabase import get_supabase, SupabaseError
+    user = str(claims['sub'])
+    try:
+        access = await asyncio.to_thread(get_supabase().request, 'POST', 'rpc/user_access', {'p_user_id': user})
+    except (SupabaseError, RuntimeError, ValueError):
+        raise HTTPException(503, 'Account status unavailable') from None
+    if not isinstance(access, dict) or not isinstance(access.get('blocked'), bool):
+        raise HTTPException(503, 'Account status unavailable')
+    if access['blocked']:
+        raise HTTPException(403, 'Account is blocked')
+    return user
 
 
 @router.get("/{cv_id}")

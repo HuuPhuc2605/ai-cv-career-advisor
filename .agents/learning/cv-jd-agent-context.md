@@ -1,5 +1,144 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## CV Builder: nhãn CV, mô tả repo có nguồn và cache menu — 2026-10-22
+
+Yêu cầu thiết kế mới: CV lưu/hiển thị theo tên và vị trí mục tiêu; dùng
+`profile.name` + `profile.targetRole` làm nhãn draft và tên PDF tải xuống đã
+chuẩn hóa, không dùng PII làm storage key. Mục dự án phải đọc nội dung GitHub
+thật tại SHA đã pin (README và tệp chức năng liên quan), có citation đường dẫn/
+SHA để người dùng sửa/duyệt. Không chạy mã hoặc gửi code/diff cho Gemini; không
+suy mục đích/vai trò/thành tích nếu thiếu nguồn—yêu cầu người dùng bổ sung.
+
+Menu Lịch sử, GitHub & CV, Tạo CV & PDF dùng cache trình bày trong bộ nhớ gắn
+tài khoản/phiên, làm mới nền, xóa khi logout/đổi tài khoản và invalidate sau
+mutation thành công. Cache không thay owner/source/approval checks và không lưu
+token/CV vào localStorage. Repo list tải 5 mục đầu, prefetch tối đa tổng 15; chỉ
+khi người dùng yêu cầu xem quá 15 mới gọi trang GitHub tiếp theo. Cursor lỗi có
+thể retry mà vẫn giữ trang đã tải. Thiết kế này chưa triển khai; thay ghi chú cũ
+về prefetch mọi trang và mô tả dự án chỉ dựa metadata/dấu vết.
+
+## Đọc trước repo âm thầm — 2026-10-21
+
+Người dùng duyệt cách A: lựa chọn repo ổn định 3 giây trong Builder đang mở thì
+tự tạo job thu thập, không thông báo đọc trước/khóa giao diện/tự chọn lượt.
+Bấm đọc sớm dùng chung request/job, chưa xong thì tiếp tục chờ như hiện tại.
+Nhận lại job kiểm quyền GitHub trực tuyến, connection generation và HEAD; HEAD
+đổi tạo lượt mới, không dùng dữ liệu cũ như dữ liệu mới. Giữ owner/deletion fence,
+SHA, consent trước Gemini. Không refresh bootstrap/repositories sau create.
+Job đã gửi vẫn có thể hoàn tất/lưu lịch sử khi đổi lựa chọn. Bộ nhớ điều phối chỉ
+thuộc panel/tài khoản; xóa lịch sử hủy lựa chọn và chờ request tạo đang chạy.
+Mục tiêu click-to-REVIEW dưới 3s cho dữ liệu chuẩn bị sẵn, không cam kết lượt lạnh.
+Kế hoạch và giới hạn: github-silent-prefetch-plan.md; đo thật SLO còn cần nghiệm thu.
+
+### Fix 503 xác minh lượt đọc trước
+
+Ảnh DevTools cho thấy job tạo nền trả201 rồi activation trả503. Nguyên nhân là
+activation cuối gọi `advisor_github_job_status`, migration compact status chưa
+có ở runtime này. Chuyển fence cuối sang RPC `advisor_github` action read vốn có,
+owner-bound và đã fence account deletion; vẫn kiểm usable/generation trước trả.
+Không thêm DDL, không bỏ kiểm HEAD/quyền. Service6: 38 PASS/2 integration SKIP.
+
+## CV: xem trước và chọn màu theo mẫu — 2026-10-21
+
+Người dùng yêu cầu xem trước và chọn màu toàn CV, bố cục ảnh mẫu hai cột với
+ảnh tròn, dòng thông tin đầu CV, sidebar liên hệ/kỹ năng/ngoại ngữ và cột nội dung.
+Profile thêm accentColor (HEX6), photoData (PNG/JPEG inline nhỏ, tùy chọn),
+headlineDetails. Lưu trong profile JSON cùng CAS/hash/revision, đổi thiết kế phải
+lưu và duyệt lại; không DDL. Ảnh và màu bị loại khỏi payload Gemini.
+POST /cv-builder/drafts/{id}/pdf-preview nhận expectedVersion/profile/selections/
+sections, kiểm owner/source/version trước và sau render, trả PDF no-store, không
+lưu hoặc tự approve. Frontend dùng đúng renderer xuất, debounce500ms và bỏ phản
+hồi cũ; nhãn xem trước ghi rõ nội dung đang chỉnh sửa. Màu sáng được làm đậm cho
+chữ/icon; nền là tint cùng màu. Bar ngoại ngữ chỉ theo CEFR/bản ngữ do người dùng
+ghi rõ, không suy năng lực. Noto Sans Bold đóng gói, không tải ảnh qua URL.
+Chi tiết doc/cv-appearance-preview.md.
+
+## PDF: icon theo nội dung và tận dụng A4 — 2026-10-21
+
+Người dùng yêu cầu sửa icon và khoảng trắng phía dưới PDF theo ảnh infographic
+đính kèm. Renderer ReportLab dùng icon vector riêng cho hồ sơ/công việc/học vấn/
+dự án/thành tích/ngoại ngữ và từng trường liên hệ. Nền sidebar thuộc page template,
+kéo tới lề dưới; frame có padding tường minh, body 10.5–11pt, spacing đo trước khi
+mở rộng một trang. Giữ phân trang và chữ Việt chọn được, không tự thêm nội dung
+để lấp khoảng trắng. Các dự án cùng nhóm có một heading, vẫn giữ từng dự án.
+Không đổi approval/revision/storage và không thêm RDLC/.NET. PDF đã xuất giữ nguyên;
+tải lại giao diện rồi tạo lượt PDF mới để nhận mẫu mới. Xem doc/pdf-layout-fix-2026-10-21.md.
+
+## CV Builder: phân trang nền và mẫu infographic — 2026-10-21
+
+Danh sách repo GitHub và CV hiển thị từng trang 5 repo / 20 CV. Sau khi nhận trang đầu,
+frontend lần lượt tải trước các trang còn lại trong nền và chỉ thêm vào danh sách khi người
+dùng bấm “Xem thêm”. Đây là cache trong bộ nhớ của phiên giao diện; không lưu quyền GitHub
+hay danh sách riêng tư bền vững. Nếu API từ chối trang nền, nút thử tải tiếp dùng cursor lỗi.
+
+PDF Builder dùng bố cục infographic hai cột: thông tin liên hệ, kỹ năng theo nhóm và ngoại
+ngữ ở cột phụ; giới thiệu, kinh nghiệm, học vấn, dự án, thành tích và các mục nguồn CV ở
+cột chính. Contact là tùy chọn; chỉ tên và vị trí mục tiêu bắt buộc. CV được chọn chỉ là
+nguồn để tạo một draft mới, không sửa revision CV gốc. Kỹ năng repo giữ citation và vai trò
+đã được người dùng xác nhận. Số tháng được ghi rõ là số tháng có dấu vết theo skill, tính từ
+các tháng YYYY-MM khác nhau trong tối đa 20 commit và 10 PR được đọc; đây không phải thời
+gian làm việc hay số năm kinh nghiệm. Mô tả repo là bản nháp dựa trên tên repo/kỹ năng được
+phát hiện, yêu cầu người dùng bổ sung mục tiêu và phần việc thực hiện.
+
+Các quyết định này thay cho ghi chú cũ về việc chỉ cung cấp CV đã xác nhận ở một trang hoặc
+không hiển thị bất kỳ ước lượng hoạt động nào; không suy diễn thâm niên nghề nghiệp.
+
+## Builder: technology được người dùng xác nhận — 2026-10-20
+
+Người dùng phản ánh chọn Java/Spring/JUnit nhưng facts chỉ còn Java. Nguyên nhân
+lọc level technology trong prepare và ba vị trí frontend. Đã giữ mọi selected
+mine/partial với level gốc; technology thêm verification=user_confirmed và
+implementationVerified=false, prompt không được nâng thành công việc triển khai.
+PromptVersion2 yêu cầu preview/consent mới, không tự gửi lại payload cũ. UI đồng
+bộ skill và section, giữ unsure/notmine ngoài CV. Đây là thay đổi quy tắc Builder,
+không thay Advisor GitHub/chat hoặc suy level từ dependency.
+
+## Builder: giữ kỹ năng đã chọn — 2026-10-20
+
+UI đồng bộ kỹ năng eligible từ selections vào section mục3; backend giữ lại
+skill mà model bỏ sót trước validator/finish. Không thay quy tắc mine/partial và
+implementation/contribution. version SQL vẫn CAS counter, UI gọi bản nháp/CV
+hiện tại để không đánh đồng lần save với số phiên bản CV phát hành.16backend/
+4browser PASS; không migration mới. Chi tiết doc/cv-builder-pdf-fix.md.
+
+## Builder biên soạn/PDF đã sửa sau rollout — 2026-10-20
+
+Runtime hiện có migration và container service7. Nguyên nhân job FAILED liên tiếp:
+Gemini400 với Pydantic full schema. Đã gửi schema cấu trúc inline, giữ kiểm tra
+Pydantic/dẫn chứng/số ở backend; UI giữ preview/consent nếu draft/version không
+đổi, chỉ hiển thị latest job mỗi loại.15backend/4browser PASS, synthetic PG local
++Gemini thật+Storage thật tải PDF200. Đã rollout API/worker/frontend; không tự
+retry dữ liệu cá nhân. Xem doc/cv-builder-pdf-fix.md. Ghi chú thiếu migration trước
+đây là trạng thái lịch sử, không còn mô tả runtime hiện tại.
+
+## Chẩn đoán PDF Builder — 2026-10-20
+
+Service7 có code/test local nhưng chưa được bật trong Docker. Probe cloud xác nhận
+Builder001 và Advisor004 RPC thiếu (404/PGRST202). Đã tạo bucket private
+cv-builder-exports/PDF6MB và sinh internal key trong .env Advisor bị ignore.
+Chưa áp DDL cloud vì không có SQL management connection. Bundle chuẩn bị bằng
+scripts/build-cv-builder-migrations.ps1 tại .local/cv-builder/cv-builder-reviewed.sql;
+chạy scripts/cv-builder-doctor.py rồi scripts/start-cv-builder.ps1 sau khi áp SQL.
+Chi tiết doc/cv-builder-pdf-fix.md. Không coi local PDF/PG tests là cloud E2E.
+
+## Phạm vi mới đã xác nhận — CV Builder, 2026-10-20
+
+Người dùng đã duyệt service độc lập `sevices/7.cv-builder-service/`, giữ hai luồng:
+(1) CV + repo → đối chiếu kỹ năng → xác nhận → biên soạn/duyệt → PDF;
+(2) repo không CV → xác nhận kỹ năng/dự án → bổ sung hồ sơ → biên soạn/duyệt → PDF.
+Builder sở hữu đối chiếu/xác nhận, hồ sơ bổ sung, bản nháp, phiên bản CV biên soạn
+và metadata tệp xuất; Parser giữ CV gốc/revision, bộ đọc GitHub giữ tại Advisor
+giai đoạn đầu. Không ghi chéo bảng, không thay điểm matching. Hệ thống đích bảy
+service; CV bắt buộc chỉ trong matching, không trong luồng tạo CV mới.
+Phạm vi này thay ràng buộc cũ sáu service và chỉ sao chép gợi ý GitHub, đồng thời
+thay ownership phiên bản CV/PDF ban đầu của Advisor. Runtime hiện chưa thay đổi.
+Người dùng đã duyệt dữ liệu/bằng chứng/biểu mẫu, snapshot/hash, đổi đầu vào phải
+duyệt lại và PDF từ đúng revision approved/private trong bản thiết kế; không hỏi lại.
+Thiết kế: `architecture/cv-builder-design.md`; kế hoạch:
+`github-cv-builder-plan.md`. Chưa code/migration/test cho Builder. Cần hợp đồng
+collection repo-only (hiện JobInput bắt buộc cvRevisionId), snapshot/consent/xóa
+dẫn xuất và review quyền trước triển khai. Stack/renderer/SLO cụ thể chưa chốt.
+
 Agent phải đọc toàn bộ tài liệu này trước mỗi nhiệm vụ viết hoặc sửa code trong repository, kể cả khi bắt đầu phiên làm việc mới. Đây là bản tổng hợp phạm vi và quyết định đã được người dùng xác nhận ngày 2026-10-02.
 
 ## Cách sử dụng
@@ -625,3 +764,39 @@ Người dùng xác nhận đã áp009; agent probe capability RPC và private b
 cho lịch sử; recreate API/worker healthy, runtime SupabaseStorageClient xác nhận.
 Synthetic CV DOCX7.945s/JD DOCX4.922s, JSON có dẫn chứng/cleanup PASS; chưa browser
 hoặc benchmark p80. Cập nhật này thay trạng thái migration009 bị chặn/S3 runtime.
+
+## Mục tiêu performance GitHub/CV — 2026-10-21
+
+Mục tiêu trải nghiệm là các thao tác chuyển bước phản hồi trong vòng 1 giây. Worker GitHub hiện chạy song song tối đa 6 request đọc commit/PR/blob; ngân sách API vẫn được khóa khi dùng đồng thời. GitHub worker lấy việc mỗi 500 ms; CV Builder worker dùng 500 ms sau khi xử lý việc và 1 giây khi hàng đợi rỗng. Giao diện làm mới trạng thái job mỗi 750 ms và bỏ refresh tổng hợp dư thừa sau khi tạo draft/đọc repo xong. Benchmark giả lập (94 request, mỗi request chờ 20 ms, đọc 50 tệp) mất 448 ms; đây không phải phép đo GitHub thật. Render PDF tổng hợp 8 mục có median 13.34 ms sau lượt đầu. Chưa đo p95 trên GitHub/cloud; full collection, Gemini, DB, tải PDF vẫn phụ thuộc mạng và chưa có cam kết end-to-end dưới 1 giây.
+
+## Performance implementation update (2026-10-21)
+
+GitHub repository listing now pages five repos at a time using an opaque cursor. The first page loads before background prefetch of one following page; a visible ?Xem th?m repo? action reveals each prefetched page and starts the next prefetch. The list endpoint no longer calls `/user` plus a full repository scan twice; create-job permission verification reuses the repository map returned by its verification call. No permission decisions or repository pages are cached, so disconnect/relink and GitHub revocation are not hidden behind a cache TTL.
+
+PDF download now uses one `cv_builder_pdf_metadata` RPC for owner/job/draft/approval/source validation, one live Advisor/GitHub evidence check, private storage download through Builder, then a version/source/owner recheck after IO. Migration `sevices/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql` is a rollout prerequisite and has not been applied to cloud. Advisor and Builder poll compact owner-bound job-status RPCs instead of returning full evidence/drafts every 750 ms; the full result is read once after completion. Advisor and Builder log route-template and stage durations without user IDs or document/provider content; `scripts/cv_performance_report.py` summarizes p50/p95. Live repo p50/p95 still require actual GitHub/Gemini/storage traffic after rollout; no end-to-end 30s guarantee is claimed.
+
+
+## SLO audit: GitHub → completed PDF under 30 seconds (2026-10-21)
+
+The target is machine processing p95 <=30s from accepted GitHub collection request through PDF response, excluding user idle/edit/consent time. Audit found no timing records in the last 24h of current Docker logs, so the target is unverified. Current configured ceilings permit GitHub collection 110s, Gemini 35s, source checks 20s, and storage 15s; GitHub repositories are processed sequentially and permission verification can rescan installations before/after collection. The earlier 448ms GitHub benchmark is synthetic; prior DevTools captures showed approve 3.91s, export 3.57s, PDF download 7.98s but are not a unified or statistically meaningful baseline. Bootstrap cache stores presentation data for 15s and is not an authorization/evidence cache. See `doc/github-cv-builder-performance-audit-2026-10-21.md` for stage breakdown, proposed measurement definition, and rollout/benchmark prerequisites. Do not claim p95 <=30s until at least 30 successful real-repo samples include one- and three-repo runs and correlate API/worker timings.
+
+
+## SLO performance implementation (2026-10-21)
+
+The accepted machine-processing target is p95 <=30s from accepted GitHub collection through PDF response, excluding user idle/edit/consent time. GitHub now checks installation membership once at collection creation, pins selected repo heads concurrently, collects selected repos concurrently (up to 3), and limits each repo to 2 concurrent API calls (6 total); the shared GitHub client caps collection at 22s, 4s per request, and 360 calls. Immediately before evidence persistence it checks selected immutable repository IDs directly; there is no cross-request permission cache. Builder evidence reads account status and compact evidence in parallel, then checks access to selected repos, avoiding the prior full job read. Builder edit/preview/approve/export use the owner-bound DB source fence; generation and PDF download retain live source checks. PDF worker checks source before render and once after upload, removing one duplicate call. Sources/Gemini/storage timeouts are 5/12/6 seconds; service DB HTTP timeout is 5 seconds. These are fail-fast ceilings, not guarantees that an external provider returns successfully within the SLO.
+
+Queue-age SQL RPCs were added in Advisor 202610210003_queue_age.sql and Builder 202610210002_queue_age.sql; include both with existing required migrations before rollout. Advisor/Builder API and worker stage logs carry the GitHub collection UUID as workflow_id; frontend propagates X-CV-Workflow-ID. scripts/cv_performance_report.py reports route/stage p50/p95 and successful workflow wall-clock p50/p95 from merged overlapping spans. Live p95 remains unverified until deployment and at least 30 successful real GitHub/Gemini/storage runs. Unit/build validation passed; local PostgreSQL integration cases were skipped when dedicated test DSNs were unavailable. No deployment or cloud migrations were performed.
+
+## PDF and permanent CV/GitHub deletion (2026-10-21)
+
+PDF preview/download must verify owner, completed export, current approval/version, and current GitHub evidence before storage read, then recheck the same metadata after IO. If the compact `cv_builder_pdf_metadata` RPC is not deployed, the API can use owner-scoped job/draft reads and `cv_builder_check_source` with the same before/after fence. Private storage errors must be logged without logging object keys or document data. Deleting a saved CV tombstones it while PDF cleanup is pending, then physically removes the draft row after the last object is deleted; GitHub job deletion removes the job row and source-purges derived CVs/chat context. Keep explicit confirmation in the UI and invalidate personal bootstrap caches after successful mutations.
+
+## GitHub history deletion and evidence grouping (2026-10-21)
+
+Both GitHub & CV and Create CV & PDF use the authenticated Builder `DELETE /cv-builder/github-jobs` endpoint to delete one or many selected collection jobs, or every saved job. The Advisor RPC validates ownership and the full selected ID set, locks the account, deletes jobs atomically, and existing database triggers purge dependent Builder drafts/PDF cleanup records and Advisor chat context. Builder invalidates the owner's bootstrap cache only after RPC success. Apply Advisor migration `202610210004_github_bulk_delete.sql`; the combined migration preparation script includes it. This operation does not unlink GitHub; the separate unlink-and-purge action remains available.
+
+The CV evidence review groups findings by repository and commit, displays the repository name and abbreviated SHA once, and shows a filename instead of repeating its full path. Redundant explanatory copy is removed. Coverage uses the existing semantic green/red/amber/neutral theme tokens; the labels retain distinct text for color-independent meaning. File path remains available on hover. These changes affect presentation only; evidence selection and LLM payload semantics are unchanged.
+
+
+## Dự án nổi bật từ repo — 2026-10-21
+

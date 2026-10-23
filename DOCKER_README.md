@@ -30,8 +30,12 @@ Frontend thật hiện hỗ trợ đăng nhập/upload/JSON; matching/advisor ch
   Compose không tạo lại tài khoản, database cloud hoặc tự chạy SQL migration.
   Broker/vhost của Workflow, Parser, Matcher phải giống nhau.
 - E5 cần artifact đã chuẩn bị tại `.local/models/multilingual-e5-small`:
-  `python sevices/5.matching_gap-analysis/scripts/prepare_model.py` nếu chưa có.
+  `python sevices/5.matching_gap-analysis/scripts/prepare_model.py --output .local/models/multilingual-e5-small` nếu chưa có.
   Build Matcher dùng wheelhouse CPU sẵn có hoặc tải dependencies chính thức.
+  Launcher dùng image `cvision-matcher:local` sẵn có nếu thiếu model local và in cảnh
+  báo; thay đổi source Matcher chỉ được đưa vào image sau khi chuẩn bị model và build
+  lại. Nếu thiếu cả model lẫn image, launcher dừng với lệnh chuẩn bị cụ thể. Thư mục
+  wheel cache không bắt buộc có sẵn; launcher tạo thư mục khi build Matcher.
 - Parser cần key Gemini còn quota và S3 credentials. Không mount AWS profile host;
   dùng các biến S3_ACCESS_KEY/S3_SECRET_KEY/S3_REGION/S3_BUCKET trong Parser `.env`.
 - Dừng các Workflow/Parser/Matcher và Parser worker đang chạy ngoài Docker khi sử

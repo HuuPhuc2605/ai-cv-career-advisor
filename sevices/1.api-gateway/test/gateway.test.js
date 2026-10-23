@@ -8,7 +8,7 @@ const close = (server) => new Promise((resolve) => { server.closeAllConnections(
 test('advisor routes use fixed authenticated upstream with bounded allowlist', async () => {
   const seen = [];
   const backend = http.createServer((req, res) => { seen.push([req.method, req.url]); req.resume(); res.end('{}'); });
-  const gateway = createGateway({ advisorPort: await listen(backend), verifyJwt: async () => ({ sub: 'test' }) });
+  const gateway = createGateway({ checkAccess: async () => ({role:'user',blocked:false}), advisorPort: await listen(backend), verifyJwt: async () => ({ sub: 'test' }) });
   const base = `http://127.0.0.1:${await listen(gateway)}`;
   const headers = { Authorization: 'Bearer synthetic' };
   const id = '00000000-0000-4000-8000-000000000001';
@@ -17,7 +17,7 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
       ['GET', '/chat/sessions'], ['GET', `/chat/sessions/${id}`], ['DELETE', `/chat/sessions/${id}`],
       ['POST', `/chat/sessions/${id}/messages`], ['GET','/github/status'], ['POST','/github/link'],
       ['POST','/github/callback'], ['GET','/github/repositories'], ['GET','/github/jobs'],
-      ['POST','/github/jobs'], ['GET',`/github/jobs/${id}`], ['DELETE',`/github/jobs/${id}`],
+      ['POST','/github/jobs'], ['GET',`/github/jobs/${id}`], ['GET',`/github/jobs/${id}/status`], ['DELETE',`/github/jobs/${id}`],
       ['POST',`/github/jobs/${id}/preview`], ['POST',`/github/jobs/${id}/generate`],
       ['POST',`/github/jobs/${id}/retry?repositoryId=8`], ['DELETE','/github/connection?purge=true']]) {
       assert.equal((await fetch(base + '/api' + path, { method, headers })).status, 200);
@@ -40,7 +40,7 @@ test('matching routes reach fixed Matcher/Parser/Workflow upstreams and reject w
     res.setHeader('Content-Type', 'application/json'); res.end('{}');
   });
   const port = await listen(backend);
-  const gateway = createGateway({ parserPort: port, matcherPort: port, workflowPort: port, verifyJwt: async () => ({ sub: 'test' }) });
+  const gateway = createGateway({ checkAccess: async () => ({role:'user',blocked:false}), parserPort: port, matcherPort: port, workflowPort: port, verifyJwt: async () => ({ sub: 'test' }) });
   const base = `http://127.0.0.1:${await listen(gateway)}`;
   const headers = { Authorization: 'Bearer synthetic', 'Content-Type': 'application/json' };
   try {
@@ -66,7 +66,7 @@ test('gateway forwards binary upload and identity without rewriting the body', a
     received = { path: req.url, body: Buffer.concat(chunks), token: req.headers.authorization };
     res.setHeader('Content-Type', 'application/json'); res.end('{"cvId":"test"}');
   });
-  const gateway = createGateway({ parserPort: await listen(backend), verifyJwt: async () => ({ sub: 'test' }) }); const port = await listen(gateway);
+  const gateway = createGateway({ checkAccess: async () => ({role:'user',blocked:false}), parserPort: await listen(backend), verifyJwt: async () => ({ sub: 'test' }) }); const port = await listen(gateway);
   try {
     const reply = await fetch(`http://127.0.0.1:${port}/api/documents?filename=test.pdf`, {
       method: 'POST', body: '%PDF-test', headers: { Authorization: 'Bearer fake' },
@@ -92,7 +92,7 @@ test('gateway keeps nested auth routes, CSRF and HttpOnly refresh cookies', asyn
     res.setHeader('Set-Cookie', 'cviva_refresh=fake; HttpOnly; Path=/auth; SameSite=Lax');
     res.end('{}');
   });
-  const gateway = createGateway({ userPort: await listen(backend) }); const port = await listen(gateway);
+  const gateway = createGateway({ checkAccess: async () => ({role:'user',blocked:false}), userPort: await listen(backend) }); const port = await listen(gateway);
   try {
     const reply = await fetch(`http://127.0.0.1:${port}/auth/register/verify`, {
       method: 'POST', body: '{}', headers: { 'X-CSRF-Protection': '1' },
