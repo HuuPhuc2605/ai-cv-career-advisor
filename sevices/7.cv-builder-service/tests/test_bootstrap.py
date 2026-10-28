@@ -181,11 +181,10 @@ def test_export_uses_approved_revision_without_rechecking_legacy_source():
 
     class Store:
         def rpc(self, name, **args):
-            assert name == 'cv_builder_operation'
-            if args['p_action'] == 'read':
+            if name == 'cv_builder_operation' and args['p_action'] == 'read':
                 return draft
-            if args['p_action'] == 'export':
-                return {'id': args['p_args']['requestId'], 'state': 'QUEUED', 'kind': 'export'}
+            if name == 'cv_builder_create_export_snapshot':
+                return {'id': args['p_request_id'], 'state': 'QUEUED', 'kind': 'export'}
             raise AssertionError((name, args))
 
     with TestClient(create_app(Store(), object(), object(), lambda: 'owner')) as client:

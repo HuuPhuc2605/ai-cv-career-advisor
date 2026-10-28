@@ -15,7 +15,7 @@ from cvision_runtime.backend import Backend, PersistenceError, api_failure, curr
 from app.clients import Sources, Storage
 from app.cache import BootstrapCache
 from app.config import configure_runtime
-from app.domain import Strict, Profile, Selection, Section, compare, prepare, validate_sections, digest
+from app.domain import Strict, Profile, Selection, Section, canonical, compare, prepare, validate_sections, digest
 from app.correlation import correlation_middleware
 
 
@@ -182,6 +182,17 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
         except (ValueError, KeyError):
             raise HTTPException(422, 'Kiểm tra thông tin bắt buộc, lựa chọn bằng chứng và giới hạn nội dung.') from None
 
+    def appearance_only_save(draft, body):
+        """Allow old drafts to change presentation without rereading stale sources."""
+        stored = Profile.model_validate(draft.get('profile') or {}).model_dump(mode='json')
+        incoming = body.profile.model_dump(mode='json')
+        for key in ('accentColor', 'photoData', 'headlineDetails'):
+            stored.pop(key, None)
+            incoming.pop(key, None)
+        return (canonical(stored) == canonical(incoming)
+                and canonical(draft.get('selections') or []) == canonical([item.model_dump(mode='json') for item in body.selections])
+                and canonical(draft.get('sections') or []) == canonical([item.model_dump(mode='json') for item in body.sections]))
+
     @app.get('/health')
     def health():
         return {'status': 'ok', 'service': 'cv-builder'}
@@ -263,6 +274,13 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
     @app.put('/cv-builder/drafts/{draft_id}')
     def save(draft_id: UUID, body: Save, user: str = Depends(identity)):
         draft = op(user, 'read', draftId=str(draft_id))
+        if appearance_only_save(draft, body):
+            try:
+                return app.state.store.rpc('cv_builder_save_appearance', p_user_id=user, p_draft=str(draft_id),
+                    p_expected_version=body.expectedVersion, p_request_id=str(body.requestId),
+                    p_profile=body.profile.model_dump(mode='json'))
+            except PersistenceError as error:
+                api_failure(error)
         verify(user, draft)
         update = body.model_dump(mode='json')
         candidate = {**draft, **update}
@@ -317,23 +335,43 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
     @app.post('/cv-builder/drafts/{draft_id}/approve')
     def approve(draft_id: UUID, body: Version, user: str = Depends(identity)):
         draft = op(user, 'read', draftId=str(draft_id))
-        verify(user, draft)
         try:
             validate_sections(draft['sections'], payload(draft), allow_owner_project_text=True)
         except ValueError:
             raise HTTPException(422, 'Kiểm tra nội dung và dẫn chứng trước khi duyệt.') from None
+        revision_id, content_hash = str(uuid4()), digest({'profile': draft['profile'], 'sections': draft['sections']})
+        try:
+            verify(user, draft)
+        except HTTPException as error:
+            if error.status_code != 409:
+                raise
+            # A legacy draft can have a stale source after an appearance-only
+            # save. The snapshot RPC checks that content/sections still match
+            # the last approved revision before allowing this fallback.
+            try:
+                return app.state.store.rpc('cv_builder_approve_snapshot', p_user_id=user, p_draft=str(draft_id),
+                    p_expected_version=body.expectedVersion, p_revision_id=revision_id,
+                    p_content_hash=content_hash)
+            except PersistenceError as snapshot_error:
+                if snapshot_error.code in ('PGRST202', 'PGRST205', '42883'):
+                    raise HTTPException(503, 'CV Builder thiếu migration duyệt snapshot cũ; chạy migration 202610280002 rồi thử lại.') from None
+                api_failure(snapshot_error)
         return op(user, 'approve', draftId=str(draft_id), expectedVersion=body.expectedVersion,
-                  revisionId=str(uuid4()), contentHash=digest({'profile': draft['profile'], 'sections': draft['sections']}))
+                  revisionId=revision_id, contentHash=content_hash)
 
     @app.post('/cv-builder/drafts/{draft_id}/export', status_code=202)
     def export(draft_id: UUID, body: Export, user: str = Depends(identity)):
         draft = op(user, 'read', draftId=str(draft_id))
-        # An approved revision is an immutable export snapshot.  Do not
-        # re-fence it against the current GitHub/CV source: old drafts must
-        # remain exportable after a source/schema redesign.
         if not draft.get('approved_revision'):
             raise HTTPException(409, 'Cần duyệt CV trước khi xuất PDF.')
-        return op(user, 'export', draftId=str(draft_id), **body.model_dump(mode='json'))
+        try:
+            return app.state.store.rpc('cv_builder_create_export_snapshot', p_user_id=user,
+                p_draft=str(draft_id), p_expected_version=body.expectedVersion,
+                p_request_id=str(body.requestId))
+        except PersistenceError as error:
+            if error.code in ('PGRST202', 'PGRST205', '42883'):
+                raise HTTPException(503, 'CV Builder thiếu migration xuất PDF snapshot; chạy migration 202610280004 rồi thử lại.') from None
+            api_failure(error)
 
     @app.get('/cv-builder/jobs/{job_id}')
     def job(job_id: UUID, user: str = Depends(identity)):

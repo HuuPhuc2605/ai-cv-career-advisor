@@ -9,7 +9,11 @@ $paths = @(
   'sevices/7.cv-builder-service/migrations/202610210002_queue_age.sql',
   'sevices/7.cv-builder-service/migrations/202610210004_hard_delete_drafts.sql',
   'sevices/7.cv-builder-service/migrations/202610220001_draft_list.sql',
-  'sevices/6.advisor_chatbot-service/migrations/202610210004_github_bulk_delete.sql'
+  'sevices/6.advisor_chatbot-service/migrations/202610210004_github_bulk_delete.sql',
+  'sevices/7.cv-builder-service/migrations/202610280001_appearance_only_save.sql',
+  'sevices/7.cv-builder-service/migrations/202610280002_approve_saved_snapshot.sql',
+  'sevices/7.cv-builder-service/migrations/202610280003_claim_export_snapshot.sql',
+  'sevices/7.cv-builder-service/migrations/202610280004_export_snapshot_lifecycle.sql'
 )
 $parts = foreach ($path in $paths) {
   '-- Source: ' + $path

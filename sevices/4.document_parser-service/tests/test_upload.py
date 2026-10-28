@@ -121,10 +121,30 @@ def test_document_status_does_not_expose_other_task(monkeypatch):
     app.dependency_overrides[current_user] = lambda: "owner"
     store = Mock()
     store.latest.return_value = {"task_id": "old-task"}
+    store.pending_workflow.return_value = None
     monkeypatch.setattr("app.api.documents_router.get_job_store", lambda: store)
     try:
         response = TestClient(app).get("/documents/cv?taskId=new-task")
         assert response.status_code == 404
         store.latest.assert_called_once_with("cv", "owner")
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize('previous_job', [None, {"task_id": "old-task", "state": "COMPLETED"}])
+def test_document_status_returns_pending_while_parser_job_is_being_created(monkeypatch, previous_job):
+    app.dependency_overrides[current_user] = lambda: "owner"
+    store = Mock()
+    store.latest.return_value = previous_job
+    store.pending_workflow.return_value = {"task_id": "new-task", "version": 1}
+    monkeypatch.setattr("app.api.documents_router.get_job_store", lambda: store)
+    try:
+        response = TestClient(app).get("/documents/cv?taskId=new-task")
+        assert response.status_code == 200
+        assert response.json() == {
+            "jobId": None, "taskId": "new-task", "state": "PENDING",
+            "documentVersion": 1, "result": None,
+        }
+        store.pending_workflow.assert_called_once_with("cv", "owner", "new-task")
     finally:
         app.dependency_overrides.clear()

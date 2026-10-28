@@ -157,6 +157,7 @@ def create_app(store=None, llm=None, identity=current_user):
         claim = await op(user, 'claim', **args, question=body.question, language=body.language)
         if claim['cached']:
             return claim['turn']
+        stage = 'context'
         try:
             async with asyncio.timeout(18):
                 raw = await op(user, 'context', sessionId=str(session_id))
@@ -164,7 +165,9 @@ def create_app(store=None, llm=None, identity=current_user):
                 # Permission check may race disconnect; recheck SQL generation before send.
                 if raw['binding']['kind'] == 'github':
                     raw = await op(user, 'context', sessionId=str(session_id))
+                stage = 'build_context'
                 context = build_context(raw, body.question)
+                stage = 'history'
                 history = await op(user, 'read', sessionId=str(session_id), limit=12)
                 sources = context['sources']
                 # Include bounded self-reports; never present them as verified CV facts.
@@ -182,22 +185,43 @@ def create_app(store=None, llm=None, identity=current_user):
                 payload = {'language': 'auto', 'fallbackLanguage': body.language, 'question': body.question,
                            'context': context, 'recent': list(reversed(recent))}
                 started = time.perf_counter()
+                stage = 'generate'
                 try:
-                    value = await asyncio.to_thread(app.state.llm.generate, payload)
+                    for attempt in range(2):
+                        stage = 'generate'
+                        value = await asyncio.to_thread(app.state.llm.generate, payload)
+                        stage = 'validate_reply'
+                        try:
+                            reply = validate_reply(value, sources)
+                            break
+                        except ValueError:
+                            if attempt:
+                                raise
+                            logger.warning('chat_reply_rejected retry=1')
+                            payload = {**payload, 'validationFeedback': (
+                                'The previous response failed validation. Produce a new concise answer. '
+                                'Use only source keys provided. For factual blocks, every numeric token '
+                                'must occur verbatim in its cited sources: do not count or infer numbers, '
+                                'convert dates, or add numbered list prefixes. Omit unsupported claims. '
+                                'Use advice/question for general guidance, never to disguise factual claims.')}
                 finally:
                     logger.info('stage_timing stage=gemini_generation duration_ms=%.2f',
                                 (time.perf_counter()-started)*1000)
-                reply = validate_reply(value, sources)
                 if raw['binding']['kind'] == 'github':
                     from app.github_evidence import validate_suggestions
                     validate_suggestions(value, raw['github'], sources)
                     await asyncio.to_thread(verify_github_chat, user, raw)
                 # Re-check source availability before commit; SQL finish repeats under lock.
+                stage = 'recheck_context'
                 await op(user, 'context', sessionId=str(session_id))
                 reply.update(sources={key: sources[key] for block in reply['blocks']
                                       for key in block['citations']}, superseded=context['superseded'])
+                stage = 'finish'
                 return await op(user, 'finish', **args, reply=reply)
         except (Exception, asyncio.CancelledError) as error:
+            # Never log questions, context, provider bodies or credential-bearing URLs.
+            status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else getattr(error, 'status_code', None)
+            logger.warning('chat_failed stage=%s type=%s status=%s', stage, type(error).__name__, status)
             code = 'SOURCE_UNAVAILABLE' if isinstance(error, HTTPException) and error.status_code in (404, 409) else 'RESPONSE_UNAVAILABLE'
             try:
                 await asyncio.shield(op(user, 'fail', **args, errorCode=code))

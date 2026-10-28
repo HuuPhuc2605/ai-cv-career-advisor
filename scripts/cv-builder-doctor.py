@@ -44,6 +44,28 @@ def inspect(config):
                 'ready': error.code not in ('PGRST202', 'PGRST205', '42883'),
                 'code': error.code,
             }
+        # Appearance-only save, stale-source approval, and approved-snapshot
+        # export claim are required by the legacy-draft compatibility path.
+        for name, args in (
+            ('cv_builder_save_appearance', dict(p_user_id='00000000-0000-0000-0000-000000000000',
+                p_draft='00000000-0000-0000-0000-000000000000', p_expected_version=1,
+                p_request_id='00000000-0000-0000-0000-000000000000', p_profile={})),
+            ('cv_builder_approve_snapshot', dict(p_user_id='00000000-0000-0000-0000-000000000000',
+                p_draft='00000000-0000-0000-0000-000000000000', p_expected_version=1,
+                p_revision_id='00000000-0000-0000-0000-000000000000', p_content_hash='')),
+            ('cv_builder_claim_export_snapshot', dict(p_user='00000000-0000-0000-0000-000000000000',
+                p_job='00000000-0000-0000-0000-000000000000', p_token='00000000-0000-0000-0000-000000000000')),
+            ('cv_builder_create_export_snapshot', dict(p_user_id='00000000-0000-0000-0000-000000000000',
+                p_draft='00000000-0000-0000-0000-000000000000', p_expected_version=1,
+                p_request_id='00000000-0000-0000-0000-000000000000')),
+            ('cv_builder_finish_export_snapshot', dict(p_user='00000000-0000-0000-0000-000000000000',
+                p_job='00000000-0000-0000-0000-000000000000', p_token='00000000-0000-0000-0000-000000000000', p_result={})),
+        ):
+            try:
+                backend.rpc(name, **args)
+                checks[name] = {'ready': False, 'code': 'UNEXPECTED_SUCCESS'}
+            except PersistenceError as error:
+                checks[name] = {'ready': error.code not in ('PGRST202', 'PGRST205', '42883'), 'code': error.code}
         # Confirm Advisor004 too; empty owner UUID cannot expose any user's data.
         try:
             backend.rpc('advisor_builder_evidence', p_user_id='00000000-0000-0000-0000-000000000000',

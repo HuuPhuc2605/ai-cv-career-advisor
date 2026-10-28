@@ -30,6 +30,11 @@ def work(store, sources, generator, storage):
             logger.info('stage_timing stage=%s duration_ms=%.2f', name, (time.perf_counter()-started)*1000)
 
     def op(user, action, **args):
+        if action == 'claim_export_snapshot':
+            return store.rpc('cv_builder_claim_export_snapshot', p_user=user, p_job=args['id'], p_token=args['token'])
+        if action == 'finish_export_snapshot':
+            return store.rpc('cv_builder_finish_export_snapshot', p_user=user, p_job=args['id'], p_token=args['token'],
+                              p_result=args.get('result', {}))
         return store.rpc('cv_builder_operation', p_user_id=user, p_action=action, p_args=args)
     cleanup = op('', 'cleanup_next')
     if cleanup:
@@ -44,7 +49,9 @@ def work(store, sources, generator, storage):
         return False
     user, token = candidate['user'], str(uuid4())
     try:
-        job = op(user, 'claim', id=candidate['id'], token=token)
+        candidate_job = op(user, 'job', id=candidate['id'])
+        claim_action = 'claim_export_snapshot' if candidate_job.get('kind') == 'export' else 'claim'
+        job = op(user, claim_action, id=candidate['id'], token=token)
     except Exception:
         # Source invalidation must not leave an unclaimable job spinning forever.
         op(user, 'invalidate_job', id=candidate['id'])
@@ -62,16 +69,16 @@ def work(store, sources, generator, storage):
     args = {'id': job['id'], 'token': token}
     stage = 'source'
     try:
-        draft = op(user, 'read', draftId=job['draft_id'])
         def check():
+            draft = op(user, 'read', draftId=job['draft_id'])
             source = sources.evidence(user, draft['github_job_id'])
             if source != draft['source']:
                 raise ValueError('Source changed')
             store.rpc('cv_builder_check_source', p_user=user, p_draft=draft['id'])
-        started, started_ms = time.perf_counter(), int(time.time() * 1000)
-        timed('source_verification', check)
-        flow(workflow_id, 'cv_source_check', started, started_ms)
         if job['kind'] == 'generate':
+            started, started_ms = time.perf_counter(), int(time.time() * 1000)
+            timed('source_verification', check)
+            flow(workflow_id, 'cv_source_check', started, started_ms)
             stage = 'generation'
             started, started_ms = time.perf_counter(), int(time.time() * 1000)
             sections = validate_sections(timed('gemini_generation', lambda: generator.generate(job['input'])), job['input'])
@@ -136,7 +143,8 @@ def work(store, sources, generator, storage):
             flow(workflow_id, 'private_storage_upload', started, started_ms)
             stage = 'finish'
             started, started_ms = time.perf_counter(), int(time.time() * 1000)
-            op(user, 'finish', **args, result={'bytes': len(data), 'revisionId': document['revisionId'], 'templateVersion': 1})
+            op(user, 'finish_export_snapshot', **args,
+               result={'bytes': len(data), 'revisionId': document['revisionId'], 'templateVersion': 1})
             flow(workflow_id, 'cv_job_finish', started, started_ms, outcome='success')
             logger.info('workflow_result workflow_id=%s outcome=success', workflow_id)
     except Exception as error:

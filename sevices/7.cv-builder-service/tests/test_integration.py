@@ -48,6 +48,10 @@ def store():
             'sevices/6.advisor_chatbot-service/migrations/202610210002_github_job_status.sql',
             'sevices/6.advisor_chatbot-service/migrations/202610210003_queue_age.sql',
             'sevices/7.cv-builder-service/migrations/202610200001_builder.sql',
+            'sevices/7.cv-builder-service/migrations/202610280001_appearance_only_save.sql',
+            'sevices/7.cv-builder-service/migrations/202610280002_approve_saved_snapshot.sql',
+            'sevices/7.cv-builder-service/migrations/202610280003_claim_export_snapshot.sql',
+            'sevices/7.cv-builder-service/migrations/202610280004_export_snapshot_lifecycle.sql',
             'sevices/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql',
             'sevices/7.cv-builder-service/migrations/202610210002_queue_age.sql',
             'sevices/7.cv-builder-service/migrations/202610210004_hard_delete_drafts.sql',
@@ -61,10 +65,10 @@ def store():
         def rpc(self,name,**kwargs):
             if name=='cv_builder_queue_age':
                 return 10
-            assert name in ('cv_builder_operation','advisor_github','advisor_context','advisor_builder_evidence','advisor_github_delete_jobs','cv_builder_check_source','cv_builder_pdf_metadata','cv_builder_job_status','advisor_github_job_status','advisor_github_queue_age','cv_builder_queue_age')
+            assert name in ('cv_builder_operation','cv_builder_save_appearance','cv_builder_approve_snapshot','cv_builder_claim_export_snapshot','cv_builder_create_export_snapshot','cv_builder_finish_export_snapshot','advisor_github','advisor_context','advisor_builder_evidence','advisor_github_delete_jobs','cv_builder_check_source','cv_builder_pdf_metadata','cv_builder_job_status','advisor_github_job_status','advisor_github_queue_age','cv_builder_queue_age')
             if name in ('advisor_github_queue_age','cv_builder_queue_age'):
                 return 10
-            keys = {'cv_builder_operation':['p_user_id','p_action','p_args'],'advisor_github':['p_user_id','p_action','p_args'],
+            keys = {'cv_builder_operation':['p_user_id','p_action','p_args'],'cv_builder_save_appearance':['p_user_id','p_draft','p_expected_version','p_request_id','p_profile'],'cv_builder_approve_snapshot':['p_user_id','p_draft','p_expected_version','p_revision_id','p_content_hash'],'cv_builder_claim_export_snapshot':['p_user','p_job','p_token'],'cv_builder_create_export_snapshot':['p_user_id','p_draft','p_expected_version','p_request_id'],'cv_builder_finish_export_snapshot':['p_user','p_job','p_token','p_result'],'advisor_github':['p_user_id','p_action','p_args'],
                 'advisor_context':['p_user_id','p_context'],'advisor_builder_evidence':['p_user_id','p_job_id'],
                 'advisor_github_delete_jobs':['p_user_id','p_job_ids'],
                 'cv_builder_check_source':['p_user','p_draft'],
@@ -185,6 +189,11 @@ def test_full_workflow_pdf_owner_idempotency_and_revision_fencing(store,monkeypa
         save.update(requestId=str(uuid4()),expectedVersion=3,sections=draft['sections'])
         assert client.put(path,json=save).status_code==200
         assert client.get(pdfpath).status_code==409
+        latest=client.get(path).json()
+        sources.revoked=True
+        appearance={**save,'requestId':str(uuid4()),'expectedVersion':latest['version'],
+            'profile':{**save['profile'],'accentColor':'#13745B'}}
+        assert client.put(path,json=appearance).status_code==200
 
 
 def test_purge_during_upload_fences_finish_and_retries_storage_cleanup(store,monkeypatch):

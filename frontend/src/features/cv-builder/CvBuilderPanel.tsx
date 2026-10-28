@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CircleAlert, Clock3, FileCheck2, LoaderCircle } from 'lucide-react';
-import { record } from '../../shared/api/client';
+import { ApiError, record } from '../../shared/api/client';
 import { call, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, read, string } from './api';
 import type { Draft, Evidence, Profile, RepoProjectSource, Section, SkillEntry } from './api';
 import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
@@ -77,6 +77,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [preview,setPreview]=useState<{hash:string;payload:unknown}>(),[consent,setConsent]=useState(false),[partial,setPartial]=useState(false),[finalConsent,setFinalConsent]=useState(false);
   const alive=useRef(true),pending=useRef<{key:string;id:string}|undefined>(undefined);
+  const saveInFlight=useRef(false);
   const editorEpoch=useRef(0);
   const preparation=useRef(new RepoPreparation((id,repositoryIds)=>call('/github/jobs','POST',{id,repositoryIds},id)));
   const selectionKey=JSON.stringify([...selected].sort((a,b)=>a-b));
@@ -146,18 +147,56 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
   }
   async function run(task:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await task();}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Chưa hoàn tất yêu cầu.');}finally{if(alive.current)setBusy(false);}}
   async function saveCurrentDraft(){
-    if(!draft)return;
-    const body={expectedVersion:draft.version,profile,selections:Object.entries(choices).map(([id,role])=>({id,role})),sections};
-    await call(`/cv-builder/drafts/${draft.id}`,'PUT',{...body,requestId:requestId(JSON.stringify(body))},collection);
-    const saved=await read(draft.id,collection);adopt(saved);
-    setOptions(old=>old?({...old,drafts:old.drafts.map(item=>item.id===saved.id?{...item,name:saved.profile.name,targetRole:saved.profile.targetRole}:item)}):old);
-    setNotice('Đã lưu CV và thiết kế. Kiểm tra bản đã lưu, xác nhận rồi duyệt CV hiện tại.');
+    if(!draft||saveInFlight.current)return;
+    saveInFlight.current=true;
+    const snapshot={
+      draftId:draft.id,
+      expectedVersion:draft.version,
+      profile,
+      selections:Object.entries(choices).map(([id,role])=>({id,role})),
+      sections,
+    };
+    const payload={profile:snapshot.profile,selections:snapshot.selections,sections:snapshot.sections};
+    const updateSavedDraft=(saved:Draft)=>{
+      adopt(saved);
+      setOptions(old=>old?({...old,drafts:old.drafts.map(item=>item.id===saved.id?{...item,name:saved.profile.name,targetRole:saved.profile.targetRole}:item)}):old);
+    };
+    try{
+      const body={expectedVersion:snapshot.expectedVersion,...payload};
+      await call(`/cv-builder/drafts/${snapshot.draftId}`,'PUT',{...body,requestId:requestId(JSON.stringify(body))},collection);
+      updateSavedDraft(await read(snapshot.draftId,collection));
+      setNotice('Đã lưu CV và thiết kế. Kiểm tra bản đã lưu, xác nhận rồi duyệt CV hiện tại.');
+    }catch(error){
+      if(!(error instanceof ApiError)||error.status!==409)throw error;
+      // A 409 can mean either a stale version or a changed GitHub/CV source.
+      // Read the current draft only to distinguish those cases; never replace
+      // the user's in-progress profile with the remote version automatically.
+      let latest:Draft;
+      try{latest=await read(snapshot.draftId,collection);}catch{throw error;}
+      const latestPayload={profile:latest.profile,selections:latest.selections,sections:latest.sections};
+      if(latest.version>snapshot.expectedVersion&&JSON.stringify(latestPayload)===JSON.stringify(payload)){
+        // The original request was committed but its response was lost, or a
+        // duplicate request raced it. Treat it as success, not as data loss.
+        updateSavedDraft(latest);
+        setNotice('CV đã được lưu trước đó. Bản mới nhất đã được đồng bộ.');
+        return;
+      }
+      if(latest.version>snapshot.expectedVersion){
+        // Keep local edits visible. The next explicit save will use the latest
+        // version after the user has reviewed the conflict.
+        setDraft(latest);
+        setPreview(undefined);setConsent(false);setFinalConsent(false);setDirty(true);
+        throw new Error('CV đã được thay đổi ở nơi khác. Nội dung bạn đang chỉnh sửa vẫn được giữ lại; hãy kiểm tra rồi bấm Lưu lại.');
+      }
+      throw error;
+    }finally{saveInFlight.current=false;}
   }
   function showMoreRepos(){repos.revealNext();}
   function showMoreCvs(){cvs.revealNext();}
   useEffect(()=>{alive.current=true;void run(refresh);return()=>{alive.current=false;};},[]);
   const latestJobs=draft?.jobs.filter((j,i,all)=>all.findIndex(other=>other.kind===j.kind)===i)||[];
   const latestExport=latestJobs.find(job=>job.kind==='export');
+  const exportRequestKey=`export:${draft?.id||''}:${draft?.version||''}:${latestExport?.state==='FAILED'?latestExport.id:'current'}`;
   const exportIsCurrent=latestExport?.state==='COMPLETED'&&latestExport.input_version===draft?.version&&!dirty;
   const exportStatus=!latestExport
     ? {tone:'idle',title:'Chưa xuất PDF',detail:'Bản CV này chưa có tệp PDF được tạo.'}
@@ -325,7 +364,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
         {dirty&&<div><p role="status">CV hoặc thiết kế có thay đổi chưa lưu. Lưu bản đang xem trước khi xác nhận và duyệt.</p><button className="button secondary" disabled={busy||working} onClick={()=>void run(saveCurrentDraft)}>Lưu thay đổi trước khi duyệt</button></div>}
         <label className="github-check"><input type="checkbox" checked={finalConsent} disabled={busy||working||dirty||!sections.length} onChange={e=>setFinalConsent(e.target.checked)}/>Tôi đã kiểm tra toàn bộ CV và xác nhận nội dung chính xác.</label>
         <button className="button primary" disabled={busy||working||dirty||!finalConsent||!profileComplete} onClick={()=>void run(async()=>{await call(`/cv-builder/drafts/${draft.id}/approve`,'POST',{expectedVersion:draft.version},collection);adopt(await read(draft.id,collection));})}>Duyệt CV hiện tại</button>
-        <button className="button secondary" disabled={busy||working||dirty||!draft.approved_revision} onClick={()=>void run(async()=>{await call(`/cv-builder/drafts/${draft.id}/export`,'POST',{requestId:requestId('export:'+draft.id+':'+draft.version),expectedVersion:draft.version},collection);adopt(await read(draft.id,collection));})}>Tạo PDF A4</button>
+        <button className="button secondary" disabled={busy||working||dirty||!draft.approved_revision} onClick={()=>void run(async()=>{await call(`/cv-builder/drafts/${draft.id}/export`,'POST',{requestId:requestId(exportRequestKey),expectedVersion:draft.version},collection);adopt(await read(draft.id,collection));})}>Tạo PDF A4</button>
         {latestJobs.filter(j=>j.kind==="export"&&j.state==="COMPLETED"&&j.input_version===draft.version&&!dirty).map(j=><button key={"preview-"+j.id} className="button secondary" disabled={busy} onClick={()=>void run(async()=>{setPdfUrl(URL.createObjectURL(await getPdf(j.id)));})}>PDF preview</button>)}
         {latestJobs.map(j=><p key={j.id}>{j.kind==='export'?'Xuất PDF':'Biên soạn CV'} · {jobStateLabel(j.state)} {j.error_code&&'— kiểm tra nguồn và thử lại bằng lượt mới.'}{j.kind==='export'&&j.state==='COMPLETED'&&j.input_version===draft.version&&!dirty&&<button className="link-button" disabled={busy} onClick={()=>void run(()=>download(j.id,collection,profile.name,profile.targetRole))}>Tải PDF</button>}</p>)}
         <button className="link-button" disabled={busy} onClick={()=>void run(async()=>{adopt(await read(draft.id,collection));})}>Đọc lại trạng thái đã lưu</button>

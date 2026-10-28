@@ -93,6 +93,27 @@ def test_failure_does_not_store_fake_reply():
         assert not any(action == 'finish' for action, _ in store.calls)
 
 
+@pytest.mark.parametrize('repair_succeeds', [True, False])
+def test_invalid_numeric_reply_has_one_bounded_repair(repair_succeeds):
+    class RepairLLM:
+        calls = 0
+        def generate(self, payload):
+            self.calls += 1
+            if self.calls == 2:
+                assert 'validationFeedback' in payload
+                if repair_succeeds:
+                    return {'blocks': [{'kind': 'question', 'text': 'Your target role?', 'citations': []}]}
+            key = next(key for key in payload['context']['sources'] if key.startswith('user:'))
+            return {'blocks': [{'kind': 'self_report', 'text': '7 years of experience', 'citations': [key]}]}
+    store, llm = FakeStore(), RepairLLM()
+    with TestClient(create_app(store, llm, lambda: 'user-a')) as client:
+        response = client.post(f'/chat/sessions/{uuid4()}/messages', json={
+            'requestId': str(uuid4()), 'question': 'Help with my CV'})
+    assert llm.calls == 2
+    assert response.status_code == (200 if repair_succeeds else 503)
+    assert any(action == 'finish' for action, _ in store.calls) == repair_succeeds
+
+
 def test_deleted_source_during_generation_is_not_committed():
     class DeletedStore(FakeStore):
         count = 0

@@ -55,6 +55,11 @@ def latest(cv_id: str, task_id: str | None = Query(default=None, alias="taskId")
            user_id: str = Depends(current_user)) -> dict:
     try:
         row = get_job_store().latest(cv_id, user_id)
+        if task_id is not None and (not row or row["task_id"] != task_id):
+            pending = get_job_store().pending_workflow(cv_id, user_id, task_id)
+            if pending:
+                return {"jobId": None, "taskId": task_id, "state": "PENDING",
+                        "documentVersion": pending["version"], "result": None}
     except Exception:
         raise HTTPException(503, "Parser persistence unavailable") from None
     if not row or (task_id is not None and row["task_id"] != task_id):

@@ -93,6 +93,20 @@ def test_accept_preserves_explicit_revision_and_attempt():
     assert store.accept(event) == "job-id"
 
 
+def test_pending_workflow_is_owner_and_task_bound():
+    requests = []
+    def handler(request):
+        requests.append(str(request.url))
+        if request.url.path.endswith("/cvs"):
+            return httpx.Response(200, json=[{"id": "cv", "version": 3}])
+        return httpx.Response(200, json=[{"id": "task", "current_state": "PENDING"}])
+    store = SupabaseJobStore(client(handler))
+    assert store.pending_workflow("cv", "owner", "task") == {"task_id": "task", "version": 3}
+    assert "user_id=eq.owner" in requests[0]
+    assert "cv_id=eq.cv" in requests[1]
+    assert "current_state=eq." not in requests[1]
+
+
 def test_revision_replay_recovers_committed_id_and_rejects_changed_content():
     saved = {}
     def handler(request):

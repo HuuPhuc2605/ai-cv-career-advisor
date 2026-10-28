@@ -106,6 +106,21 @@ class SupabaseJobStore:
                 row = self.call("latest", cv_id=cv_id, user_id=user_id)
         return row
 
+    def pending_workflow(self, cv_id: str, user_id: str, task_id: str) -> dict | None:
+        """Return the owner-bound document version while the job row is racing in."""
+        documents = self.client.rows(
+            "cvs", select="id,version", id="eq." + cv_id,
+            user_id="eq." + user_id, deleted_at="is.null", limit="1")
+        if not documents:
+            return None
+        workflows = self.client.rows(
+            "workflows", select="id,current_state", id="eq." + task_id,
+            cv_id="eq." + cv_id, user_id="eq." + user_id,
+            deleted_at="is.null", limit="1")
+        if not workflows or workflows[0].get("current_state") not in ("PENDING", "PARSING"):
+            return None
+        return {"task_id": task_id, "version": documents[0]["version"]}
+
     def check_schema(self) -> None:
         from app.core.capability_cache import check_capability
         def probe():
