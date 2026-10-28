@@ -1,5 +1,7 @@
 ﻿"""Authenticated Service 5 entrypoint for both matching modes."""
 import os
+import logging
+import time
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query
 from typing import Literal
@@ -38,6 +40,25 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
 
     app = FastAPI(title='CVision AI Matcher', lifespan=lifespan)
     app.middleware('http')(correlation_middleware)
+    logger = logging.getLogger('matcher.http')
+
+    @app.middleware('http')
+    async def request_timing(request, call_next):
+        started = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            route = request.scope.get('route')
+            route_name = route.path if route else 'unmatched'
+            workflow_id = request.headers.get('x-cv-workflow-id', '')
+            if not workflow_id:
+                workflow_id = request.path_params.get('task_id', '')
+            logger.info('request_timing service=matcher route=%s method=%s status=%s workflow_id=%s duration_ms=%.2f',
+                        route_name, request.method, status, workflow_id,
+                        (time.perf_counter() - started) * 1000)
     from app.admin_api import attach_admin
     attach_admin(app, identity)
 

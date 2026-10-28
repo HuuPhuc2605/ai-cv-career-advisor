@@ -1,5 +1,7 @@
 """Leased jobs; authoritative input always comes from persistence."""
 import threading
+import logging
+import time
 import uuid
 from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.jd_matching import Document
@@ -25,18 +27,32 @@ class JobProcessor:
                                  p_attempt=command.attempt, p_token=token)
             if job is None:
                 return
+            started = time.perf_counter()
+            started_ms = int(time.time() * 1000)
+            logger = logging.getLogger('matcher.worker')
             try:
+                inference_started = time.perf_counter()
+                inference_started_ms = int(time.time() * 1000)
                 result = self.matcher.match(Document.model_validate(job["cv"]),
                                             Document.model_validate(job["jd"]))
+                inference_duration = (time.perf_counter() - inference_started) * 1000
+                logger.info('flow_timing service=matcher workflow_id=%s stage=matching_inference start_ms=%s end_ms=%s duration_ms=%.2f status=SUCCESS',
+                            command.task_id, inference_started_ms, int(time.time() * 1000), inference_duration)
                 output = result.model_dump(mode="json", by_alias=True)
                 output.update(mode=job.get("mode", "specific_jd"), reference=job.get("reference"))
             except (ValueError, TypeError, KeyError):
+                logger.info('workflow_result service=matcher workflow_id=%s outcome=failed', command.task_id)
                 self.store.rpc("matcher_jd_finish", p_task_id=command.task_id,
                                p_token=token, p_result=None, p_error="MATCH_INPUT_INVALID")
                 return
             except Exception:
+                logger.info('workflow_result service=matcher workflow_id=%s outcome=failed', command.task_id)
                 self.store.rpc("matcher_jd_release", p_task_id=command.task_id, p_token=token)
                 raise
             # Finish failure leaves the durable lease for recovery, never becomes input error.
             self.store.rpc("matcher_jd_finish", p_task_id=command.task_id,
                            p_token=token, p_result=output, p_error=None)
+            total_duration = (time.perf_counter() - started) * 1000
+            logger.info('flow_timing service=matcher workflow_id=%s stage=matching_total start_ms=%s end_ms=%s duration_ms=%.2f status=SUCCESS',
+                        command.task_id, started_ms, int(time.time() * 1000), total_duration)
+            logger.info('workflow_result service=matcher workflow_id=%s outcome=success', command.task_id)

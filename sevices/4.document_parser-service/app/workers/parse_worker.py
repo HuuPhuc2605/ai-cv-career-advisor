@@ -71,6 +71,8 @@ def process_job(job_id: str) -> None:
         with timed_step("COMMIT", event.task_id, event.attempt):
             committed = store.finish(job, {**payload, "extractedData": result}, "cv.parsed", save_analysis=True)
         logger.info("taskId=%s step=RESULT committed=%s", event.task_id, committed)
+        logger.info("workflow_result service=document-parser workflow_id=%s outcome=%s",
+                    event.task_id, "success" if committed else "failed")
         if committed and settings.upload_cache_directory:
             try:
                 from app.runtime import build_storage
@@ -78,6 +80,7 @@ def process_job(job_id: str) -> None:
             except Exception as exc:
                 logger.warning("step=UPLOAD_CACHE_CLEANUP failureType=%s", type(exc).__name__)
     except ProcessingFailure as exc:
+        logger.info("workflow_result service=document-parser workflow_id=%s outcome=failed", event.task_id)
         logger.warning("jobId=%s taskId=%s reason=%s httpStatus=%s quotaLimit=%s retryable=%s failures=%d",
                        job_id, event.task_id, exc.reason, exc.http_status, exc.quota_limit,
                        exc.retryable, job["failures"])
@@ -90,6 +93,7 @@ def process_job(job_id: str) -> None:
                                "message": "Document processing failed"}, "cv.parse.failed")
     except Exception as exc:
         # Keep the lease for recovery. Never log provider exceptions/URLs/secrets.
+        logger.info("workflow_result service=document-parser workflow_id=%s outcome=failed", event.task_id)
         logger.error("jobId=%s failureType=%s", job_id, type(exc).__name__)
         if job["failures"] < settings.celery_task_max_retries:
             if store.retry_later(job, 10):

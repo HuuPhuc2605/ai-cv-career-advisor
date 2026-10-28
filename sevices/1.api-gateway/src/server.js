@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { existsSync } from 'node:fs';
 import { createVerifier, IdentityUnavailable } from './jwt.js';
@@ -22,11 +23,24 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
     return access;
   });
   return http.createServer(async (req, res) => {
+    const started = performance.now();
+    let timingLogged = false;
     const requestId = typeof req.headers['x-request-id'] === 'string' && /^[0-9a-f-]{36}$/i.test(req.headers['x-request-id'])
       ? req.headers['x-request-id'] : randomUUID();
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const workflowId = typeof req.headers['x-cv-workflow-id'] === 'string' && /^[0-9a-f-]{36}$/i.test(req.headers['x-cv-workflow-id'])
+      ? req.headers['x-cv-workflow-id'] : '';
+    const logTiming = (status, upstreamDurationMs) => {
+      if (timingLogged) return;
+      timingLogged = true;
+      const upstream = upstreamDurationMs === undefined ? '' : ` upstream_duration_ms=${upstreamDurationMs.toFixed(2)}`;
+      console.info(`request_timing service=api-gateway route=${pathname} method=${req.method} status=${status}`
+        + ` request_id=${requestId} workflow_id=${workflowId} duration_ms=${(performance.now() - started).toFixed(2)}${upstream}`);
+    };
     const contractGroup = (pathname) => pathname.startsWith('/api/') || pathname.startsWith('/auth/');
     const sendJson = (status, body, extraHeaders = {}) => {
       if (res.headersSent) { res.destroy(); return; }
+      logTiming(status);
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Request-Id': requestId, ...extraHeaders });
       res.end(JSON.stringify(body));
     };
@@ -34,7 +48,6 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
       if (res.headersSent) { res.destroy(); return; }
       sendJson(status, { success: false, error: { code, message, details }, meta: { requestId, timestamp: new Date().toISOString(), version: 1 } });
     };
-    const pathname = new URL(req.url, 'http://localhost').pathname;
     if (req.headers.origin && !origins.includes(req.headers.origin)) return fail(403, 'Origin không được phép.', 'AUTH_ORIGIN_FORBIDDEN');
     if (pathname === '/health' && req.method === 'GET') {
       return sendJson(200, { status: 'ok', service: 'api-gateway' });
@@ -142,6 +155,7 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
     host = port === builderPort ? builderHost : port === advisorPort ? advisorHost : port === userPort ? userHost : port === parserPort ? parserHost : port === matcherPort ? matcherHost : workflowHost;
     headers.host = `${host}:${port}`;
     headers['x-request-id'] = requestId;
+    const upstreamStarted = performance.now();
     const upstream = http.request({ hostname: host, port, path, method: req.method, headers }, (reply) => {
       if (res.writableEnded) { reply.destroy(); return; }
       const responseHeaders = { ...Object.fromEntries(Object.entries(reply.headers)
@@ -167,11 +181,12 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
       } else {
         res.writeHead(reply.statusCode, responseHeaders);
         reply.on('error', () => res.destroy());
+        reply.on('end', () => logTiming(reply.statusCode, performance.now() - upstreamStarted));
         reply.pipe(res);
       }
     });
-    upstream.setTimeout(90000, () => { fail(504, 'Backend hết thời gian phản hồi.', 'DEPENDENCY_TIMEOUT'); upstream.destroy(); });
-    upstream.on('error', () => { if (!res.writableEnded) fail(502, 'Backend chưa sẵn sàng.', 'DEPENDENCY_UNAVAILABLE'); });
+    upstream.setTimeout(90000, () => { logTiming(504, performance.now() - upstreamStarted); fail(504, 'Backend hết thời gian phản hồi.', 'DEPENDENCY_TIMEOUT'); upstream.destroy(); });
+    upstream.on('error', () => { if (!res.writableEnded) { logTiming(502, performance.now() - upstreamStarted); fail(502, 'Backend chưa sẵn sàng.', 'DEPENDENCY_UNAVAILABLE'); } });
     let size = 0;
     req.on('data', (chunk) => { size += chunk.length; if (size > limit) { fail(413, 'Tệp hoặc yêu cầu quá lớn.'); req.unpipe(upstream); upstream.destroy(); req.resume(); } });
     req.on('aborted', () => upstream.destroy());

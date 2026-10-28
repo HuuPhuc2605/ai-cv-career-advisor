@@ -52,6 +52,17 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
   async function raw(path: string, method: string, body?: unknown, token?: string, gateway = false, idempotencyKey?: string, binary = false, extraHeaders?: Record<string,string>): Promise<unknown> {
     const suppliedRequestId = headerValue(extraHeaders, 'X-Request-Id');
     const correlationId = validRequestId(suppliedRequestId) ? suppliedRequestId : requestId();
+    const workflowId = headerValue(extraHeaders, 'X-CV-Workflow-ID') || '';
+    const started = typeof performance !== 'undefined' ? performance.now() : 0;
+    const recordBrowserTiming = (status: string) => {
+      if (typeof performance === 'undefined') return;
+      const duration = performance.now() - started;
+      const route = path.split('?')[0];
+      performance.measure(`cvision:${method}:${route}`, { start: started, duration });
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cvision:request-timing', { detail: {
+        route, method, status, durationMs: Math.round(duration), workflowId,
+      }}));
+    };
     let response: Response;
     try {
       response = await fetchImpl(gateway ? `/api${path}` : `/auth${path}`, {
@@ -59,7 +70,8 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
         headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-CSRF-Protection': '1', 'X-Request-Id': correlationId, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}), ...(body instanceof File ? { 'X-Document-Name': encodeURIComponent(body.name) } : {}), ...(extraHeaders || {}) },
         ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
       });
-    } catch { throw new ApiError('Không kết nối được máy chủ. Kiểm tra kết nối và thử lại.', 0, { requestId: correlationId }); }
+    } catch { recordBrowserTiming('network_error'); throw new ApiError('Không kết nối được máy chủ. Kiểm tra kết nối và thử lại.', 0, { requestId: correlationId }); }
+    recordBrowserTiming(String(response.status));
     let value: unknown;
     if (binary && response.ok) {
       if (!response.headers.get('content-type')?.startsWith('application/pdf')) throw new ApiError('Máy chủ không trả tệp PDF.', response.status, { requestId: response.headers.get('X-Request-Id') || correlationId });
