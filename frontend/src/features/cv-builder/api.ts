@@ -91,8 +91,8 @@ export async function loadCvRevisions(before?:string){
   return {items,nextCursor:items.length===20?items.at(-1)?.id:undefined,limited:false};
 }
 export const getPdf=(id:string,workflowId='')=>apiClient.download(`/cv-builder/jobs/${id}/pdf`,workflowId?{'X-CV-Workflow-ID':workflowId}:undefined);
-export async function previewPdf(id:string,body:{expectedVersion:number;profile:Profile;sections:Section[];selections:Choice[]}){
-  const result=await apiClient.request(`/cv-builder/drafts/${id}/pdf-preview`,{...options,method:'POST',body,binary:true});
+export async function previewPdf(id:string,body:{expectedVersion:number;profile:Profile;sections:Section[];selections:Choice[]},workflowId=''){
+  const result=await apiClient.request(`/cv-builder/drafts/${id}/pdf-preview`,{...options,method:'POST',body,binary:true,...(workflowId?{headers:{'X-CV-Workflow-ID':workflowId}}:{})});
   if(!(result instanceof Blob))throw new ApiError('Bản xem trước không hợp lệ.');
   return result;
 }
@@ -101,5 +101,8 @@ function filenamePart(value:string){
 }
 export async function download(id:string,workflowId='',name='CV',targetRole=''){
   const blob=await getPdf(id,workflowId);
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${filenamePart(name)} - ${filenamePart(targetRole)}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`${filenamePart(name)} - ${filenamePart(targetRole)}.pdf`;
+  a.style.display='none';document.body.append(a);
+  try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 }

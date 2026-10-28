@@ -34,8 +34,13 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const saved = useRef(Boolean(seed?.revisionId));
   const saving = useRef(false);
+  const extracting = useRef(false);
+  const selectedSignature = useRef('');
   useEffect(() => () => { generation.current++; clearTimeout(timer.current); }, []);
   function select(selected: File | null) {
+    const signature = selected ? `${selected.name}:${selected.size}:${selected.lastModified}` : '';
+    if (selected && selectedSignature.current === signature) return;
+    selectedSignature.current = signature;
     generation.current++; clearTimeout(timer.current); invalidate(); ids.current = identity();
     const problem = selected ? validateDocument(selected) : null;
     setFile(problem ? null : selected); setName(selected?.name || '');
@@ -79,7 +84,8 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
     void check();
   }
   async function extract() {
-    if (busy || polling || !file) return;
+    if (busy || polling || !file || extracting.current) return;
+    extracting.current = true;
     const epoch = generation.current;
     if (terminal) { ids.current.workflow = crypto.randomUUID(); setTaskId(''); setTerminal(false); }
     setBusy(true); setError('');
@@ -92,7 +98,10 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
       if (epoch !== generation.current) return;
       setTaskId(workflowId); poll(documentId, workflowId, epoch);
     } catch (error) { if (epoch === generation.current) setError(message(error)); }
-    finally { if (epoch === generation.current) setBusy(false); }
+    finally {
+      extracting.current = false;
+      if (epoch === generation.current) setBusy(false);
+    }
   }
   function change(next: ReviewDocument) {
     if (busy || pendingSave) return;

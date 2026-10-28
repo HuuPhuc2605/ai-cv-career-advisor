@@ -8,6 +8,7 @@ from uuid import uuid4
 from dotenv import load_dotenv
 from cvision_runtime.backend import Backend
 from app.clients import Generator, Sources, Storage
+from app.config import configure_runtime
 from app.domain import validate_sections, digest
 from app.pdf import render
 
@@ -124,10 +125,11 @@ def work(store, sources, generator, storage):
             started, started_ms = time.perf_counter(), int(time.time() * 1000)
             data = timed('pdf_render', lambda: render(document))
             flow(workflow_id, 'pdf_render', started, started_ms)
-            stage = 'source'
-            started, started_ms = time.perf_counter(), int(time.time() * 1000)
-            timed('source_verification', check)
-            flow(workflow_id, 'cv_source_check', started, started_ms)
+            # Export renders the owner-bound approved revision snapshot. The
+            # source may legitimately be unavailable or have a newer schema;
+            # rechecking it here would make old approved CVs impossible to
+            # export. Generate jobs keep the source fence above and below LLM
+            # work.
             stage = 'storage'
             started, started_ms = time.perf_counter(), int(time.time() * 1000)
             timed('private_storage_upload', lambda: storage.upload(job['object_key'], data))
@@ -157,7 +159,7 @@ def work(store, sources, generator, storage):
 
 def main():
     load_dotenv()
-    os.environ.setdefault('CV_BUILDER_MODEL', os.getenv('ADVISOR_MODEL', ''))
+    configure_runtime()
     store = Backend(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SECRET_KEY'])
     import httpx
     store.http.timeout = httpx.Timeout(5)

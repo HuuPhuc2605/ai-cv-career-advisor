@@ -25,7 +25,7 @@ async function setup(page: Page, options: { empty?: boolean; quotaJd?: boolean; 
     expect(request.headers().authorization).toBe('Bearer synthetic-token');
     if (path === '/api/careers') return route.fulfill({ json: options.empty ? [] : options.careerTitles
       ? options.careerTitles.map((title, i) => ({ ...career, title, referenceId: `ref_${i}` })) : [career] });
-    if (path === '/api/documents') {
+    if (request.method() === 'POST' && path === '/api/documents') {
       const role = url.searchParams.get('documentType') || 'cv'; calls.uploads.push(role);
       return route.fulfill({ status: 201, json: { cvId: `doc_${role}` } });
     }

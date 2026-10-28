@@ -172,6 +172,7 @@ services:
     environment:
       ADVISOR_INTERNAL_URL: http://advisor:8003
       CV_BUILDER_STORAGE_BUCKET: cv-builder-exports
+      CV_BUILDER_REDIS_URL: redis://redis:6379/2
     command: ["python", "-m", "app.worker"]
     mem_limit: 512m
     cpus: 1

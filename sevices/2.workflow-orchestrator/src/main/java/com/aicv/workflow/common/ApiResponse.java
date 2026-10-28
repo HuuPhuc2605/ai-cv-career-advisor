@@ -7,7 +7,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Data
 @Builder
@@ -39,6 +38,7 @@ public class ApiResponse<T> {
     public static class Meta {
         private Instant timestamp;
         private String requestId;
+        private Integer version;
     }
 
     public static <T> ApiResponse<T> success(T data) {
@@ -47,7 +47,8 @@ public class ApiResponse<T> {
                 .data(data)
                 .meta(Meta.builder()
                         .timestamp(Instant.now())
-                        .requestId("req_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
+                        .requestId(RequestContext.getOrCreate())
+                        .version(1)
                         .build())
                 .build();
     }
@@ -61,7 +62,8 @@ public class ApiResponse<T> {
                         .build())
                 .meta(Meta.builder()
                         .timestamp(Instant.now())
-                        .requestId("req_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
+                        .requestId(RequestContext.getOrCreate())
+                        .version(1)
                         .build())
                 .build();
     }

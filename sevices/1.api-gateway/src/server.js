@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { existsSync } from 'node:fs';
 import { createVerifier, IdentityUnavailable } from './jwt.js';
@@ -21,16 +22,22 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
     return access;
   });
   return http.createServer(async (req, res) => {
-    const fail = (status, message) => {
+    const requestId = typeof req.headers['x-request-id'] === 'string' && /^[0-9a-f-]{36}$/i.test(req.headers['x-request-id'])
+      ? req.headers['x-request-id'] : randomUUID();
+    const contractGroup = (pathname) => pathname.startsWith('/api/') || pathname.startsWith('/auth/');
+    const sendJson = (status, body, extraHeaders = {}) => {
       if (res.headersSent) { res.destroy(); return; }
-      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ error: message }));
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Request-Id': requestId, ...extraHeaders });
+      res.end(JSON.stringify(body));
+    };
+    const fail = (status, message, code = status >= 500 ? 'DEPENDENCY_UNAVAILABLE' : 'REQUEST_REJECTED', details = {}) => {
+      if (res.headersSent) { res.destroy(); return; }
+      sendJson(status, { success: false, error: { code, message, details }, meta: { requestId, timestamp: new Date().toISOString(), version: 1 } });
     };
     const pathname = new URL(req.url, 'http://localhost').pathname;
-    if (req.headers.origin && !origins.includes(req.headers.origin)) return fail(403, 'Origin không được phép.');
+    if (req.headers.origin && !origins.includes(req.headers.origin)) return fail(403, 'Origin không được phép.', 'AUTH_ORIGIN_FORBIDDEN');
     if (pathname === '/health' && req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ status: 'ok', service: 'api-gateway' }));
+      return sendJson(200, { status: 'ok', service: 'api-gateway' });
     }
     let port, path, host;
     if (/^\/api\/admin\/(?:access|users(?:\/[0-9a-f-]{36})?|user\/(?:stats|audit))$/.test(pathname)
@@ -80,20 +87,20 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
       || (/^\/api\/github\/jobs\/[0-9a-f-]{36}\/status$/.test(pathname) && req.method === 'GET')
       || (/^\/api\/github\/jobs\/[0-9a-f-]{36}\/(?:retry|preview|generate)$/.test(pathname) && req.method === 'POST')) {
       port = advisorPort; path = req.url.replace(/^\/api/, '');
-    } else return fail(404, 'API không tồn tại.');
+    } else return fail(404, 'API không tồn tại.', 'ROUTE_NOT_FOUND');
     if (pathname.startsWith('/api/') && !/^Bearer \S+$/.test(req.headers.authorization || ''))
-      return fail(401, 'Vui lòng đăng nhập.');
+      return fail(401, 'Vui lòng đăng nhập.', 'AUTH_UNAUTHORIZED');
     if (pathname.startsWith('/api/')) {
-      if (!verifyJwt) return fail(503, 'Xác thực Gateway chưa được cấu hình.');
+      if (!verifyJwt) return fail(503, 'Xác thực Gateway chưa được cấu hình.', 'DEPENDENCY_AUTH_UNAVAILABLE');
       try { await verifyJwt(req.headers.authorization.slice(7)); }
-      catch (error) { return error instanceof IdentityUnavailable ? fail(503, 'Dịch vụ xác thực chưa sẵn sàng.') : fail(401, 'Phiên không hợp lệ hoặc hết hạn.'); }
+      catch (error) { return error instanceof IdentityUnavailable ? fail(503, 'Dịch vụ xác thực chưa sẵn sàng.', 'DEPENDENCY_AUTH_UNAVAILABLE') : fail(401, 'Phiên không hợp lệ hoặc hết hạn.', 'AUTH_UNAUTHORIZED'); }
       let access;
       try { access = await accessFor(req.headers.authorization.slice(7)); }
-      catch { return fail(503, 'Không kiểm tra được trạng thái tài khoản. Vui lòng thử lại.'); }
-      if (access.invalid) return fail(401, 'Phiên không hợp lệ.');
-      if (access.blocked) return fail(403, 'Tài khoản đã bị khóa.');
-      if (pathname.startsWith('/api/admin/') && pathname !== '/api/admin/access' && access.role !== 'admin') return fail(403, 'Bạn không có quyền quản trị.');
-      if (pathname.startsWith('/api/admin/') && !['GET', 'HEAD'].includes(req.method) && req.headers['x-csrf-protection'] !== '1') return fail(403, 'Thiếu header chống CSRF.');
+      catch { return fail(503, 'Không kiểm tra được trạng thái tài khoản. Vui lòng thử lại.', 'DEPENDENCY_ACCOUNT_UNAVAILABLE'); }
+      if (access.invalid) return fail(401, 'Phiên không hợp lệ.', 'AUTH_UNAUTHORIZED');
+      if (access.blocked) return fail(403, 'Tài khoản đã bị khóa.', 'AUTH_ACCOUNT_BLOCKED');
+      if (pathname.startsWith('/api/admin/') && pathname !== '/api/admin/access' && access.role !== 'admin') return fail(403, 'Bạn không có quyền quản trị.', 'AUTH_FORBIDDEN');
+      if (pathname.startsWith('/api/admin/') && !['GET', 'HEAD'].includes(req.method) && req.headers['x-csrf-protection'] !== '1') return fail(403, 'Thiếu header chống CSRF.', 'AUTH_CSRF_REQUIRED');
       if (pathname === '/api/admin/overview') {
         const services = [['user',userHost,userPort,'/health'],['parser',parserHost,parserPort,'/ready'],
           ['workflow',workflowHost,workflowPort,'/actuator/health'],['matcher',matcherHost,matcherPort,'/ready'],['advisor',advisorHost,advisorPort,'/ready']];
@@ -101,31 +108,76 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
           try { const reply = await fetch(`http://${target}:${targetPort}${endpoint}`, { signal: AbortSignal.timeout(3000), redirect: 'error' });
             return { service: name, available: reply.ok }; } catch { return { service: name, available: false }; }
         }));
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-        return res.end(JSON.stringify({ services: statuses, checkedAt: new Date().toISOString() }));
+        return sendJson(200, { services: statuses, checkedAt: new Date().toISOString() });
       }
     }
     const limit = pathname === '/api/documents' ? 10 * 1024 * 1024
       : /^\/api\/documents\/[A-Za-z0-9_-]+\/revisions$/.test(pathname) ? 1024 * 1024 : 64 * 1024;
-    if (Number(req.headers['content-length']) > limit) return fail(413, 'Tệp hoặc yêu cầu quá lớn.');
+    if (Number(req.headers['content-length']) > limit) return fail(413, 'Tệp hoặc yêu cầu quá lớn.', 'VALIDATION_BODY_TOO_LARGE');
+    const jsonBody = contractGroup(pathname) && req.method !== 'GET' && req.method !== 'HEAD'
+      && String(req.headers['content-type'] || '').toLowerCase().includes('application/json');
+    let bufferedBody;
+    if (jsonBody) {
+      bufferedBody = await new Promise((resolve, reject) => {
+        const chunks = [];
+        let size = 0;
+        req.on('data', chunk => { size += chunk.length; chunks.push(chunk); });
+        req.on('end', () => resolve(Buffer.concat(chunks, size)));
+        req.on('error', reject);
+        req.on('aborted', () => reject(new Error('request aborted')));
+      }).catch(() => null);
+      if (bufferedBody === null) return fail(400, 'Không đọc được JSON request.', 'VALIDATION_INVALID_JSON');
+      if (bufferedBody.length > limit) return fail(413, 'Tệp hoặc yêu cầu quá lớn.', 'VALIDATION_BODY_TOO_LARGE');
+      if (bufferedBody.length) {
+        try {
+          const parsed = JSON.parse(bufferedBody.toString('utf8'));
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('object required');
+        } catch {
+          return fail(422, 'JSON request không hợp lệ.', 'VALIDATION_INVALID_JSON');
+        }
+      }
+    }
     const headers = Object.fromEntries(Object.entries(req.headers)
       .filter(([name]) => !hopHeaders.has(name) && !['host', 'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'].includes(name)));
     host = port === builderPort ? builderHost : port === advisorPort ? advisorHost : port === userPort ? userHost : port === parserPort ? parserHost : port === matcherPort ? matcherHost : workflowHost;
     headers.host = `${host}:${port}`;
+    headers['x-request-id'] = requestId;
     const upstream = http.request({ hostname: host, port, path, method: req.method, headers }, (reply) => {
       if (res.writableEnded) { reply.destroy(); return; }
-      res.writeHead(reply.statusCode, { ...Object.fromEntries(Object.entries(reply.headers)
-        .filter(([name]) => !hopHeaders.has(name))), 'cache-control': 'no-store' });
-      reply.on('error', () => res.destroy());
-      reply.pipe(res);
+      const responseHeaders = { ...Object.fromEntries(Object.entries(reply.headers)
+        .filter(([name]) => !hopHeaders.has(name))), 'cache-control': 'no-store', 'x-request-id': requestId };
+      const contentType = String(reply.headers['content-type'] || '');
+      if (contractGroup(pathname) && reply.statusCode >= 400 && contentType.includes('application/json')) {
+        const chunks = [];
+        let size = 0;
+        reply.on('data', chunk => { size += chunk.length; if (size <= 256 * 1024) chunks.push(chunk); });
+        reply.on('error', () => res.destroy());
+        reply.on('end', () => {
+          let upstreamBody = {};
+          try { upstreamBody = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { upstreamBody = {}; }
+          const nested = upstreamBody.error && typeof upstreamBody.error === 'object' ? upstreamBody.error : {};
+          const message = typeof nested.message === 'string' ? nested.message
+            : typeof upstreamBody.detail === 'string' ? upstreamBody.detail
+              : typeof upstreamBody.message === 'string' ? upstreamBody.message : 'Backend không thể hoàn tất yêu cầu.';
+          const code = typeof nested.code === 'string' ? nested.code
+            : reply.statusCode >= 500 ? 'DEPENDENCY_UPSTREAM_ERROR' : reply.statusCode === 409 ? 'CONFLICT_UPSTREAM' : 'REQUEST_REJECTED';
+          const jsonHeaders = Object.fromEntries(Object.entries(responseHeaders).filter(([name]) => name !== 'content-length'));
+          sendJson(reply.statusCode, { success: false, error: { code, message, details: nested.details || {} }, meta: { requestId, timestamp: new Date().toISOString(), version: 1 } }, jsonHeaders);
+        });
+      } else {
+        res.writeHead(reply.statusCode, responseHeaders);
+        reply.on('error', () => res.destroy());
+        reply.pipe(res);
+      }
     });
-    upstream.setTimeout(90000, () => { fail(504, 'Backend hết thời gian phản hồi.'); upstream.destroy(); });
-    upstream.on('error', () => { if (!res.writableEnded) fail(502, 'Backend chưa sẵn sàng.'); });
+    upstream.setTimeout(90000, () => { fail(504, 'Backend hết thời gian phản hồi.', 'DEPENDENCY_TIMEOUT'); upstream.destroy(); });
+    upstream.on('error', () => { if (!res.writableEnded) fail(502, 'Backend chưa sẵn sàng.', 'DEPENDENCY_UNAVAILABLE'); });
     let size = 0;
     req.on('data', (chunk) => { size += chunk.length; if (size > limit) { fail(413, 'Tệp hoặc yêu cầu quá lớn.'); req.unpipe(upstream); upstream.destroy(); req.resume(); } });
     req.on('aborted', () => upstream.destroy());
     res.on('close', () => { if (!res.writableFinished) upstream.destroy(); });
-    req.pipe(upstream);
+    if (jsonBody) upstream.end(bufferedBody);
+    else req.pipe(upstream);
   });
 }
 

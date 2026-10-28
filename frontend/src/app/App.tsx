@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  LayoutDashboard,
-  ScanLine,
-  Files,
-  History,
-  Settings2,
   LogOut,
   ArrowUpRight,
   Sparkles,
   Menu,
   X,
+  Search,
 } from 'lucide-react';
+import { animate } from 'animejs';
 import { Brand } from '../shared/ui/Brand';
 import { ThemeToggle } from '../shared/ui/ThemeToggle';
 import { AuthPanel } from '../features/auth/AuthPanel';
@@ -24,6 +21,7 @@ import type { Callback } from '../features/github/api';
 import { useAccountAccess } from '../features/auth/useAccountAccess';
 import { AdminPage } from '../pages/AdminPage';
 import { AccessGate } from '../shared/ui/AccessGate';
+import { demoNavigation, userNavigation } from './navigation/workspace-navigation';
 function takeGithubCallback(): Callback | undefined {
   const params=new URLSearchParams(window.location.search);
   if(!params.has('code')&&!params.has('state'))return;
@@ -108,6 +106,18 @@ export function App() {
     document.title = `CVision AI · ${screen === 'workspace' ? isDemo ? 'Không gian trải nghiệm' : 'Không gian CV' : screen === 'auth' ? 'Đăng nhập' : 'Một CV xứng tầm'}`;
     document.getElementById('main')?.focus();
   }, [screen, view, isDemo, accountAccess.status]);
+  useEffect(() => {
+    if (checking || screen !== 'workspace' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const main = document.getElementById('main');
+    if (!main) return;
+    const animation = animate(main, {
+      opacity: [0.45, 1],
+      translateY: [8, 0],
+      duration: 420,
+      easing: 'cubicBezier(.22, 1, .36, 1)',
+    });
+    return () => { animation.pause(); };
+  }, [checking, screen, view]);
   function demo() {
     setIsDemo(true);
     setSession((old) => old + 1);
@@ -155,20 +165,7 @@ export function App() {
       onNavigate={goPath} onLogout={()=>void logout()} loggingOut={loggingOut} onAccessDenied={accountAccess.deny} />;
   }
   const initial = (user?.fullName || user?.email || 'A').slice(0, 1).toUpperCase();
-  const nav = user ? [
-    { id: 'home', label: 'Trích xuất CV', icon: ScanLine },
-    { id: 'analysis', label: 'Đối chiếu CV', icon: Files },
-    { id: 'history', label: 'Lịch sử', icon: History },
-    { id: 'chat', label: 'Tư vấn AI', icon: Sparkles },
-    { id: 'github', label: 'GitHub & CV', icon: Files },
-    { id: 'builder', label: 'Tạo CV & PDF', icon: Files },
-    { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
-  ] satisfies { id: WorkspaceView; label: string; icon: typeof Files }[] : [
-    { id: 'home', label: 'Tổng quan', icon: LayoutDashboard },
-    { id: 'analysis', label: 'Phân tích CV', icon: ScanLine },
-    { id: 'versions', label: 'Phiên bản CV', icon: Files },
-    { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
-  ] satisfies { id: WorkspaceView; label: string; icon: typeof Files }[];
+  const nav = user ? userNavigation : demoNavigation;
   return (
     <div className={`app-shell ${user ? 'connected-workspace' : ''}`}>
       <a className="skip-link" href="#main">
@@ -206,6 +203,7 @@ export function App() {
               key={item.id}
               className={view === item.id ? 'active' : ''}
               aria-current={view === item.id ? 'page' : undefined}
+              aria-label={item.id === 'analysis' ? 'Đối chiếu CV' : undefined}
               onClick={() => navigate(item.id)}
             >
               <item.icon size={19} />
@@ -231,12 +229,13 @@ export function App() {
             <small>{user ? 'Đã đăng nhập' : 'Phiên demo'}</small>
           </div>
           <button
-            className="icon-button"
+            className="sidebar-logout"
             onClick={() => void logout()}
             disabled={loggingOut}
             aria-label={user ? 'Đăng xuất' : 'Thoát demo và xóa phiên'}
           >
             <LogOut size={18} />
+            <span>{loggingOut ? 'Đang thoát…' : 'Đăng xuất'}</span>
           </button>
         </div>
       </aside>
@@ -252,10 +251,7 @@ export function App() {
             >
               <Menu size={22} />
             </button>
-            <span>
-              Không gian CV <span className="breadcrumb-divider">/</span>
-              <strong>{nav.find((item) => item.id === view)?.label}</strong>
-            </span>
+            <div className="workspace-search"><Search size={16} /><span>Tìm kiếm kỹ năng, CV hoặc câu hỏi...</span><kbd>Ctrl K</kbd></div>
           </div>
           <div className="row">
             <ThemeToggle inline />
@@ -263,6 +259,9 @@ export function App() {
               <span className="live-dot" /> {user ? 'Tài khoản đã kết nối' : 'Demo tương tác'}
             </span>
             <span className="header-avatar">{initial}</span>
+            <button className="header-logout" aria-label="Đăng xuất nhanh" onClick={() => void logout()} disabled={loggingOut}>
+              <LogOut size={15} /> <span>{loggingOut ? 'Đang thoát…' : 'Đăng xuất'}</span>
+            </button>
           </div>
         </header>
         {!user && <div className="demo-banner">
@@ -271,7 +270,7 @@ export function App() {
             {user ? 'Đọc lại thông tin trong CV, giữ nguyên kinh nghiệm và kỹ năng của bạn.' : 'Khám phá giao diện với dữ liệu mẫu. Phiên demo không upload tài liệu lên máy chủ.'}
           </span>
         </div>}
-        <main id="main" tabIndex={-1} className="workspace-main">
+        <main id="main" tabIndex={-1} className="workspace-main" data-workspace-content>
           <WorkspacePage key={`${session}-${user?.id || 'demo'}`} view={view} onView={navigate} user={user} onUserChange={apiClient.updateUser} githubCallback={githubCallback} onGithubCallbackDone={()=>setGithubCallback(undefined)} />
         </main>
         <footer className="workspace-footer">

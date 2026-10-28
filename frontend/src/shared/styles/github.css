@@ -1,4 +1,20 @@
 .github-panel { display: grid; gap: 1.2rem; min-width: 0; }
+.cv-export-status { display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start; padding: 1rem 1.1rem; border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 12px; background: var(--surface); }
+.cv-export-status-icon { display: grid; place-items: center; width: 2rem; height: 2rem; color: var(--muted); }
+.cv-export-status-icon svg { width: 1.45rem; height: 1.45rem; }
+.cv-export-status strong, .cv-export-status span, .cv-export-status small { display: block; }
+.cv-export-status strong { color: var(--ink); }
+.cv-export-status span { margin-top: .2rem; color: var(--muted); font-size: .9rem; }
+.cv-export-status small { margin-top: .35rem; color: var(--muted); font-size: .78rem; }
+.cv-export-status--pending, .cv-export-status--working { border-left-color: var(--amber-text); background: var(--amber-bg); }
+.cv-export-status--pending .cv-export-status-icon, .cv-export-status--working .cv-export-status-icon { color: var(--amber-text); }
+.cv-export-status--complete { border-left-color: var(--green); background: var(--green-bg); }
+.cv-export-status--complete .cv-export-status-icon { color: var(--green); }
+.cv-export-status--failed, .cv-export-status--stale { border-left-color: var(--red); background: var(--danger-bg); }
+.cv-export-status--failed .cv-export-status-icon, .cv-export-status--stale .cv-export-status-icon { color: var(--red); }
+.cv-export-spinner { animation: cv-export-spin 1s linear infinite; }
+@keyframes cv-export-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cv-export-spinner { animation: none; } }
 .github-panel .panel { padding: clamp(1rem,3vw,2rem); min-width: 0; }
 .github-panel p, .github-panel small { overflow-wrap: anywhere; }
 .github-panel .caption, .github-repo > small { display: block; }

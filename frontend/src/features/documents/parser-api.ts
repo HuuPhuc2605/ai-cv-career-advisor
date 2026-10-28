@@ -1,7 +1,15 @@
 import { apiClient, ApiError, record } from '../../shared/api/client';
 
 const options = { authenticated: true, gateway: true };
+const pendingUploads = new Map<string, Promise<string>>();
 export async function uploadCv(file: File, uploadId: string): Promise<string> {
+  const existing = pendingUploads.get(uploadId);
+  if (existing) return existing;
+  const request = uploadCvOnce(file, uploadId);
+  pendingUploads.set(uploadId, request);
+  try { return await request; } finally { if (pendingUploads.get(uploadId) === request) pendingUploads.delete(uploadId); }
+}
+async function uploadCvOnce(file: File, uploadId: string): Promise<string> {
   const filename = `cv.${file.name.split('.').pop()?.toLowerCase()}`;
   const data = record(await apiClient.request(`/documents?filename=${encodeURIComponent(filename)}`,
     { ...options, method: 'POST', body: file, idempotencyKey: uploadId }));

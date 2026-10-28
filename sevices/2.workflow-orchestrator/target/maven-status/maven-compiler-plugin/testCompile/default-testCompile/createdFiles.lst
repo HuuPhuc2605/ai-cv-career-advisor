@@ -1,3 +1,1 @@
-com\aicv\workflow\service\OutboxPublisherTest.class
-com\aicv\workflow\listener\ParseQuotaFailureTest.class
-com\aicv\workflow\service\WorkflowParserLiveTest.class
+com/aicv/workflow/common/ApiResponseContractTest.class

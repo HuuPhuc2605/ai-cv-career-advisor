@@ -1,0 +1,438 @@
+/* Evidence-led SaaS: a calm workspace that makes the next CV action obvious. */
+body {
+  background: var(--saas-canvas);
+  font-family: var(--font-label);
+}
+
+.app-shell,
+.admin-shell {
+  background: var(--saas-canvas);
+}
+
+.sidebar {
+  width: var(--saas-sidebar-width);
+  padding: 20px 14px 18px;
+  color: var(--sidebar-text);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  box-shadow: 8px 0 28px var(--saas-shadow-soft);
+}
+
+.sidebar-brand {
+  padding: 7px 8px;
+  margin-bottom: 34px;
+}
+
+.sidebar-brand .brand {
+  padding: 6px 9px;
+  border-radius: 11px;
+  background: var(--surface);
+  box-shadow: var(--saas-shadow-soft);
+}
+
+.sidebar-brand .brand-lockup,
+.admin-brand-row .brand-lockup {
+  width: 158px;
+}
+
+.nav-caption,
+.admin-nav-label {
+  font-size: 9px;
+  letter-spacing: .16em;
+  font-weight: 700;
+}
+
+.sidebar nav button,
+.admin-sidebar nav a {
+  min-height: 43px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.sidebar nav button,
+.admin-sidebar nav a {
+  color: var(--sidebar-muted);
+}
+
+.sidebar nav button svg,
+.admin-sidebar nav a svg {
+  color: currentColor;
+}
+
+.sidebar nav button.active,
+.admin-sidebar nav a[aria-current='page'] {
+  background: linear-gradient(100deg, var(--shell-nav-active), var(--primary-container));
+  box-shadow: 0 8px 20px var(--cta-shadow);
+  color: var(--on-cta);
+}
+
+.sidebar nav button:hover:not(.active),
+.admin-sidebar nav a:hover:not([aria-current='page']) {
+  color: var(--sidebar-text);
+  background: var(--sidebar-panel);
+}
+
+.nav-caption,
+.admin-nav-label {
+  color: var(--sidebar-muted);
+}
+
+.sidebar-tip {
+  border-color: var(--sidebar-border);
+  background: var(--sidebar-panel);
+}
+
+.sidebar-tip strong,
+.sidebar-tip p,
+.sidebar-tip .link-button {
+  color: var(--sidebar-text);
+}
+
+.sidebar-tip p {
+  opacity: .78;
+}
+
+.sidebar-tip .icon-tile {
+  color: var(--tertiary);
+  background: var(--surface);
+}
+
+.sidebar-user {
+  border-top-color: var(--sidebar-border);
+}
+
+.sidebar-user strong {
+  color: var(--sidebar-text);
+}
+
+.sidebar-user small {
+  color: var(--sidebar-muted);
+}
+
+.sidebar-logout {
+  color: var(--sidebar-muted);
+  border-color: var(--sidebar-border);
+  background: transparent;
+}
+
+.sidebar-logout:hover:not(:disabled) {
+  color: var(--red);
+  border-color: var(--red);
+  background: var(--danger-bg);
+}
+
+.workspace-body {
+  margin-left: var(--saas-sidebar-width);
+}
+
+.workspace-header,
+.admin-header {
+  min-height: 70px;
+  height: 70px;
+  padding: 0 34px;
+  border-bottom: 1px solid var(--saas-border);
+  background: var(--shell-header);
+  box-shadow: 0 2px 12px var(--saas-shadow-soft);
+}
+
+.workspace-main {
+  max-width: 1480px;
+  padding: 32px 38px 56px;
+}
+
+.workspace-search {
+  width: min(540px, 100%);
+  min-height: 38px;
+  border-radius: 9px;
+  background: var(--saas-panel);
+}
+
+.page-heading {
+  align-items: flex-end;
+  margin-bottom: 24px;
+  padding: 0 2px;
+}
+
+.page-heading h1,
+.parser-intro h1,
+.history-page h1,
+.advisor-page h1 {
+  max-width: 760px;
+  margin-top: 8px;
+  color: var(--ink);
+  font-family: var(--font-headline);
+  letter-spacing: -.035em;
+}
+
+.panel,
+.history-row,
+.history-filters,
+.dashboard-rail,
+.dashboard-upload-teaser,
+.dashboard-side-card,
+.parser-upload-card,
+.parser-guide,
+.parser-result-panel,
+.chat-box,
+.github-panel,
+.cv-builder-shell,
+.cv-appearance,
+.account-grid > section,
+.admin-main .panel {
+  border: 1px solid var(--saas-border);
+  border-radius: 14px;
+  background: var(--saas-panel);
+  box-shadow: var(--saas-shadow-soft);
+}
+
+.panel-title,
+.parser-card-heading,
+.admin-section-heading,
+.result-toolbar,
+.history-toolbar {
+  border-bottom-color: var(--saas-border);
+}
+
+.button {
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.button:not(.secondary):not(.plain):not(.danger),
+.dashboard-primary {
+  background: linear-gradient(110deg, var(--cta), var(--primary-container));
+  box-shadow: 0 7px 16px var(--cta-shadow);
+}
+
+.button.secondary {
+  background: var(--saas-panel-muted);
+  border-color: var(--saas-border);
+}
+
+.tabs {
+  padding: 4px;
+  border: 1px solid var(--saas-border);
+  border-radius: 9px;
+  background: var(--saas-panel-muted);
+}
+
+.tabs button {
+  min-height: 34px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.tabs button.active {
+  color: var(--primary);
+  background: var(--saas-panel);
+  box-shadow: 0 3px 10px var(--saas-shadow-soft);
+}
+
+.dashboard-hero {
+  min-height: 330px;
+  border-radius: 15px;
+  background: linear-gradient(118deg, var(--saas-hero-start), var(--saas-hero-mid) 54%, var(--saas-hero-end));
+  box-shadow: 0 20px 48px #075db533;
+}
+
+.dashboard-hero-copy {
+  padding: 38px 0 34px 40px;
+}
+
+.dashboard-kicker,
+.dashboard-greeting,
+.dashboard-lead,
+.dashboard-trust {
+  color: var(--saas-hero-muted);
+}
+
+.dashboard-hero h1,
+.dashboard-hero h1 em {
+  color: var(--saas-hero-ink);
+}
+
+.dashboard-actions .secondary {
+  color: var(--dashboard-ink);
+  background: var(--surface);
+  border-color: transparent;
+}
+
+.dashboard-rail {
+  padding: 14px 18px;
+}
+
+.dashboard-lower-grid {
+  gap: 16px;
+}
+
+.dashboard-upload-teaser,
+.dashboard-side-card {
+  box-shadow: var(--saas-shadow-soft);
+}
+
+.dashboard-feature-strip {
+  padding-top: 18px;
+}
+
+.dashboard-parser-panel {
+  margin-top: 22px;
+  padding: 24px;
+  border: 1px solid var(--saas-border);
+  border-radius: 14px;
+  background: var(--saas-panel);
+  box-shadow: var(--saas-shadow-soft);
+}
+
+.live-parser-panel,
+.history-page,
+.advisor-page,
+.github-panel,
+.cv-builder-shell {
+  gap: 20px;
+}
+
+.parser-intro,
+.history-page > .parser-intro {
+  padding: 4px 2px 14px;
+}
+
+.parser-workspace-grid,
+.analysis-layout,
+.account-grid {
+  gap: 18px;
+}
+
+.parser-dropzone {
+  min-height: 210px;
+  border-radius: 11px;
+  background: var(--saas-panel-muted);
+}
+
+.history-list {
+  gap: 10px;
+}
+
+.history-row {
+  box-shadow: none;
+}
+
+.history-row:hover {
+  border-color: var(--primary);
+  box-shadow: var(--saas-shadow-soft);
+}
+
+.advisor-toolbar,
+.advisor-layout,
+.github-toolbar,
+.editor-toolbar {
+  border-color: var(--saas-border);
+  background: var(--saas-panel);
+}
+
+.advisor-conversation,
+.advisor-sidebar,
+.github-repo,
+.github-job-card,
+.github-history-card,
+.cv-editor-panel {
+  border-color: var(--saas-border);
+  border-radius: 12px;
+  background: var(--saas-panel);
+}
+
+.admin-sidebar {
+  width: 240px;
+  color: var(--sidebar-text);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  box-shadow: 8px 0 28px var(--saas-shadow-soft);
+}
+
+.admin-body {
+  margin-left: 240px;
+}
+
+.admin-brand-row {
+  padding: 7px 8px;
+  margin-bottom: 24px;
+}
+
+.admin-brand-row > a {
+  padding: 6px 9px;
+  border-radius: 11px;
+  background: var(--surface);
+}
+
+.admin-sidebar .brand,
+.admin-console-label,
+.admin-sidebar .icon-button {
+  color: var(--sidebar-text);
+}
+
+.admin-console-label,
+.admin-sidebar .icon-button {
+  color: var(--sidebar-muted);
+}
+
+.admin-account {
+  border-top-color: var(--sidebar-border);
+}
+
+.admin-account strong,
+.admin-role-label {
+  color: var(--sidebar-text);
+}
+
+.admin-account small {
+  color: var(--sidebar-muted);
+}
+
+.admin-logout {
+  color: var(--sidebar-muted);
+  border-color: var(--sidebar-border);
+  background: transparent;
+}
+
+.admin-main {
+  max-width: 1480px;
+  padding: 34px 38px 54px;
+}
+
+.admin-header {
+  padding-left: 34px;
+}
+
+.admin-footer {
+  padding-left: 38px;
+  padding-right: 38px;
+  border-top-color: var(--saas-border);
+}
+
+@media (max-width: 900px) {
+  .workspace-body,
+  .admin-body { margin-left: 0; }
+  .workspace-header,
+  .admin-header { padding: 0 20px; }
+  .workspace-main,
+  .admin-main { padding: 26px 20px 44px; }
+  .dashboard-parser-panel { padding: 18px; }
+}
+
+@media (max-width: 550px) {
+  .workspace-main,
+  .admin-main { padding: 22px 14px 36px; }
+  .workspace-header,
+  .admin-header { padding: 0 14px; }
+  .dashboard-hero-copy { padding: 28px 24px 26px; }
+  .dashboard-hero h1 { font-size: 35px; }
+  .dashboard-parser-panel { padding: 12px; }
+  .page-heading { margin-bottom: 18px; }
+  .page-heading h1 { font-size: 29px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:hover,
+  .dashboard-primary:hover { transform: none; }
+}

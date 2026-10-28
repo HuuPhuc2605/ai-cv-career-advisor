@@ -10,6 +10,7 @@ from app.services.e5_encoder import E5Encoder
 from app.services.jd_matcher import JdMatcher
 from app.services.job_processor import JobProcessor
 from app.runtime import MatcherRuntime
+from app.core.correlation import correlation_middleware
 
 
 def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
@@ -36,6 +37,7 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
                 runtime.store.http.close()
 
     app = FastAPI(title='CVision AI Matcher', lifespan=lifespan)
+    app.middleware('http')(correlation_middleware)
     from app.admin_api import attach_admin
     attach_admin(app, identity)
 

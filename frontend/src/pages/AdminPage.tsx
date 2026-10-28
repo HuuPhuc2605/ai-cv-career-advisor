@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { animate } from 'animejs';
 import { AdminPanel } from '../features/admin/AdminPanel';
 import { adminNavigation } from '../features/admin/navigation';
 import { Brand } from '../shared/ui/Brand';
@@ -31,6 +32,18 @@ export function AdminPage({ user, path, onNavigate, onLogout, loggingOut, onAcce
     });
     return () => { cancelAnimationFrame(frame); scrollPositions.current.set(path, window.scrollY); };
   }, [path, section?.label]);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const main = document.getElementById('admin-main');
+    if (!main) return;
+    const animation = animate(main, {
+      opacity: [0.45, 1],
+      translateY: [8, 0],
+      duration: 420,
+      easing: 'cubicBezier(.22, 1, .36, 1)',
+    });
+    return () => { animation.pause(); };
+  }, [path]);
   useEffect(() => {
     if (!menu || !mobile) return;
     const previous = document.body.style.overflow;

@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
 from app.pipeline import GeminiClient, build_context, validate_reply
+from app.correlation import correlation_middleware
 
 
 class Context(BaseModel):
@@ -76,6 +77,7 @@ def create_app(store=None, llm=None, identity=current_user):
                     resource.http.close()
 
     app = FastAPI(title='CVision AI Advisor', lifespan=lifespan)
+    app.middleware('http')(correlation_middleware)
     logger = logging.getLogger('advisor.http')
 
     @app.middleware('http')

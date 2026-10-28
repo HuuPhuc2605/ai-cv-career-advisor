@@ -12,6 +12,7 @@ from app.consumers.parse_request_consumer import consume_parse_requests, recover
 from app.consumers.deletion_consumer import consume_deletions
 from app.core.config import get_settings
 from app.core.background import supervise
+from app.core.correlation import correlation_middleware
 
 
 @asynccontextmanager
@@ -46,6 +47,7 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+app.middleware("http")(correlation_middleware)
 app.include_router(internal_router)
 app.include_router(history_router)
 app.include_router(documents_router)

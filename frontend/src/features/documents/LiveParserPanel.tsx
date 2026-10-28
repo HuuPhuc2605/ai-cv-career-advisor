@@ -24,6 +24,8 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
   const [runStopped, setRunStopped] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const submitting = useRef(false);
+  const selectedSignature = useRef('');
   useEffect(() => () => { generation.current++; }, []);
   useEffect(() => {
     if (!run || !polling) return;
@@ -84,7 +86,8 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
     return () => { active = false; clearTimeout(timer); };
   }, [run, polling]);
   async function submit() {
-    if (!file || busy) return;
+    if (!file || busy || submitting.current) return;
+    submitting.current = true;
     const current = ++generation.current;
     const started = performance.now();
     if (runStopped) {
@@ -112,9 +115,15 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
       setRun({ cvId: uploaded, taskId }); setPolling(true);
     } catch (reason) {
       if (current === generation.current) setError(reason instanceof Error ? reason.message : 'Không hoàn tất được yêu cầu.');
-    } finally { if (current === generation.current) setBusy(false); }
+    } finally {
+      submitting.current = false;
+      if (current === generation.current) setBusy(false);
+    }
   }
   function selectFile(selected: File | null) {
+    const signature = selected ? `${selected.name}:${selected.size}:${selected.lastModified}` : '';
+    if (selected && selectedSignature.current === signature) return;
+    selectedSignature.current = signature;
     onDocumentChange?.();
     if (busy || polling) return;
     generation.current++; setRun(null); setCvId(null); setResult(null); setPolling(false);

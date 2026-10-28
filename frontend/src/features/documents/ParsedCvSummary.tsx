@@ -15,7 +15,8 @@ export function ParsedCvSummary({ data, filename }: { data: Record<string, unkno
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url; link.download = `${filename.replace(/\.[^.]+$/, '') || 'cv'}-du-lieu.json`;
-    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    link.style.display = 'none'; document.body.append(link);
+    try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
   }
   return <div className="cv-summary">
     <div className="cv-summary-heading"><div><span className="eyebrow">NỘI DUNG ĐÃ TRÍCH XUẤT</span>

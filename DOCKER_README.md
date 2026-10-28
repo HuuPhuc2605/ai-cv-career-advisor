@@ -6,12 +6,16 @@ Tại thư mục gốc repository:
 ./scripts/start-docker.ps1
 ```
 
-Hoặc dùng Compose trực tiếp:
+Hoặc dùng launcher (launcher tự bỏ qua build Matcher khi máy đã có image
+`cvision-matcher:local` nhưng chưa có model artifact):
 
 ```powershell
-./scripts/prepare-docker-env.ps1
-docker compose up -d --build --wait --wait-timeout 240
+./scripts/start-docker.ps1
 ```
+
+Chỉ dùng `docker compose build` trực tiếp sau khi đã chuẩn bị đầy đủ
+`.local/models/multilingual-e5-small` và `.local/wheels`; Dockerfile Matcher
+cần hai thư mục này trong build context.
 
 Mở **http://127.0.0.1:8080**. Docker chạy frontend tĩnh qua Nginx, Gateway,
 User Service, Workflow, Parser API, Parser worker, Matcher E5 CPU và Redis.

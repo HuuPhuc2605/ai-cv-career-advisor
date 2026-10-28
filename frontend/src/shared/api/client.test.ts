@@ -67,9 +67,28 @@ test('binary upload preserves body and idempotency key across a shared auth refr
   assert.equal(refreshes, 1); assert.deepEqual(bodies, [body, body]); assert.deepEqual(keys, ['same-id', 'same-id']);
 });
 
-test('workflow structured error is displayed without mock fallback', async () => {
-  const client = createApiClient(async () => json({ error: { code: 'CONFLICT', message: 'requestId conflict' } }, 409));
-  await assert.rejects(client.request('/workflows', { gateway: true }), (error: unknown) => error instanceof ApiError && error.message === 'requestId conflict');
+test('workflow structured error preserves code, requestId and details', async () => {
+  const client = createApiClient(async () => new Response(JSON.stringify({ error: { code: 'CONFLICT', message: 'requestId conflict', details: { expected: 3 } }, meta: { requestId: '11111111-1111-4111-8111-111111111111' } }), { status: 409, headers: { 'X-Request-Id': '22222222-2222-4222-8222-222222222222' } }));
+  await assert.rejects(client.request('/workflows', { gateway: true }), (error: unknown) => error instanceof ApiError
+    && error.message === 'requestId conflict'
+    && error.code === 'CONFLICT'
+    && error.requestId === '11111111-1111-4111-8111-111111111111'
+    && JSON.stringify(error.details) === JSON.stringify({ expected: 3 }));
+});
+
+test('request correlation is generated once and reused for refresh retry', async () => {
+  const ids: string[] = [];
+  const client = createApiClient(async (input, init) => {
+    if (String(input).endsWith('/login')) return json(session('old'));
+    if (String(input).endsWith('/session')) return json(session('new'));
+    ids.push(new Headers(init?.headers).get('X-Request-Id') || '');
+    return ids.length === 1 ? json({ error: 'expired' }, 401) : json(user);
+  });
+  await client.login(user.email, 'fake');
+  await client.request('/profile', { authenticated: true });
+  assert.equal(ids.length, 2);
+  assert.match(ids[0], /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.equal(ids[0], ids[1]);
 });
 
 test('login keeps tokens in memory and sends CSRF and cookie credentials', async () => {

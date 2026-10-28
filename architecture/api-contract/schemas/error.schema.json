@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvision.local/schemas/error.schema.json",
+  "type": "object",
+  "required": ["success", "error", "meta"],
+  "properties": {
+    "success": { "const": false },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]+$" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "details": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "meta": { "$ref": "./correlation.schema.json#/$defs/meta" }
+  },
+  "additionalProperties": false
+}

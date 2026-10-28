@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from pypdf import PdfReader
+from cvision_runtime.backend import PersistenceError
 
 from app.domain import Profile, prepare
 from app.main import create_app
@@ -68,7 +69,7 @@ def test_headline_portrait_and_nested_project_entries_at_page_boundary(lines):
     assert 'Final approved achievement.' in text
 
 
-@pytest.mark.parametrize('mode,expected', [('ok', 200), ('stale', 409), ('race', 409), ('source', 409), ('source_race', 409), ('citation', 422)])
+@pytest.mark.parametrize('mode,expected', [('ok', 200), ('stale', 409), ('race', 409), ('source', 409), ('source_race', 409), ('offline', 200), ('migration', 503), ('citation', 422)])
 def test_preview_is_owner_bound_read_only_and_rechecks_version(monkeypatch, mode, expected):
     monkeypatch.setenv('CV_BUILDER_MODEL', 'fixture')
     did = str(uuid4())
@@ -80,6 +81,10 @@ def test_preview_is_owner_bound_read_only_and_rechecks_version(monkeypatch, mode
             calls.append(name)
             if name == 'cv_builder_check_source':
                 assert args['p_user'] == 'owner' and args['p_draft'] == did
+                if mode == 'migration':
+                    raise PersistenceError(404, 'PGRST202')
+                if mode == 'offline':
+                    raise PersistenceError(500, 'P0002')
                 if mode == 'source' or (mode == 'source_race' and self.reads > 1):
                     raise ValueError('Unavailable')
                 return None

@@ -22,8 +22,8 @@ async function portrait(file:File):Promise<string>{
   }finally{bitmap.close();}
 }
 
-export function CvAppearance({draftId,version,profile,sections,selections,disabled,dirty,onSave,onChange}:{
-  draftId:string;version:number;profile:Profile;sections:Section[];selections:Choice[];disabled:boolean;dirty:boolean;onSave:()=>void;onChange:(patch:Partial<Profile>)=>void;
+export function CvAppearance({draftId,version,profile,sections,selections,workflowId='',disabled,dirty,onSave,onChange}:{
+  draftId:string;version:number;profile:Profile;sections:Section[];selections:Choice[];workflowId?:string;disabled:boolean;dirty:boolean;onSave:()=>void;onChange:(patch:Partial<Profile>)=>void;
 }){
   const alive=useRef(true);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
@@ -34,14 +34,14 @@ export function CvAppearance({draftId,version,profile,sections,selections,disabl
     if(!open)return;
     let active=true,ownedUrl:string|undefined;
     const timer=window.setTimeout(()=>{
-      void previewPdf(draftId,{expectedVersion:version,profile,sections,selections}).then(blob=>{
+      void previewPdf(draftId,{expectedVersion:version,profile,sections,selections},workflowId).then(blob=>{
         if(!active)return;
         ownedUrl=URL.createObjectURL(blob);setUrl(ownedUrl);
       }).catch(e=>{if(active)setError(e instanceof Error?e.message:'Chưa thể dựng bản xem trước.');})
         .finally(()=>{if(active)setLoading(false);});
     },500);
     return()=>{active=false;clearTimeout(timer);if(ownedUrl)URL.revokeObjectURL(ownedUrl);};
-  },[draftId,input,open]);
+  },[draftId,input,open,workflowId]);
   return <section className="panel cv-appearance" aria-labelledby="cv-appearance-title">
     <header><div><span className="eyebrow">THIẾT KẾ HỒ SƠ</span><h2 id="cv-appearance-title"><Palette size={22} aria-hidden="true"/> Màu sắc & xem trước</h2><p>Một màu chủ đạo cho tên, tiêu đề, icon, đường kẻ và nền nhạt của CV.</p></div>
       <button className="button secondary" disabled={disabled||!profile.name.trim()||!profile.targetRole.trim()} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Eye size={18} aria-hidden="true"/>{open?'Đóng xem trước':'Xem trước thiết kế'}</button>

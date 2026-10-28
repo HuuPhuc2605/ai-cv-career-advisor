@@ -12,6 +12,7 @@
     "test": "node --experimental-strip-types --test src/shared/lib/document-rules.test.ts src/shared/api/client.test.ts src/features/matching/contracts.test.ts"
   },
   "dependencies": {
+    "animejs": "^4.5.0",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

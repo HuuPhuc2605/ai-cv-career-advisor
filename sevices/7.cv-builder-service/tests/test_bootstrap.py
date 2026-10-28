@@ -140,3 +140,55 @@ def test_pdf_metadata_uses_owner_scoped_fallback_when_fast_path_rpc_is_missing(c
         response=client.get(f'/cv-builder/jobs/{job_id}/pdf')
     assert response.status_code==200 and response.content==b'%PDF-fixture'
     assert 'metadata RPC unavailable' in caplog.text
+
+
+def test_pdf_download_uses_completed_owner_snapshot_when_source_is_temporarily_unavailable():
+    from uuid import uuid4
+    job_id, draft_id = str(uuid4()), str(uuid4())
+    source = {'repos': []}
+    job = {'id': job_id, 'draft_id': draft_id, 'kind': 'export', 'state': 'COMPLETED',
+           'input_version': 2, 'object_key': f'cv-builder/owner/{draft_id}/{uuid4()}.pdf'}
+    draft = {'id': draft_id, 'github_job_id': str(uuid4()), 'version': 2,
+             'approved_revision': str(uuid4()), 'deleted_at': None, 'source': source}
+
+    class Store:
+        def rpc(self, name, **args):
+            if name == 'cv_builder_pdf_metadata':
+                raise PersistenceError(404, 'PGRST202')
+            if name == 'cv_builder_check_source':
+                raise PersistenceError(500, 'P0002')
+            if name == 'cv_builder_operation' and args['p_action'] == 'job':
+                return job
+            if name == 'cv_builder_operation' and args['p_action'] == 'read':
+                return draft
+            raise AssertionError((name, args))
+
+    class Storage:
+        def download(self, key):
+            assert key == job['object_key']
+            return b'%PDF-offline-source'
+
+    with TestClient(create_app(Store(), object(), Storage(), lambda: 'owner')) as client:
+        response = client.get(f'/cv-builder/jobs/{job_id}/pdf')
+    assert response.status_code == 200
+    assert response.content == b'%PDF-offline-source'
+
+
+def test_export_uses_approved_revision_without_rechecking_legacy_source():
+    from uuid import uuid4
+    draft_id = str(uuid4())
+    draft = {'id': draft_id, 'version': 4, 'approved_revision': str(uuid4())}
+
+    class Store:
+        def rpc(self, name, **args):
+            assert name == 'cv_builder_operation'
+            if args['p_action'] == 'read':
+                return draft
+            if args['p_action'] == 'export':
+                return {'id': args['p_args']['requestId'], 'state': 'QUEUED', 'kind': 'export'}
+            raise AssertionError((name, args))
+
+    with TestClient(create_app(Store(), object(), object(), lambda: 'owner')) as client:
+        response = client.post(f'/cv-builder/drafts/{draft_id}/export',
+                               json={'requestId': str(uuid4()), 'expectedVersion': 4})
+    assert response.status_code == 202

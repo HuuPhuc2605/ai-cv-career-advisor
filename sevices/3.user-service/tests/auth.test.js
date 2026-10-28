@@ -49,6 +49,15 @@ test('login returns HttpOnly cookie without refresh token in JSON', async (t) =>
   assert.equal(data.user.id, id);
 });
 
+test('correlation id is preserved or generated for auth responses', async (t) => {
+  const { request } = await fixture(t);
+  const incoming = '7cdb8f4f-1b43-4e9c-93f1-f4ce9dca8120';
+  const preserved = await request('/auth/login', { email: user.email, password: 'password123' }, { 'X-Request-Id': incoming });
+  assert.equal(preserved.headers.get('x-request-id'), incoming);
+  const generated = await request('/auth/login', { email: user.email, password: 'password123' });
+  assert.match(generated.headers.get('x-request-id'), /^[0-9a-f-]{36}$/i);
+});
+
 test('cross-origin and missing CSRF header cannot invoke auth', async (t) => {
   const { request, calls } = await fixture(t);
   assert.equal((await request('/auth/login', {}, { Origin: 'https://evil.example' })).status, 403);

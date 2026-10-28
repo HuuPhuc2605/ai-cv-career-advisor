@@ -10,6 +10,7 @@ const { createAuthRoutes } = require('./routes/auth.routes');
 const errorHandler = require('./middlewares/errorHandler');
 const { createAdminRepository } = require('./repositories/admin.repository');
 const { createAdminRoutes } = require('./routes/admin.routes');
+const requestId = require('./middlewares/requestId');
 
 function createApp({ config = loadEnv(), supabase = createSupabase(config), verifyJwt = createVerifier(config) } = {}) {
   const users = createUserRepository(supabase);
@@ -17,10 +18,11 @@ function createApp({ config = loadEnv(), supabase = createSupabase(config), veri
   const auth = createAuthService(supabase, users, verifyJwt, admin.access);
   const app = express();
   app.disable('x-powered-by');
+  app.use(requestId);
   app.use(cors({
     origin: (origin, callback) => callback(null, !origin || config.origins.includes(origin)),
     credentials: true, methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Protection'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Protection', 'X-Request-Id'],
   }));
   app.use(['/auth', '/admin'], (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(['/auth', '/admin'], (req, res, next) => {

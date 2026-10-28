@@ -1,0 +1,71 @@
+asyncapi: 3.0.0
+info:
+  title: CVision Workflow Events
+  version: 1.0.0
+  description: Contract inventory for the CV/JD orchestration event bus.
+defaultContentType: application/json
+channels:
+  cvParseRequested:
+    address: cv.parse.requested
+    messages:
+      cvParseRequested:
+        $ref: '#/components/messages/CvParseRequested'
+  cvParsed:
+    address: cv.parsed
+    messages:
+      cvParsed:
+        $ref: '#/components/messages/CvParsed'
+  cvParseFailed:
+    address: cv.parse.failed
+    messages:
+      cvParseFailed:
+        $ref: '#/components/messages/CvParseFailed'
+  matchRequested:
+    address: match.requested
+    messages:
+      matchRequested:
+        $ref: '#/components/messages/MatchRequested'
+  matchingCompleted:
+    address: matching.completed
+    messages:
+      matchingCompleted:
+        $ref: '#/components/messages/MatchingCompleted'
+  matchingFailed:
+    address: matching.failed
+    messages:
+      matchingFailed:
+        $ref: '#/components/messages/MatchingFailed'
+components:
+  messages:
+    CvParseRequested:
+      payload:
+        $ref: '#/components/schemas/EventEnvelope'
+    CvParsed:
+      payload:
+        $ref: '#/components/schemas/EventEnvelope'
+    CvParseFailed:
+      payload:
+        $ref: '#/components/schemas/EventEnvelope'
+    MatchRequested:
+      payload:
+        $ref: '#/components/schemas/EventEnvelope'
+    MatchingCompleted:
+      payload:
+        $ref: '#/components/schemas/EventEnvelope'
+    MatchingFailed:
+      payload:
+        $ref: '#/components/schemas/EventEnvelope'
+  schemas:
+    EventEnvelope:
+      type: object
+      required: [eventId, eventType, schemaVersion, occurredAt, producer, taskId, userId, attempt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string }
+        schemaVersion: { type: integer, minimum: 1 }
+        occurredAt: { type: string, format: date-time }
+        producer: { type: string }
+        taskId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        attempt: { type: integer, minimum: 1 }
+        payload: { type: object }

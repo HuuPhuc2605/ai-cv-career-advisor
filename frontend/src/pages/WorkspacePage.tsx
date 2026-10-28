@@ -4,17 +4,10 @@ import type { SelectedDocument } from '../features/documents/UploadPanel';
 import { ReviewPanel } from '../features/documents/ReviewPanel';
 import { AnalysisPanel } from '../features/analysis/AnalysisPanel';
 import { ChatPanel } from '../features/chat/ChatPanel';
-import { LiveChatPanel } from '../features/chat/LiveChatPanel';
-import { createSession } from '../features/chat/api';
-import { GithubPanel } from '../features/github/GithubPanel';
-import { CvBuilderPanel } from '../features/cv-builder/CvBuilderPanel';
 import type { Callback } from '../features/github/api';
 import { EditorPanel } from '../features/cv-editor/EditorPanel';
 import { AccountPanel } from '../features/account/AccountPanel';
-import { LiveParserPanel } from '../features/documents/LiveParserPanel';
-import { LiveMatchingPanel } from '../features/matching/LiveMatchingPanel';
-import { HistoryPage } from './HistoryPage';
-import type { ParsedArtifact } from '../shared/api/document-types';
+import { CvWorkspacePage } from './CvWorkspacePage';
 import type { AccountUser } from '../shared/api/client';
 import {
   sampleCv,
@@ -49,7 +42,6 @@ export function WorkspacePage({
   onGithubCallbackDone: () => void;
 }) {
   const [cv, setCv] = useState<SelectedDocument | null>(null);
-  const [chatId,setChatId]=useState<string>();
   const [jd, setJd] = useState<SelectedDocument | null>(null);
   const [cvText, setCvText] = useState(sampleCv);
   const [jdText, setJdText] = useState(sampleJd);
@@ -58,9 +50,6 @@ export function WorkspacePage({
   const [target, setTarget] = useState('Frontend Intern');
   const [resultTab, setResultTab] = useState<'analysis' | 'edit'>('analysis');
   const [notice, setNotice] = useState('');
-  const [matchingCv, setMatchingCv] = useState<ParsedArtifact | undefined>();
-  const [matchingJd, setMatchingJd] = useState<ParsedArtifact | undefined>();
-  const [matchingGeneration, setMatchingGeneration] = useState(0);
   function reset() {
     setCv(null);
     setJd(null);
@@ -68,7 +57,6 @@ export function WorkspacePage({
     setJdText(sampleJd);
     setStep('upload');
     setRevision((old) => old + 1);
-    setNotice('');
     onView('home');
   }
   function sample() {
@@ -80,21 +68,17 @@ export function WorkspacePage({
   const hasJd = Boolean(jd);
   const completed = step === 'result';
   if (user) {
-    return <>
-      <div hidden={view !== 'builder'}><CvBuilderPanel key={user.id} active={view === 'builder'} onGithub={() => onView('github')} /></div>
-      {view === 'chat' && <LiveChatPanel key={user.id} initialSessionId={chatId} />}
-      <div hidden={view !== 'github'}><GithubPanel key={user.id} active={view==='github'} callback={githubCallback} onCallbackDone={onGithubCallbackDone} onChat={id=>{
-        void createSession({id:crypto.randomUUID(),title:'Tư vấn từ GitHub đã duyệt',context:{kind:'github',githubJobId:id}}).then(s=>{setChatId(s.id);onView('chat');}).catch(e=>setNotice(e instanceof Error?e.message:'Không tạo được chat.'));
-      }} /></div>
-      {notice && <p role="alert">{notice}</p>}
-      <div hidden={view !== 'home'}><LiveParserPanel onParsed={artifact => { setMatchingCv(artifact); setMatchingJd(undefined); }} onDocumentChange={() => { setMatchingCv(undefined); setMatchingJd(undefined); setMatchingGeneration(n => n + 1); }} onMatch={() => onView('analysis')} /></div>
-      <div hidden={view !== 'analysis'}><LiveMatchingPanel key={`${matchingCv?.jobId || 'new'}:${matchingGeneration}`} seed={matchingCv} jdSeed={matchingJd} active={view === 'analysis'} /></div>
-      <div hidden={view !== 'history'}><HistoryPage key={user.id} active={view==='history'} onContinue={(cv, jd) => { setMatchingCv(cv); setMatchingJd(jd); setMatchingGeneration(n => n + 1); onView('analysis'); }} /></div>
-      {view === 'account' && <><div className="page-heading"><div><span className="eyebrow">TÀI KHOẢN & QUYỀN RIÊNG TƯ</span>
-        <h1>Thông tin và lựa chọn của bạn.</h1><p>Quản lý hồ sơ và quyền sử dụng dữ liệu tại một nơi.</p></div></div>
-        <AccountPanel user={user} onUserChange={onUserChange} onDelete={reset} /></>}
-      {view === 'versions' && <section className="panel"><h1>Phiên bản CV</h1><p>Quản lý phiên bản chưa được kết nối trong luồng trích xuất này.</p></section>}
-    </>;
+    return (
+      <CvWorkspacePage
+        key={user.id}
+        view={view}
+        onView={onView}
+        user={user}
+        onUserChange={onUserChange}
+        githubCallback={githubCallback}
+        onGithubCallbackDone={onGithubCallbackDone}
+      />
+    );
   }
   if (view === 'account')
     return (

@@ -19,13 +19,16 @@ profile; save tăng version, bỏ approval. Approve/hash/export đọc đúng pr
 đã lưu. Không migration. Ảnh/color không gửi Gemini, không tải ảnh/font bên ngoài
 khi render. Ảnh chỉ PNG/JPEG đã decode/verify, <=512px và24KB; frontend crop160px.
 
-Endpoint PDF preview read-only có JWT/owner/source/citation validation và kiểm
-version/source trước và sau render. Không lưu object, tạo revision, job hay
+Endpoint PDF preview read-only có JWT/owner/citation validation và kiểm version
+trước và sau render. Khi source GitHub tạm không khả dụng, preview được dựng từ
+snapshot draft đã owner-bind; generate/approve/export vẫn bắt buộc source fence
+hiện tại. Không lưu object, tạo revision, job hay
 approve. Frontend debounce500ms, bỏ phản hồi cũ khi đổi dữ liệu, revoke blob URL
 khi thay thế/đóng/unmount; không localStorage dữ liệu CV. Preview là nội dung
 đang chỉnh sửa, chưa phải bản đã duyệt.
 
-Không đổi quyền truy cập, PDF download fencing hoặc nội dung gốc. Một trường hợp
+PDF download vẫn owner/approval/version fenced và có thể dùng snapshot draft khi
+GitHub tạm unavailable; không đổi quyền truy cập hoặc nội dung gốc. Một trường hợp
 Platypus từ chối split sát padding được xử lý bằng giảm spacing hợp lý cho CV
 vừa trang, hoặc lùi điểm split một dòng cho tài liệu dài; không cắt text/co font.
 

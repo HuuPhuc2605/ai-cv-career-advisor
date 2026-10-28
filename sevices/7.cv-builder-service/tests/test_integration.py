@@ -51,6 +51,7 @@ def store():
             'sevices/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql',
             'sevices/7.cv-builder-service/migrations/202610210002_queue_age.sql',
             'sevices/7.cv-builder-service/migrations/202610210004_hard_delete_drafts.sql',
+            'sevices/7.cv-builder-service/migrations/202610270001_export_approved_snapshot.sql',
             'sevices/6.advisor_chatbot-service/migrations/202610210004_github_bulk_delete.sql'):
             db.execute((ROOT/path).read_text(encoding='utf-8'))
         db.execute("INSERT INTO cvs VALUES('cv',%s,NULL,'cv','Synthetic.pdf',now())",(A,))
@@ -159,6 +160,7 @@ def test_full_workflow_pdf_owner_idempotency_and_revision_fencing(store,monkeypa
         draft=client.get(path).json();assert draft['version']==3
         assert client.post(path+'/approve',json={'expectedVersion':2}).status_code==409
         assert client.post(path+'/approve',json={'expectedVersion':3}).status_code==200
+        sources.revoked = True
         export={'requestId':str(uuid4()),'expectedVersion':3}
         assert client.post(path+'/export',json=export).status_code==202
         queued=client.get('/cv-builder/jobs/'+export['requestId']+'/status')

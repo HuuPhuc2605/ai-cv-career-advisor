@@ -1,8 +1,7 @@
 export function Brand() {
   return (
     <span className="brand">
-      <img className="brand-logo" src="/brand/cvision-ai-logo.png" alt="" width={40} height={40} />
-      <span>CVision AI</span>
+      <img className="brand-lockup" src="/brand/cvision-ai-logo.png" alt="CVision AI" width={176} height={59} />
     </span>
   );
 }

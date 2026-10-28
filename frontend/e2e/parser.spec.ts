@@ -7,7 +7,7 @@ test('slow extraction continues the same job and never uploads or starts AI agai
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/admin/access') return route.fulfill({ json: { role: 'user', blocked: false } });
-    if (path === '/api/documents') { uploads++; return route.fulfill({ status: 201, json: { cvId: 'cv_test' } }); }
+    if (route.request().method() === 'POST' && path === '/api/documents') { uploads++; return route.fulfill({ status: 201, json: { cvId: 'cv_test' } }); }
     if (path === '/api/workflows') { workflows++; return route.fulfill({ status: 201, json: { data: { taskId: 'task_test' } } }); }
     if (path === '/api/workflows/task_test') return route.fulfill({ json: { data: { currentState: 'PARSING' } } });
     if (path === '/api/documents/cv_test') return route.fulfill({ json: { taskId: 'task_test', state: completed ? 'COMPLETED' : 'RUNNING',
@@ -37,7 +37,7 @@ test('login, select synthetic PDF, upload, start workflow and show parsed JSON',
     if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const request = route.request(); const path = new URL(request.url()).pathname;
     expect(request.headers().authorization).toBe('Bearer test-token');
-    if (path === '/api/documents') {
+    if (request.method() === 'POST' && path === '/api/documents') {
       uploads++; expect(request.postDataBuffer()?.toString()).toBe('%PDF-synthetic');
       expect(request.headers()['idempotency-key']).toBeTruthy();
       await route.fulfill({ status: 201, json: { cvId: 'cv_test' } });
@@ -87,7 +87,7 @@ test('confirmed failed workflow creates a new request identity without uploading
   await page.route('**/api/**', async (route) => {
     if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const path = new URL(route.request().url()).pathname;
-    if (path === '/api/documents') {
+    if (route.request().method() === 'POST' && path === '/api/documents') {
       uploads++; await route.fulfill({ status: 201, json: { cvId: 'cv_test' } });
     } else if (path === '/api/workflows') {
       identities.push(route.request().postDataJSON().requestId);
@@ -116,7 +116,7 @@ test('daily Gemini quota failure is shown immediately without waiting for workfl
   await page.route('**/api/**', async (route) => {
     if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
     const path = new URL(route.request().url()).pathname;
-    if (path === '/api/documents') await route.fulfill({ status: 201, json: { cvId: 'cv_test' } });
+    if (route.request().method() === 'POST' && path === '/api/documents') await route.fulfill({ status: 201, json: { cvId: 'cv_test' } });
     else if (path === '/api/workflows') await route.fulfill({ status: 201, json: { data: { taskId: 'task_test' } } });
     else if (path === '/api/documents/cv_test') await route.fulfill({ json: { taskId: 'task_test', state: 'FAILED',
       result: { reason: 'LLM_QUOTA_EXHAUSTED' } } });

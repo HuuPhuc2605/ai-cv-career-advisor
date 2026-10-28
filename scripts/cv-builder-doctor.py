@@ -31,6 +31,19 @@ def inspect(config):
                 checks[name] = {'ready': isinstance(value, dict) and (name != 'cv_builder_operation' or value.get('contractVersion') == 1)}
             except PersistenceError as error:
                 checks[name] = {'ready': False, 'status': error.status, 'code': error.code}
+        # The preview endpoint calls this source fence directly. A synthetic
+        # owner/draft must be rejected as unavailable; a missing RPC means
+        # preview would fail every time although health still passes.
+        try:
+            backend.rpc('cv_builder_check_source',
+                        p_user='00000000-0000-0000-0000-000000000000',
+                        p_draft='00000000-0000-0000-0000-000000000000')
+            checks['cv_builder_check_source'] = {'ready': False, 'code': 'UNEXPECTED_SUCCESS'}
+        except PersistenceError as error:
+            checks['cv_builder_check_source'] = {
+                'ready': error.code not in ('PGRST202', 'PGRST205', '42883'),
+                'code': error.code,
+            }
         # Confirm Advisor004 too; empty owner UUID cannot expose any user's data.
         try:
             backend.rpc('advisor_builder_evidence', p_user_id='00000000-0000-0000-0000-000000000000',

@@ -9,8 +9,7 @@ import { MatchingResults } from '../features/matching/MatchingResults';
 import { careerLabel } from '../features/matching/career-labels';
 import { ParsedCvSummary } from '../features/documents/ParsedCvSummary';
 import type { ParsedArtifact } from '../shared/api/document-types';
-
-const states: Record<string, string> = { UPLOADED: 'Đã tải lên', PENDING: 'Đang chờ', RUNNING: 'Đang xử lý', COMPLETED: 'Hoàn tất', FAILED: 'Có lỗi', CANCELLED: 'Đã dừng' };
+import { jobStateLabels, jobStateLabel } from '../shared/job-status';
 const date = (value: string) => new Date(value).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
 const message = (error: unknown) => error instanceof ApiError && error.status === 503
   ? 'Dịch vụ lịch sử chưa sẵn sàng. Vui lòng thử lại sau.'
@@ -121,7 +120,7 @@ export function HistoryPage({ onContinue, active=true }: { onContinue: (cv: Pars
     {detail ? <>
       <button className="button plain history-back" onClick={() => { setDetail(null); setError(''); }}><ArrowLeft size={16} /> Trở lại danh sách</button>
       <section className="panel history-detail"><span className="eyebrow">{tab === 'documents' ? 'TÀI LIỆU ĐÃ LƯU' : 'LƯỢT ĐỐI CHIẾU ĐÃ LƯU'}</span>
-        <h2 ref={detailHeading} tabIndex={-1}>{detail.item.filename}</h2><p>{date(detail.item.createdAt)} · {states[detail.state] || detail.state}</p>
+        <h2 ref={detailHeading} tabIndex={-1}>{detail.item.filename}</h2><p>{date(detail.item.createdAt)} · {jobStateLabel(detail.state)}</p>
         <p className="caption">Bạn đang xem dữ liệu đã lưu. Mở lịch sử không chạy lại AI.</p>
         {detail.superseded && <p className="match-warning">Đầu vào đã có bản chỉnh sửa mới. Kết quả này được giữ để tham khảo, không áp dụng cho bản mới.</p>}
         {detail.latestRevisionId && <p className="caption">Nội dung bên dưới là bản trích xuất gốc. Khi tiếp tục, hệ thống dùng bản hiệu chỉnh đã lưu gần nhất.</p>}
@@ -131,7 +130,7 @@ export function HistoryPage({ onContinue, active=true }: { onContinue: (cv: Pars
         {tab === 'documents' && attempts && <div className="history-attempts"><h3>Các lần trích xuất</h3>
           <p className="caption history-current-attempt">Đang xem: {attempts.items.find(a => a.jobId === detail.jobId) ? `${date(attempts.items.find(a => a.jobId === detail.jobId)!.createdAt)} · Lần ${attempts.items.find(a => a.jobId === detail.jobId)!.attempt + 1}` : 'lượt đã chọn'}</p>
           {attempts.items.map(attempt => <button className="button secondary" disabled={opening} aria-pressed={detail.jobId === attempt.jobId} key={attempt.jobId}
-          onClick={() => void open(detail.item, attempt.jobId)}>{date(attempt.createdAt)} · {states[attempt.state] || attempt.state} · Lần {attempt.attempt + 1}</button>)}
+          onClick={() => void open(detail.item, attempt.jobId)}>{date(attempt.createdAt)} · {jobStateLabel(attempt.state)} · Lần {attempt.attempt + 1}</button>)}
           {attempts.nextCursor && <button className="button plain" disabled={opening} onClick={async () => {
             const epoch = generation.current; setOpening(true); setError('');
             try { const next = await extractionList(detail.item.id, attempts.nextCursor!); if (epoch === generation.current) setAttempts(old => old ? { items: [...old.items, ...next.items], nextCursor: next.nextCursor } : next); }
@@ -149,12 +148,12 @@ export function HistoryPage({ onContinue, active=true }: { onContinue: (cv: Pars
         <button className="button secondary" disabled={busy || opening} onClick={() => setReload(n => n + 1)}><RefreshCw size={16} /> Tải lại</button></div>
       <div className="panel history-filters">{tab === 'documents' && <label>Tìm tài liệu<span className="career-search"><Search size={16} /><input type="search" placeholder="Nhập tên tệp" value={query} maxLength={200} onChange={e => setQuery(e.target.value)} /></span></label>}
         <label>{tab === 'documents' ? 'Loại tài liệu' : 'Nguồn đối chiếu'}<select value={kind} onChange={e => setKind(e.target.value)}><option value="">Tất cả</option>{tab === 'documents' ? <><option value="cv">CV</option><option value="jd">JD</option></> : <><option value="specific_jd">CV với JD</option><option value="career_reference">CV với nghề mục tiêu</option></>}</select></label>
-        <label>Trạng thái<select value={status} onChange={e => setStatus(e.target.value)}><option value="">Tất cả trạng thái</option>{Object.entries(states).filter(([key]) => tab === 'documents' || key !== 'UPLOADED').map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+        <label>Trạng thái<select value={status} onChange={e => setStatus(e.target.value)}><option value="">Tất cả trạng thái</option>{Object.entries(jobStateLabels).filter(([key]) => tab === 'documents' || key !== 'UPLOADED').map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       </div>
       <div className="history-list">{items.map(item => <article className="panel history-row" key={item.id}><span className="history-icon">{tab === 'documents' ? <FileText size={23} /> : <History size={23} />}</span><div>
         <h2>{item.filename}</h2>{item.target && <p>{item.mode === 'career_reference' ? careerLabel(item.target) : item.target}</p>}<span className="caption">{item.documentType?.toUpperCase() || (item.mode === 'specific_jd' ? 'CV với JD' : 'CV với nghề')} · {date(item.createdAt)}</span></div>
         {item.score !== undefined && <strong className="history-score">{item.score.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}<small>/100</small></strong>}
-        <span className={`badge ${item.state === 'COMPLETED' ? 'green' : item.state === 'FAILED' ? 'amber' : 'neutral'}`}>{states[item.state]}</span>
+        <span className={`badge ${item.state === 'COMPLETED' ? 'green' : item.state === 'FAILED' ? 'amber' : 'neutral'}`}>{jobStateLabel(item.state)}</span>
         <button className="button secondary" disabled={opening || busy} onClick={() => void open(item)}>Xem chi tiết <ArrowRight size={15} /></button></article>)}</div>
       {!busy && !error && !items.length && <div className="panel history-empty"><Clock3 size={32} /><h2>{search || kind || status ? 'Chưa có kết quả phù hợp' : 'Chưa có lịch sử'}</h2><p>{search || kind || status ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Tài liệu và các lượt đối chiếu sẽ xuất hiện ở đây sau khi bạn bắt đầu sử dụng.'}</p></div>}
       {cursor && <button className="button secondary history-more" disabled={busy || opening} onClick={() => void more()}>Xem thêm lịch sử</button>}

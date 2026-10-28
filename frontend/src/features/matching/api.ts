@@ -3,7 +3,15 @@ import type { DocumentRole } from '../../shared/api/document-types';
 import { parseCareers, parseDocument, parseMatch, text } from './contracts';
 import type { MatchInput, ReviewDocument } from './contracts';
 const options = { authenticated: true, gateway: true };
+const pendingUploads = new Map<string, Promise<string>>();
 export async function uploadDocument(file: File, role: DocumentRole, requestId: string) {
+  const existing = pendingUploads.get(requestId);
+  if (existing) return existing;
+  const request = uploadDocumentOnce(file, role, requestId);
+  pendingUploads.set(requestId, request);
+  try { return await request; } finally { if (pendingUploads.get(requestId) === request) pendingUploads.delete(requestId); }
+}
+async function uploadDocumentOnce(file: File, role: DocumentRole, requestId: string) {
   const filename = `${role}.${file.name.split('.').pop()?.toLowerCase()}`;
   return text(record(await apiClient.request(`/documents?filename=${encodeURIComponent(filename)}&documentType=${role}`,
     { ...options, method: 'POST', body: file, idempotencyKey: requestId })).cvId);

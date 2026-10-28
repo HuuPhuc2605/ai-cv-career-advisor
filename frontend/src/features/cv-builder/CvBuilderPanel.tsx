@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, CircleAlert, Clock3, FileCheck2, LoaderCircle } from 'lucide-react';
 import { record } from '../../shared/api/client';
 import { call, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, read, string } from './api';
 import type { Draft, Evidence, Profile, RepoProjectSource, Section, SkillEntry } from './api';
 import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
 import { RepoPreparation } from './repoPreparation';
+import { isActiveJobState, jobStateLabel } from '../../shared/job-status';
 
 const labels:Record<string,string>={present:'Đã có trong CV',not_found:'Chưa thấy trong CV',needs_clarification:'Cần xác nhận',not_applicable:'Chưa có CV để đối chiếu'};
 const coverageClass:Record<string,string>={present:'present',not_found:'missing',needs_clarification:'review',not_applicable:'neutral'};
 const levels:Record<string,string>={technology:'Có tên công nghệ',implementation:'Có triển khai',contribution:'Có đóng góp'};
 const roles:Record<string,string>={mine:'Tôi thực hiện',partial:'Tôi tham gia một phần',unsure:'Chưa chắc',notmine:'Không phải phần của tôi'};
-const states:Record<string,string>={QUEUED:'Đang chờ',RUNNING:'Đang xử lý',COMPLETED:'Hoàn tất',FAILED:'Chưa hoàn tất'};
 function groupEvidence(items:Evidence[]){
   const groups=new Map<string,{id:string;name:string;sha:string;items:Evidence[]}>();
   for(const item of items){
@@ -156,22 +157,35 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
   function showMoreCvs(){cvs.revealNext();}
   useEffect(()=>{alive.current=true;void run(refresh);return()=>{alive.current=false;};},[]);
   const latestJobs=draft?.jobs.filter((j,i,all)=>all.findIndex(other=>other.kind===j.kind)===i)||[];
+  const latestExport=latestJobs.find(job=>job.kind==='export');
+  const exportIsCurrent=latestExport?.state==='COMPLETED'&&latestExport.input_version===draft?.version&&!dirty;
+  const exportStatus=!latestExport
+    ? {tone:'idle',title:'Chưa xuất PDF',detail:'Bản CV này chưa có tệp PDF được tạo.'}
+    : latestExport.state==='QUEUED'
+      ? {tone:'pending',title:'PDF đang chờ xử lý',detail:'Hệ thống đã nhận yêu cầu; chưa thể tải tệp.'}
+      : latestExport.state==='RUNNING'
+        ? {tone:'working',title:'PDF đang được tạo',detail:'Giữ nguyên bản CV này cho đến khi trạng thái hoàn tất.'}
+        : latestExport.state==='COMPLETED'&&exportIsCurrent
+          ? {tone:'complete',title:'PDF đã hoàn tất',detail:'Tệp PDF khớp với dữ liệu CV đã duyệt và sẵn sàng tải.'}
+          : latestExport.state==='COMPLETED'
+            ? {tone:'stale',title:'PDF đã hoàn tất nhưng là bản cũ',detail:'Dữ liệu CV hoặc phiên bản đã thay đổi; hãy duyệt và xuất lại.'}
+            : {tone:'failed',title:'Xuất PDF chưa hoàn tất',detail:'Lượt xuất trước gặp lỗi; hãy tạo lại PDF sau khi kiểm tra dữ liệu.'};
   const evidenceGroups=draft?groupEvidence(draft.comparison):[];
   const allCollectionsSelected=Boolean(options?.collections.length)&&selectedCollections.length===options?.collections.length;
-  const working=draft?.jobs.some(j=>['QUEUED','RUNNING'].includes(j.state));
+  const working=draft?.jobs.some(j=>isActiveJobState(j.state));
   const missingProfileFields=[!profile.name.trim()?'Họ tên':'',!profile.targetRole.trim()?'Vị trí ứng tuyển':''].filter(Boolean);
   const profileComplete=missingProfileFields.length===0;
   useEffect(()=>{
     if(!draft||!working||dirty)return;
     let cancelled=false,inFlight=false;
-    const id=draft.id,activeIds=draft.jobs.filter(j=>['QUEUED','RUNNING'].includes(j.state)).map(j=>j.id);
+    const id=draft.id,activeIds=draft.jobs.filter(j=>isActiveJobState(j.state)).map(j=>j.id);
     const timer=window.setInterval(()=>{
       if(inFlight)return;inFlight=true;
       const workflowId=collection||draft.id;
       void Promise.all(activeIds.map(id=>getJobStatus(id,workflowId))).then(async statuses=>{
         if(!alive.current||cancelled)return;
         const byId=new Map(statuses.map(status=>[status.id,status]));
-        if(statuses.length&&statuses.every(status=>!['QUEUED','RUNNING'].includes(status.state))){
+        if(statuses.length&&statuses.every(status=>!isActiveJobState(status.state))){
           // Keep polling active until the new content/version is adopted together.
           // Publishing terminal statuses first cleans up this effect and cancels
           // the read below, leaving approval bound to the pre-generation version.
@@ -231,6 +245,12 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
     setNotice(`\u0110\u00e3 x\u00f3a ${result.deleted} l\u01b0\u1ee3t GitHub v\u00e0 d\u1eef li\u1ec7u li\u00ean quan kh\u1ecfi c\u01a1 s\u1edf d\u1eef li\u1ec7u.`);
   }
   return <section className="cv-builder github-panel">
+    <div className={`cv-export-status cv-export-status--${exportStatus.tone}`} aria-live="polite">
+      <span className="cv-export-status-icon" aria-hidden="true">
+        {exportStatus.tone==='complete'?<CheckCircle2/>:exportStatus.tone==='failed'||exportStatus.tone==='stale'?<CircleAlert/>:exportStatus.tone==='working'?<LoaderCircle className="cv-export-spinner"/>:exportStatus.tone==='pending'?<Clock3/>:<FileCheck2/>}
+      </span>
+      <div><strong>{exportStatus.title}</strong><span>{exportStatus.detail}</span>{latestExport&&<small>Phiên bản dữ liệu: {latestExport.input_version??'không xác định'}</small>}</div>
+    </div>
     <div className="page-heading"><div><span className="eyebrow">TỪ DỰ ÁN ĐẾN HỒ SƠ</span><h1>Tạo CV từ GitHub</h1><p>Xác nhận phần bạn thực hiện, hoàn thiện nội dung và duyệt trước khi xuất PDF.</p></div></div>
     {error&&<p role="alert" className="match-error">{error} <button className="link-button" disabled={busy} onClick={()=>void run(refresh)}>Tải lại</button></p>}
     {(notice||busy)&&<p role="status">{busy?'Đang lưu hoặc kiểm tra dữ liệu…':notice}</p>}
@@ -242,10 +262,10 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
       {repos.error&&<button className="button secondary" onClick={repos.retry}>Thử tải tiếp danh sách repo</button>}
       {repos.limited&&<p className="caption">Danh sách repo bị giới hạn bởi quyền truy cập hoặc API.</p>}
       <button className="button secondary" disabled={busy||!selected.length||!options?.connected} onClick={()=>void run(readSelectedRepos)}>Đọc repo đã chọn</button>
-      <label>Lượt GitHub<select value={collection} onChange={e=>setCollection(e.target.value)} disabled={busy}><option value="">Chọn lượt thu thập</option>{options?.collections.map(j=><option key={j.id} value={j.id}>{j.id.slice(0,8)} · {states[j.state]||j.state}</option>)}</select></label>
+      <label>Lượt GitHub<select value={collection} onChange={e=>setCollection(e.target.value)} disabled={busy}><option value="">Chọn lượt thu thập</option>{options?.collections.map(j=><option key={j.id} value={j.id}>{j.id.slice(0,8)} · {jobStateLabel(j.state)}</option>)}</select></label>
       {Boolean(options?.collections.length)&&<section className="cv-collections" aria-label="Lượt GitHub đã lưu"><div className="cv-collections-heading"><h3>Lượt GitHub đã lưu</h3><label className="cv-select-all"><input type="checkbox" checked={allCollectionsSelected} onChange={event=>setSelectedCollections(event.target.checked?options?.collections.map(job=>job.id)||[]:[])}/>Chọn tất cả ({options?.collections.length})</label></div>
         {options?.collections.map(job=><div className="cv-collection-row" key={job.id}>
-          <label><input type="checkbox" checked={selectedCollections.includes(job.id)} onChange={event=>setSelectedCollections(old=>event.target.checked?[...old,job.id]:old.filter(id=>id!==job.id))}/><span>{job.id.slice(0,8)}</span><span className="cv-collection-state">{states[job.state]||job.state}</span></label>
+          <label><input type="checkbox" checked={selectedCollections.includes(job.id)} onChange={event=>setSelectedCollections(old=>event.target.checked?[...old,job.id]:old.filter(id=>id!==job.id))}/><span>{job.id.slice(0,8)}</span><span className="cv-collection-state">{jobStateLabel(job.state)}</span></label>
           <button className="link-button" disabled={busy} onClick={()=>setCollection(job.id)}>Mở lượt</button>
         </div>)}
         <div className="cv-collection-actions"><button className="button secondary" disabled={busy||!selectedCollections.length} onClick={()=>void run(()=>deleteGithubJobs(selectedCollections))}>Xóa đã chọn ({selectedCollections.length})</button><button className="button danger" disabled={busy} onClick={()=>void run(()=>deleteGithubJobs())}>Xóa tất cả lượt đã lưu</button></div>
@@ -293,7 +313,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
         <button className="button" disabled={!dirty} onClick={()=>void run(saveCurrentDraft)}>Lưu thay đổi</button>
         <button className="button secondary" disabled={dirty||!profileComplete} onClick={()=>void run(async()=>{setPreview({hash:'',payload:{profile,sections,selections:Object.entries(choices).map(([id,role])=>({id,role}))}});setConsent(false);try{const r=record(await call(`/cv-builder/drafts/${draft.id}/preview`,'POST',{expectedVersion:draft.version},collection));setPreview({hash:string(r.hash),payload:r.payload});}catch(e){setPreview(undefined);throw e;}})}>Xem dữ liệu gửi AI</button>
       </fieldset>
-      <CvAppearance key={draft.id} draftId={draft.id} version={draft.version} profile={profile} sections={sections} selections={Object.entries(choices).map(([id,role])=>({id,role}))} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
+      <CvAppearance key={draft.id} draftId={draft.id} version={draft.version} profile={profile} sections={sections} selections={Object.entries(choices).map(([id,role])=>({id,role}))} workflowId={collection||draft.id} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
       {preview&&!dirty&&<div className="panel github-form"><h2>Duyệt dữ liệu gửi Google Gemini</h2><details><summary>Xem JSON chính xác</summary><pre>{JSON.stringify(preview.payload,null,2)}</pre></details>
         {!preview.hash&&<p role="status">Đang kiểm tra dữ liệu đã lưu và quyền truy cập. Chờ xác nhận trước khi đồng ý gửi.</p>}
         <label className="github-check"><input type="checkbox" disabled={!preview.hash} checked={consent} onChange={e=>setConsent(e.target.checked)}/>Tôi đồng ý gửi đúng dữ liệu trên để biên soạn CV.</label>
@@ -307,7 +327,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
         <button className="button primary" disabled={busy||working||dirty||!finalConsent||!profileComplete} onClick={()=>void run(async()=>{await call(`/cv-builder/drafts/${draft.id}/approve`,'POST',{expectedVersion:draft.version},collection);adopt(await read(draft.id,collection));})}>Duyệt CV hiện tại</button>
         <button className="button secondary" disabled={busy||working||dirty||!draft.approved_revision} onClick={()=>void run(async()=>{await call(`/cv-builder/drafts/${draft.id}/export`,'POST',{requestId:requestId('export:'+draft.id+':'+draft.version),expectedVersion:draft.version},collection);adopt(await read(draft.id,collection));})}>Tạo PDF A4</button>
         {latestJobs.filter(j=>j.kind==="export"&&j.state==="COMPLETED"&&j.input_version===draft.version&&!dirty).map(j=><button key={"preview-"+j.id} className="button secondary" disabled={busy} onClick={()=>void run(async()=>{setPdfUrl(URL.createObjectURL(await getPdf(j.id)));})}>PDF preview</button>)}
-        {latestJobs.map(j=><p key={j.id}>{j.kind==='export'?'Xuất PDF':'Biên soạn CV'} · {states[j.state]||j.state} {j.error_code&&'— kiểm tra nguồn và thử lại bằng lượt mới.'}{j.kind==='export'&&j.state==='COMPLETED'&&j.input_version===draft.version&&!dirty&&<button className="link-button" disabled={busy} onClick={()=>void run(()=>download(j.id,collection,profile.name,profile.targetRole))}>Tải PDF</button>}</p>)}
+        {latestJobs.map(j=><p key={j.id}>{j.kind==='export'?'Xuất PDF':'Biên soạn CV'} · {jobStateLabel(j.state)} {j.error_code&&'— kiểm tra nguồn và thử lại bằng lượt mới.'}{j.kind==='export'&&j.state==='COMPLETED'&&j.input_version===draft.version&&!dirty&&<button className="link-button" disabled={busy} onClick={()=>void run(()=>download(j.id,collection,profile.name,profile.targetRole))}>Tải PDF</button>}</p>)}
         <button className="link-button" disabled={busy} onClick={()=>void run(async()=>{adopt(await read(draft.id,collection));})}>Đọc lại trạng thái đã lưu</button>
         <details><summary>Xóa hồ sơ này</summary><p>Xóa nội dung và PDF lưu trên hệ thống. Tệp đã tải ra thiết bị không thể thu hồi.</p><button className="button secondary" disabled={busy} onClick={()=>void run(async()=>{if(!window.confirm('Xóa vĩnh viễn hồ sơ này và PDF đã lưu?'))return;const result=record(await call(`/cv-builder/drafts/${draft.id}`,'DELETE'));setDraft(undefined);await refresh();setNotice(result.deletionPending===true?'Đã xóa hồ sơ khỏi danh sách. PDF đang được dọn khỏi storage; bản ghi sẽ bị xóa sau khi hoàn tất.':'Đã xóa hồ sơ và PDF khỏi cơ sở dữ liệu.');})}>Xác nhận xóa hồ sơ và PDF</button></details>
       </div>

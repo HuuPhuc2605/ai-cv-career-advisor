@@ -15,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import com.aicv.workflow.common.RequestCorrelationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -24,6 +25,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RequestCorrelationFilter requestCorrelationFilter;
     private final ObjectMapper objectMapper;
 
     @Bean
@@ -54,7 +56,8 @@ public class SecurityConfig {
                             response.getOutputStream().println(objectMapper.writeValueAsString(body));
                         })
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(requestCorrelationFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }
@@ -64,7 +67,7 @@ public class SecurityConfig {
         var cors=new org.springframework.web.cors.CorsConfiguration();
         cors.setAllowedOrigins(java.util.Arrays.stream(origins.split(",")).map(String::trim).toList());
         cors.setAllowedMethods(java.util.List.of("GET","POST","OPTIONS"));
-        cors.setAllowedHeaders(java.util.List.of("Authorization","Content-Type","X-CSRF-Protection","Idempotency-Key"));
+        cors.setAllowedHeaders(java.util.List.of("Authorization","Content-Type","X-CSRF-Protection","Idempotency-Key","X-Request-Id"));
         var source=new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**",cors);return source;
     }

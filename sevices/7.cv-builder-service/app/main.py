@@ -14,7 +14,9 @@ from pydantic import Field
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
 from app.clients import Sources, Storage
 from app.cache import BootstrapCache
+from app.config import configure_runtime
 from app.domain import Strict, Profile, Selection, Section, compare, prepare, validate_sections, digest
+from app.correlation import correlation_middleware
 
 
 class Create(Strict):
@@ -55,8 +57,8 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
     @asynccontextmanager
     async def lifespan(app):
         load_dotenv(override=False)
-        os.environ.setdefault('CV_BUILDER_MODEL', os.getenv('ADVISOR_MODEL', ''))
-        os.environ.setdefault('JWT_CLOCK_SKEW_SECONDS', '30')
+        if store is None:
+            configure_runtime()
         app.state.store = store or Backend(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SECRET_KEY'])
         if not store:
             import httpx
@@ -72,6 +74,7 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
                 if hasattr(obj, 'http'):
                     obj.http.close()
     app = FastAPI(title='CVision AI CV Builder', lifespan=lifespan)
+    app.middleware('http')(correlation_middleware)
     logger = logging.getLogger('cv_builder.http')
 
     @app.middleware('http')
@@ -116,13 +119,24 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
                 api_failure(error)
             raise HTTPException(503, f'CV Builder database operation failed (action={action}, code={code}).') from None
 
-    def verify(user, draft, live=False):
+    def verify(user, draft, live=False, allow_unavailable_snapshot=False):
         try:
             if live:
                 source = app.state.sources.evidence(user, draft['github_job_id'])
             else:
                 app.state.store.rpc('cv_builder_check_source', p_user=user, p_draft=draft['id'])
                 return draft['source']
+        except PersistenceError as error:
+            code = error.code if re.fullmatch(r'[A-Z0-9]{4,12}', error.code or '') else 'NETWORK'
+            logger.warning('CV Builder source verification failed live=%s status=%s code=%s', live, error.status, code)
+            if code in ('PGRST202', 'PGRST205', '42883'):
+                raise HTTPException(503, 'CV Builder chưa đủ migration để kiểm tra nguồn; chạy preflight và áp migration Builder.') from None
+            if code == '22023':
+                raise HTTPException(409, 'Bằng chứng GitHub hoặc CV nguồn đã thay đổi; tạo hồ sơ từ lượt thu thập mới.') from None
+            if code == 'P0002' and allow_unavailable_snapshot:
+                logger.info('CV Builder preview using owner-scoped draft snapshot while source is unavailable')
+                return draft['source']
+            raise HTTPException(409, 'Nguồn GitHub chưa khả dụng; kiểm tra liên kết/quyền và thử lại.') from None
         except Exception:
             raise HTTPException(409, 'Nguồn GitHub chưa khả dụng; kiểm tra liên kết/quyền và thử lại.') from None
         if source != draft['source']:
@@ -137,7 +151,7 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
             # Keep PDF preview/download available on databases that have not
             # received the compact metadata migration yet. Every lookup stays
             # owner scoped, and the same source fence is applied before/after IO.
-            if error.code not in ('PGRST202', '42883'):
+            if error.code not in ('PGRST202', '42883', 'P0002'):
                 api_failure(error)
             logger.warning('CV Builder PDF metadata RPC unavailable; using owner-scoped fallback code=%s', error.code)
             job = op(user, 'job', id=job_id)
@@ -148,7 +162,7 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
             if (draft.get('deleted_at') is not None or draft.get('approved_revision') is None
                     or job.get('input_version') != draft.get('version')):
                 raise HTTPException(409, 'PDF chưa sẵn sàng hoặc đã cũ; hãy xuất lại PDF.') from None
-            source = verify(user, draft)
+            source = verify(user, draft, allow_unavailable_snapshot=True)
             return {'draft_id': draft['id'], 'github_job_id': draft['github_job_id'],
                 'version': draft['version'], 'approved_revision': draft['approved_revision'],
                 'source': source, 'object_key': job['object_key']}
@@ -282,7 +296,7 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
     def preview_pdf(draft_id: UUID, body: LayoutPreview, user: str = Depends(identity)):
         from app.pdf import render
         draft = op(user, 'read', draftId=str(draft_id))
-        verify(user, draft)
+        verify(user, draft, allow_unavailable_snapshot=True)
         if draft['version'] != body.expectedVersion:
             raise HTTPException(409, 'CV đã thay đổi; đọc lại bản đã lưu trước khi xem trước.')
         candidate = {**draft, **body.model_dump(mode='json')}
@@ -294,7 +308,7 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
             raise HTTPException(422, 'Nội dung hoặc dẫn chứng không hợp lệ.') from None
         data = render(candidate)
         current = op(user, 'read', draftId=str(draft_id))
-        verify(user, current)
+        verify(user, current, allow_unavailable_snapshot=True)
         if current['version'] != draft['version']:
             raise HTTPException(409, 'CV đã thay đổi trong khi dựng bản xem trước; hãy thử lại.')
         return Response(data, media_type='application/pdf', headers={'Cache-Control': 'no-store',
@@ -314,7 +328,11 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
     @app.post('/cv-builder/drafts/{draft_id}/export', status_code=202)
     def export(draft_id: UUID, body: Export, user: str = Depends(identity)):
         draft = op(user, 'read', draftId=str(draft_id))
-        verify(user, draft)
+        # An approved revision is an immutable export snapshot.  Do not
+        # re-fence it against the current GitHub/CV source: old drafts must
+        # remain exportable after a source/schema redesign.
+        if not draft.get('approved_revision'):
+            raise HTTPException(409, 'Cần duyệt CV trước khi xuất PDF.')
         return op(user, 'export', draftId=str(draft_id), **body.model_dump(mode='json'))
 
     @app.get('/cv-builder/jobs/{job_id}')
@@ -347,13 +365,9 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
         started = time.perf_counter()
         workflow_id = ''
         metadata = pdf_metadata(user, str(job_id))
-        try:
-            source = app.state.sources.evidence(user, metadata['github_job_id'])
-            workflow_id = str(metadata['github_job_id'])
-        except Exception:
-            raise HTTPException(409, 'GitHub source unavailable; check access and retry.') from None
-        if source != metadata['source']:
-            raise HTTPException(409, 'Evidence changed; create a draft from a new collection.')
+        draft = op(user, 'read', draftId=metadata['draft_id'])
+        verify(user, draft, allow_unavailable_snapshot=True)
+        workflow_id = str(metadata['github_job_id'])
         try:
             data = app.state.storage.download(metadata['object_key'])
         except Exception as error:

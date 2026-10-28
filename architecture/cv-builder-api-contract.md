@@ -30,8 +30,10 @@ chuỗi rỗng; data:image/jpeg;base64 hoặc data:image/png;base64, decoded <=2
 lưu cùng các giá trị này, không DDL. `photoData` và `accentColor` loại khỏi Gemini.
 
 `POST /cv-builder/drafts/{UUID}/pdf-preview` nhận
-`{expectedVersion,profile,selections,sections}`. JWT/owner/source/version kiểm
-trước và sau render; 200 application/pdf, no-store, inline. Không tạo revision,
+`{expectedVersion,profile,selections,sections}`. JWT/owner/citation/version kiểm
+trước và sau render; nếu source GitHub tạm không khả dụng, endpoint chỉ dựng
+snapshot draft owner-bound, còn generate/approve/export vẫn bắt buộc source hiện
+tại. 200 application/pdf, no-store, inline. Không tạo revision,
 job hoặc object và không thay approval. 409 nguồn/version đổi, 422 màu/ảnh/nội
 dung/citation sai. Cùng renderer export; export vẫn chỉ dùng revision approved.
 Gateway chỉ cho POST. Màu sáng được làm đậm cho chữ/icon, các nền dùng tint đồng bộ.
@@ -53,7 +55,7 @@ Gateway `/api/cv-builder` → Builder8007 `/cv-builder`. JWT Supabase và user_a
 | POST /cv-builder/drafts/{id}/approve | expectedVersion; tạo revision bất biến từ nội dung đang xem |
 | POST /cv-builder/drafts/{id}/export | requestId, expectedVersion; enqueue PDF từ revision approved |
 | GET /cv-builder/jobs/{id} | Trạng thái QUEUED/RUNNING/COMPLETED/FAILED, mã lỗi an toàn |
-| GET /cv-builder/jobs/{id}/pdf | Owner/source/approval kiểm lại trước và sau đọc private storage; application/pdf |
+| GET /cv-builder/jobs/{id}/pdf | Owner/approval/version kiểm lại trước và sau đọc private storage; source snapshot được dùng khi GitHub tạm unavailable; application/pdf |
 | DELETE /cv-builder/drafts/{id} | 202/deletionPending; xóa dữ liệu ngay, object cleanup bền vững sau lease; GET drafts bỏ hồ sơ đã xóa |
 | GET /cv-builder/deletions/{id} | deleted/deletionPending sau storage cleanup, owner-bound |
 
