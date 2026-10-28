@@ -1,8 +1,9 @@
 import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 
 from app.api.internal_router import router as internal_router
 from app.api.documents_router import router as documents_router
@@ -48,6 +49,27 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.middleware("http")(correlation_middleware)
+
+
+@app.middleware("http")
+async def request_timing(request: Request, call_next) -> Response:
+    """Emit safe route timing so parser polling and worker time are separable."""
+    started = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        route = request.scope.get("route")
+        path = route.path if route else "unmatched"
+        logging.getLogger("app.http").info(
+            "request_timing route=%s method=%s status=%s duration_ms=%.2f",
+            path,
+            request.method,
+            status,
+            (time.perf_counter() - started) * 1000,
+        )
 app.include_router(internal_router)
 app.include_router(history_router)
 app.include_router(documents_router)

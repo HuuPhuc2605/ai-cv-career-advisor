@@ -78,7 +78,12 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
         setStatus(reply?.state === 'RUNNING'
           ? slow ? 'Tài liệu đang tiếp tục được trích xuất. Bạn không cần tải lại tệp.' : 'Đang trích xuất nội dung…'
           : slow ? 'Lượt này đang chờ xử lý. Hệ thống vẫn giữ yêu cầu của bạn.' : 'Đã nhận tài liệu, đang chờ xử lý…');
-        timer.current = setTimeout(() => void check(), Date.now() - started < 5000 ? 500 : 1200);
+        // Poll quickly during the first seconds, then back off while the
+        // parser/LLM is working. This keeps status fresh without generating
+        // a second request for every worker round-trip.
+        const elapsed = Date.now() - started;
+        const delay = elapsed < 5000 ? 500 : Math.min(4000, 1200 + Math.floor((elapsed - 5000) / 5000) * 800);
+        timer.current = setTimeout(() => void check(), delay);
       } catch (error) { if (epoch === generation.current) { setPolling(false); setError(message(error)); } }
     }
     void check();

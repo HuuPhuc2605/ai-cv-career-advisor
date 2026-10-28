@@ -51,7 +51,7 @@ export function GithubPanel({ callback, onCallbackDone, onChat, active=true }: {
         setJob(current=>current?{...current,state:summary.state,usable:summary.usable,
           repos:current.repos.map(repo=>({...repo,...repoStatuses.get(repo.repositoryId)}))}:current);
       }else setJob(await getJob(job.id));
-    }).catch(e=>{if(alive.current)setError(errorMessage(e));}).finally(()=>{inFlight=false;});},750);
+    }).catch(e=>{if(alive.current)setError(errorMessage(e));}).finally(()=>{inFlight=false;});},1500);
     return()=>window.clearInterval(timer);
   },[job?.id,job?.state]);
   function showMoreRepos() { repoPages.revealNext(); }

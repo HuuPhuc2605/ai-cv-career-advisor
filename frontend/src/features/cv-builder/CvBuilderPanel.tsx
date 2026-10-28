@@ -234,7 +234,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
           setDraft(current=>current?.id===id?{...current,jobs:current.jobs.map(job=>byId.get(job.id)??job)}:current);
         }
       }).catch(e=>{if(alive.current)setError(e instanceof Error?e.message:'M\u1ea5t k\u1ebft n\u1ed1i.');}).finally(()=>{inFlight=false;});
-    },750);
+    },1500);
     return()=>{cancelled=true;clearInterval(timer);};
   },[draft?.id,working,dirty]);
   useEffect(()=>{
@@ -247,7 +247,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
         finishReadTiming(collection);
         setNotice('\u0110\u00e3 c\u00f3 b\u1eb1ng ch\u1ee9ng; b\u1ea1n c\u00f3 th\u1ec3 t\u1ea1o h\u1ed3 s\u01a1.');
       }}).catch(e=>{if(!cancelled&&alive.current)setError(e instanceof Error?e.message:'Unable to read GitHub job status.');}).finally(()=>{inFlight=false;});
-    },750);
+    },1500);
     return()=>{cancelled=true;clearInterval(timer);};
   },[collection]);
   function selectSkills(next:Record<string,string>){

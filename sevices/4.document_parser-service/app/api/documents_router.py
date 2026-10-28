@@ -19,11 +19,11 @@ def jwks_client(url: str):
 
 
 async def current_user(authorization: str | None = Header(default=None)) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(401, "Authentication required")
     settings = get_settings()
     if not settings.supabase_url:
         raise HTTPException(503, "User authentication is not configured")
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(401, "Authentication required")
     token = authorization[7:]
     try:
         url = settings.supabase_url.rstrip("/")
