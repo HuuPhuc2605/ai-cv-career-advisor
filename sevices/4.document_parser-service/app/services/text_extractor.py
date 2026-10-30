@@ -34,7 +34,8 @@ class TextExtractor:
         return "\n".join(blocks)
 
     def extract_segments(self, content: bytes, file_type: str) -> list[dict[str, object]]:
-        if file_type == "pdf":
+        normalized_type = file_type.lower()
+        if normalized_type == "pdf":
             with pdfplumber.open(BytesIO(content)) as document:
                 if len(document.pages) > 100:
                     raise ValueError("Too many pages")
@@ -45,6 +46,8 @@ class TextExtractor:
                      "location": {"page": i + 1}}
                     for i, page in enumerate(document.pages)
                 ]
+        if normalized_type != "docx":
+            raise ValueError(f"Unsupported file type: {file_type}")
         document = Document(BytesIO(content))
         segments = []
         for index, child in enumerate(document.element.body):

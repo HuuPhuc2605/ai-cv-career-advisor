@@ -10,7 +10,7 @@ from test_advisor import FakeLLM
 
 
 @pytest.mark.parametrize('scenario,expected,stale', [
-    ('fresh', 201, False), ('changed', 201, True), ('denied', 409, None),
+    ('fresh', 201, False), ('changed', 201, True), ('failed', 201, True), ('denied', 409, None),
     ('unlinked', 409, None), ('deleted', 404, None), ('deleted_after', 404, None),
     ('unlinked_after', 409, None), ('generation', 409, None),
 ])
@@ -30,7 +30,8 @@ def test_prepared_job_activation_checks_live_access_head_and_source(monkeypatch,
             return {'id': job_id, 'cv_revision_id': None, 'state': 'REVIEW',
                     'usable': scenario != 'unlinked' and not (scenario == 'unlinked_after' and self.reads > 1),
                     'connection_generation': 'other' if scenario == 'generation' else 'connection',
-                    'generation': 'job-generation', 'repos': [{'repositoryId': 8, 'sha': 'old'}]}
+                    'generation': 'job-generation', 'repos': [{'repositoryId': 8, 'sha': 'old',
+                    'state': 'FAILED' if scenario == 'failed' else 'COMPLETED'}]}
     class Client:
         http = SimpleNamespace(close=lambda: None)
         def verify(self, github_id, repos, **kwargs):
@@ -45,5 +46,5 @@ def test_prepared_job_activation_checks_live_access_head_and_source(monkeypatch,
         response = client.post('/github/jobs', json={'id': job_id, 'repositoryIds': [8], 'verifyFresh': True})
     assert response.status_code == expected
     if stale is not None: assert response.json()['stale'] is stale
-    assert calls.count('read') == (2 if scenario in ('fresh', 'changed', 'deleted_after', 'unlinked_after') else 1)
+    assert calls.count('read') == (2 if scenario in ('fresh', 'changed', 'failed', 'deleted_after', 'unlinked_after') else 1)
     assert 'create' not in calls

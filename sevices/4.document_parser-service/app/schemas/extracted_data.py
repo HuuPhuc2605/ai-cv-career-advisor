@@ -33,6 +33,18 @@ class Evidence(BaseModel):
     quote: str
 
 
+class Contact(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    phone: str | None = None
+    email: str | None = None
+    address: str | None = None
+    github: str | None = None
+    linkedin: str | None = None
+    website: str | None = None
+    other: str | None = None
+
+
 class Requirement(BaseModel):
     description: str
     evidence: list[Evidence] = Field(min_length=1)
@@ -44,6 +56,14 @@ class ExtractedCvData(BaseModel):
     education: list[Education]
     experience: list[Experience]
     skills: list[str]
+    name: str | None = None
+    target_role: str | None = Field(default=None, alias="targetRole")
+    contact: Contact | None = None
+    summary: str | None = None
+    achievements: list[str] = Field(default_factory=list)
+    # `language` is the document language; this field stores the candidate's
+    # language/proficiency entries for CV Builder.
+    languages: list[str] = Field(default_factory=list)
     projects: list[Project] = Field(default_factory=list)
     language: Literal["vi", "en", "mixed", "unknown"] = "unknown"
     document_type: Literal["cv", "jd"] = Field(default="cv", alias="documentType")

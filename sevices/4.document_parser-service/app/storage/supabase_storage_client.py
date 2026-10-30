@@ -1,6 +1,7 @@
 """Private Supabase objects; references are metadata, never arbitrary URLs."""
 import asyncio
 import re
+import time
 from urllib.parse import quote, urlparse
 
 import httpx
@@ -33,6 +34,7 @@ class SupabaseStorageClient:
         self.bucket = bucket
         self.max_bytes = max_bytes
         self.legacy_storage = legacy_storage
+        self._ready_until = 0.0
         self.http = httpx.Client(base_url=url.rstrip("/") + "/storage/v1/",
                                  headers=headers, timeout=timeout, transport=transport,
                                  follow_redirects=False)
@@ -62,11 +64,15 @@ class SupabaseStorageClient:
             raise StorageError(response.status_code)
 
     def check_ready(self) -> None:
+        # Bucket privacy is deployment metadata; avoid a round-trip per upload.
+        if time.monotonic() < self._ready_until:
+            return
         response = self.http.get(f"bucket/{self.bucket}")
         self._check(response)
         data = response.json()
         if data.get("public") is not False:
             raise RuntimeError("Parser storage bucket must be private")
+        self._ready_until = time.monotonic() + 60
 
     def upload(self, content: bytes, object_key: str, content_type: str) -> str:
         self._validate_key(object_key)

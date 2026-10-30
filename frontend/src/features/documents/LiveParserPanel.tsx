@@ -16,6 +16,7 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
   const generation = useRef(0);
   const timing = useRef<{ started: number; uploadMs: number; workflowMs: number } | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [polling, setPolling] = useState(false);
   const [status, setStatus] = useState('Chọn CV để bắt đầu.');
@@ -64,7 +65,9 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
         if (Date.now() - lastWorkflowCheck >= 5000
           && (document?.state !== 'RUNNING' || Date.now() - started >= 5000)) {
           lastWorkflowCheck = Date.now();
-          state = await workflowState(run!.taskId);
+          const workflow = await workflowState(run!.taskId);
+          state = workflow.state;
+          setProgress(workflow.progress);
         }
         if (!active) return;
         const slow = timing.current && performance.now() - timing.current.started >= 5000;
@@ -99,6 +102,7 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
     }
     if (!timing.current) timing.current = { started, uploadMs: 0, workflowMs: 0 };
     setElapsedSeconds(null);
+    setProgress(0);
     setBusy(true); setError(''); setResult(null); setStatus(cvId ? 'Đang chuẩn bị trích xuất…' : 'Đang tải CV lên…');
     try {
       const uploaded = cvId || await uploadCv(file, ids.current.upload);
@@ -127,7 +131,7 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
     onDocumentChange?.();
     if (busy || polling) return;
     generation.current++; setRun(null); setCvId(null); setResult(null); setPolling(false);
-    timing.current = null; setElapsedSeconds(null); setRunStopped(false);
+    timing.current = null; setElapsedSeconds(null); setProgress(null); setRunStopped(false);
     ids.current = { upload: crypto.randomUUID(), workflow: crypto.randomUUID() };
     const message = selected ? validateDocument(selected) : null;
     setFile(message ? null : selected); setError(message || '');
@@ -179,7 +183,7 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
     </div>
     <div className={`parser-status ${error ? 'has-error' : result ? 'has-result' : ''}`}>
       {error ? <AlertCircle size={21} /> : result ? <CheckCircle2 size={21} /> : working ? <LoaderCircle className="parser-spinner" size={21} /> : <Clock3 size={21} />}
-      <div><p role="status" aria-live="polite">{status}</p>{error && <p role="alert">{error}</p>}
+      <div><p role="status" aria-live="polite">{status}</p>{working && progress !== null && <div className="parser-progress" role="progressbar" aria-label="Tiến độ trích xuất CV" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{width:`${progress}%`}} /><strong>{progress}%</strong></div>}{error && <p role="alert">{error}</p>}
         {elapsedSeconds !== null && <span className="caption">Thời gian trích xuất: {elapsedSeconds.toFixed(1)} giây.</span>}</div>
     </div>
     {result && <section className="panel parser-result-panel"><ParsedCvSummary data={result} filename={file?.name || 'cv'} />

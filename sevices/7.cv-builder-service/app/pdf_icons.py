@@ -10,6 +10,11 @@ BLUE = colors.HexColor('#094CB2')
 def section_kind(title: str, section_id: str = '') -> str:
     text = unicodedata.normalize('NFKD', title).encode('ascii', 'ignore').decode().casefold()
     identifier = section_id.casefold()
+    # profile-project-* is a project section, not a generic profile section.
+    # Otherwise each source CV project receives its own repeated heading.
+    if identifier.startswith(('profile-project-', 'profile-projects',
+                              'preserved-profile-project-', 'preserved-user-projects')):
+        return 'project'
     aliases = (
         ('education', ('hoc van', 'education', 'academic')),
         ('work', ('kinh nghiem', 'experience', 'employment')),

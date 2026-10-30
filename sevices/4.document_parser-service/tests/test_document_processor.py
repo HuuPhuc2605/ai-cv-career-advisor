@@ -45,6 +45,20 @@ def test_text_limit_rejected():
     assert failure.value.reason == "FILE_INVALID"
 
 
+def test_storage_download_timeout_is_bounded():
+    import asyncio
+
+    p = pipeline()
+    async def slow_download(_):
+        await asyncio.sleep(1)
+        return b"%PDF-1.7"
+    p.storage.download = slow_download
+    with pytest.raises(ProcessingFailure) as failure:
+        process_document(p, event(), 1000, storage_timeout_seconds=0.001)
+    assert failure.value.reason == "FILE_DOWNLOAD_FAILED"
+    assert failure.value.retryable is True
+
+
 @pytest.mark.asyncio
 async def test_fabricated_evidence_rejected():
     async def generate(_):

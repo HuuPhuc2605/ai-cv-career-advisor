@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from cvision_runtime.backend import Backend
 from app.clients import Generator, Sources, Storage
 from app.config import configure_runtime
-from app.domain import validate_sections, digest
+from app.domain import digest, initial_sections, normalize_project_sections, validate_sections
 from app.pdf import render
 
 logger = logging.getLogger('cv_builder.worker')
@@ -41,9 +41,12 @@ def work(store, sources, generator, storage):
         try:
             storage.delete(cleanup['object_key'])
             op('', 'cleanup_done', objectKey=cleanup['object_key'])
+            return True
         except Exception:
             op('', 'cleanup_fail', objectKey=cleanup['object_key'])
-        return True
+            # A stale or malformed cleanup record must not monopolize the
+            # worker. Continue to the job queue in this same tick; cleanup is
+            # retried later with its existing backoff.
     candidate = op('', 'next')
     if not candidate:
         return False
@@ -92,11 +95,10 @@ def work(store, sources, generator, storage):
                     'title': 'Kỹ năng từ dự án' if job['input']['profile']['language']=='vi' else 'Project skills',
                     'content': ', '.join(dict.fromkeys(f['skill'] for f in missing_skills)),
                     'citations': [f['id'] for f in missing_skills]})
-            # Never silently discard an uncited original CV segment, including extra sections.
-            for i, segment in enumerate(job['input']['cv']):
-                if segment['id'] not in cited:
-                    sections.append({'id': 'preserved-' + str(i), 'title': 'CV gốc · ' + str(i+1),
-                        'content': segment['text'], 'citations': [segment['id']]})
+            # The original CV remains in the provider payload for evidence and
+            # citations. Do not append uncited raw segments to the output: the
+            # structured profile sections already contain those facts, and
+            # copying them creates a redundant full CV section.
             field_titles = (
                 ('summary', 'Giới thiệu bản thân', 'Introduction'),
                 ('experience', 'Kinh nghiệm làm việc', 'Work experience'),
@@ -114,6 +116,34 @@ def work(store, sources, generator, storage):
                     content = ', '.join(item['name'] for item in value) if field == 'skills' else value
                     sections.append({'id': 'preserved-user-' + field, 'title': title,
                         'content': content, 'citations': [source]})
+            current_projects = [section for section in job['input'].get('currentSections', [])
+                                if section.get('id', '').startswith('profile-project-')]
+            raw_segments = [segment for segment in job['input'].get('cv', [])
+                            if isinstance(segment, dict) and isinstance(segment.get('text'), str)]
+            source_projects = []
+            if raw_segments:
+                raw_cv = {'data': {'language': job['input']['profile'].get('language', 'vi'),
+                                   'sourceSegments': [
+                                       {'sourceId': str(segment.get('id', '')).removeprefix('cv:'),
+                                        'text': segment['text']}
+                                       for segment in raw_segments]}}
+                source_projects = [section for section in initial_sections(raw_cv)
+                                   if section['id'].startswith('profile-project-')]
+            # A legacy draft can contain six fragmented project sections even
+            # though the immutable CV has two projects. Prefer the immutable
+            # source whenever its project count differs from the edited copy;
+            # otherwise keep the user's edits.
+            raw_project_names = {section.get('content', '').splitlines()[0].strip().casefold()
+                                 for section in source_projects if section.get('content')}
+            current_project_text = ' '.join(section.get('content', '').casefold()
+                                            for section in current_projects)
+            raw_names_are_present = all(name in current_project_text for name in raw_project_names)
+            if (not source_projects
+                    or (len(source_projects) == len(current_projects)
+                        and raw_names_are_present)):
+                source_projects = current_projects
+            if source_projects:
+                sections = normalize_project_sections(sections, source_projects)
             sections = validate_sections(sections, job['input'])
             stage = 'source'
             started, started_ms = time.perf_counter(), int(time.time() * 1000)
@@ -177,8 +207,13 @@ def main():
         try:
             did_work = work(store, sources, generator, storage)
             Path('/tmp/cv-builder-heartbeat').write_text(str(time.time()))
-        except Exception:
-            pass  # No exception/provider payloads in logs.
+        except Exception as error:
+            # Keep the worker alive, but expose the safe failure coordinates.
+            # Without this, a missing/incorrect rollout looks like a healthy
+            # worker while queued exports remain stuck forever.
+            logger.warning('worker_loop_failed type=%s code=%s status=%s',
+                           type(error).__name__, getattr(error, 'code', None),
+                           getattr(getattr(error, 'response', None), 'status_code', None))
         time.sleep(0.5 if did_work else 1)
 
 

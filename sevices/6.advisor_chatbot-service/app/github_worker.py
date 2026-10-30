@@ -16,6 +16,13 @@ from app.github_evidence import SKIP, TECH, extract
 
 logger = logging.getLogger('advisor.github_worker')
 
+# Keep one collection bounded enough for the request-side 10s UX target. The
+# evidence is intentionally representative: README/manifests and the most
+# relevant changed files are preferred, while the UI shows the limited scope.
+MAX_COMMIT_DETAILS = 8
+MAX_RELATED_PRS = 3
+MAX_SOURCE_FILES = 24
+
 
 def readme_overview(text):
     """Extract a short, source-faithful overview from README prose and feature lists."""
@@ -83,9 +90,10 @@ def collect(client, repo, github_id, cv):
         value = (commit.get('commit') or {}).get('author') or {}
         date = value.get('date')
         return date[:10] if isinstance(date, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T.*', date) else None
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        details = pool.map(lambda commit: client.get(f"/repositories/{rid}/commits/{commit['sha']}"), authored[:20])
-        for commit, detail in zip(authored[:20], details):
+    selected_authored = authored[:MAX_COMMIT_DETAILS]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        details = pool.map(lambda commit: client.get(f"/repositories/{rid}/commits/{commit['sha']}"), selected_authored)
+        for commit, detail in zip(selected_authored, details):
             observed_date = commit_date(commit)
             changed.update(f['filename'] for f in detail.get('files', []) if f.get('status') != 'removed')
             for f in detail.get('files', []):
@@ -97,7 +105,7 @@ def collect(client, repo, github_id, cv):
     prs = client.get(f'/repositories/{rid}/pulls', {'state': 'closed', 'per_page': 10, 'sort': 'updated', 'direction': 'desc'})
     pr_count = 0
     eligible_prs = [pr for pr in prs if (pr.get('user') or {}).get('id') == int(github_id)
-                    and pr.get('merged_at') and re.fullmatch(r'[0-9a-f]{40}', pr.get('merge_commit_sha') or '')]
+                    and pr.get('merged_at') and re.fullmatch(r'[0-9a-f]{40}', pr.get('merge_commit_sha') or '')][:MAX_RELATED_PRS]
     def pr_files(pr):
         merge = pr['merge_commit_sha']
         comparison = client.get(f'/repositories/{rid}/compare/{merge}...{sha}')
@@ -105,7 +113,7 @@ def collect(client, repo, github_id, cv):
             return merge, int(pr['number']), [], False, pr.get('merged_at')
         files = client.get(f"/repositories/{rid}/pulls/{int(pr['number'])}/files", {'per_page': 100})
         return merge, int(pr['number']), files, True, pr.get('merged_at')
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         for merge, number, files, included, merged_at in pool.map(pr_files, eligible_prs):
             if included:
                 pr_count += 1
@@ -141,8 +149,8 @@ def collect(client, repo, github_id, cv):
             return file, None, raw_size, False
         return file, text, raw_size, False
 
-    files = candidates[:120][:50]
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    files = candidates[:MAX_SOURCE_FILES]
+    with ThreadPoolExecutor(max_workers=4) as pool:
         for offset in range(0, len(files), 2):
             stop_reading = False
             batch = files[offset:offset + 2]

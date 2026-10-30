@@ -87,7 +87,18 @@ export function App() {
       }
     } finally { setChecking(false); }
   }
-  useEffect(() => { void restoreSession(); }, []);
+  useEffect(() => {
+    // A live access token already published by the in-memory client is enough
+    // to render the workspace. The server remains authoritative for every
+    // protected request; this only avoids a duplicate bootstrap round-trip.
+    if (authSession) {
+      setIsDemo(false);
+      setScreen('workspace');
+      setChecking(false);
+      return;
+    }
+    void restoreSession();
+  }, [authSession]);
   useEffect(() => {
     if (!checking && !isDemo && screen === 'workspace' && !authSession) {
       setScreen('auth'); setView('home'); setSession((old) => old + 1);

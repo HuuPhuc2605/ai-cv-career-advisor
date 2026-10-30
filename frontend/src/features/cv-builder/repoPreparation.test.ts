@@ -34,3 +34,11 @@ test('deletion waits for all already submitted creations even after selection ch
   const barrier=preparation.settle().then(()=>{settled=true;});
   await Promise.resolve();assert.equal(settled,false);resolve();await first;await barrier;assert.equal(settled,true);
 });
+
+test('job creation uses the source key from the start call, not a later mutable selection',async()=>{
+  const sources:string[]=[];
+  const preparation=new RepoPreparation(async(_id,_ids,source)=>{sources.push(source);});
+  await preparation.start([8],'cv-before');
+  await preparation.start([9],'cv-after');
+  assert.deepEqual(sources,['cv-before','cv-after']);
+});

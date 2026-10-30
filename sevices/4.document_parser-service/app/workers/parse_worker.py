@@ -10,6 +10,8 @@ logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 settings = get_settings()
 celery_app = Celery("document_parser", broker=settings.rabbitmq_url)
+_soft_limit = min(settings.job_lease_seconds - 30, 20)
+_hard_limit = min(settings.job_lease_seconds - 10, 30)
 celery_app.conf.update(task_serializer="json", accept_content=["json"],
     broker_transport_options={"confirm_publish": True},
     broker_heartbeat=30,
@@ -19,8 +21,10 @@ celery_app.conf.update(task_serializer="json", accept_content=["json"],
     event_queue_exclusive=True,
     task_default_queue=settings.celery_task_queue,
     task_reject_on_worker_lost=True, worker_prefetch_multiplier=1,
-    task_soft_time_limit=settings.job_lease_seconds - 30,
-    task_time_limit=settings.job_lease_seconds - 10)
+    # A broken provider must not keep a leased job running for minutes.
+    # Storage/LLM have stricter per-stage deadlines; these are the final fence.
+    task_soft_time_limit=_soft_limit,
+    task_time_limit=_hard_limit)
 
 
 @worker_ready.connect
@@ -67,7 +71,8 @@ def process_job(job_id: str) -> None:
             pass
     payload = {"taskId": event.task_id, "cvId": event.cv_id}
     try:
-        result = process_document(build_pipeline(), event, settings.max_text_chars)
+        result = process_document(build_pipeline(), event, settings.max_text_chars,
+                                   settings.storage_timeout_seconds)
         with timed_step("COMMIT", event.task_id, event.attempt):
             committed = store.finish(job, {**payload, "extractedData": result}, "cv.parsed", save_analysis=True)
         logger.info("taskId=%s step=RESULT committed=%s", event.task_id, committed)

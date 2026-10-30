@@ -18,17 +18,24 @@ class ProcessingFailure(Exception):
         super().__init__(reason)
 
 
-def process_document(pipeline, event, max_text_chars: int) -> dict:
+def process_document(pipeline, event, max_text_chars: int,
+                     storage_timeout_seconds: float = 5.0) -> dict:
     try:
         with timed_step("DOWNLOAD", event.task_id, event.attempt):
-            content = asyncio.run(pipeline.storage.download(event.file_url))
+            async def download_with_deadline():
+                return await asyncio.wait_for(
+                    pipeline.storage.download(event.file_url),
+                    timeout=storage_timeout_seconds,
+                )
+            content = asyncio.run(download_with_deadline())
     except FileSourceError:
         raise ProcessingFailure("FILE_SOURCE_FORBIDDEN") from None
     except FileSizeError:
         raise ProcessingFailure("CV_FILE_TOO_LARGE") from None
     except StorageError as exc:
         raise ProcessingFailure("FILE_DOWNLOAD_FAILED", exc.status == 429 or exc.status >= 500) from None
-    except (BotoCoreError, ClientError, httpx.HTTPError, ConnectionError, TimeoutError):
+    except (BotoCoreError, ClientError, httpx.HTTPError, ConnectionError, TimeoutError,
+            asyncio.TimeoutError):
         raise ProcessingFailure("FILE_DOWNLOAD_FAILED", True) from None
     with timed_step("FILE_VALIDATION", event.task_id, event.attempt):
         validation = pipeline.file_validator.validate(content, event.file_type)

@@ -44,6 +44,14 @@ def test_requested_event_keeps_contract_field_names() -> None:
     }
 
 
+def test_requested_event_normalizes_persisted_uppercase_types() -> None:
+    event = CvParseRequested.model_validate(
+        {"taskId": "t", "cvId": "c", "fileUrl": "u", "fileType": "PDF", "documentType": "JD"}
+    )
+    assert event.file_type == "pdf"
+    assert event.document_type == "jd"
+
+
 @pytest.mark.asyncio
 async def test_llm_client_validates_structured_response() -> None:
     async def generate(_: str) -> str:

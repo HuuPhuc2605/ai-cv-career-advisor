@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     storage_provider: str = Field(default="supabase", pattern="^(supabase|s3)$")
     supabase_storage_bucket: str = "parser-documents"
-    storage_timeout_seconds: float = Field(default=15, ge=1, le=120)
+    storage_timeout_seconds: float = Field(default=5, ge=1, le=5)
     upload_cache_directory: str | None = None
     upload_cache_max_mb: int = Field(default=64, ge=10, le=256)
     upload_cache_ttl_seconds: int = Field(default=120, ge=10, le=600)
@@ -51,7 +51,8 @@ class Settings(BaseSettings):
         default="https://generativelanguage.googleapis.com/v1beta",
         validation_alias=AliasChoices("GOOGLE_AI_ENDPOINT", "LLM_ENDPOINT"),
     )
-    llm_timeout_seconds: float = 30.0
+    # Keep one provider attempt inside the product's 10-second read budget.
+    llm_timeout_seconds: float = Field(default=8.0, ge=1, le=8)
     llm_thinking_budget: int | None = Field(default=None, ge=0, le=24576)
     llm_compact_citations: bool = True
     skill_batch_lookup: bool = True
@@ -67,7 +68,7 @@ class Settings(BaseSettings):
     max_text_chars: int = Field(default=100000, ge=1000)
     supabase_url: str | None = None
     supabase_secret_key: str | None = Field(default=None, repr=False)
-    supabase_timeout_ms: int = Field(default=10000, ge=1000, le=60000)
+    supabase_timeout_ms: int = Field(default=5000, ge=1000, le=5000)
     jwt_audience: str = "authenticated"
 
     @model_validator(mode="after")

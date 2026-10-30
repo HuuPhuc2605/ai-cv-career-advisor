@@ -38,6 +38,19 @@ def test_private_upload_download_and_idempotent_delete():
     assert objects == {}
 
 
+def test_bucket_readiness_is_cached_for_upload_hot_path():
+    calls = []
+    def handle(request):
+        calls.append(request.url.path)
+        if "/bucket/" in request.url.path:
+            return httpx.Response(200, json={"public": False})
+        return httpx.Response(200, json={})
+    client = storage(handle)
+    client.upload(b"%PDF-one", "cv/a/b/one.pdf", "application/pdf")
+    client.upload(b"%PDF-two", "cv/a/b/two.pdf", "application/pdf")
+    assert sum("/bucket/" in path for path in calls) == 1
+
+
 @pytest.mark.parametrize("reference", [
     "https://evil.example/cv/a", "supabase://other/cv/a", "supabase://parser-documents/cv/../a",
     "supabase://parser-documents/cv/%2e%2e/a", "supabase://parser-documents/cv/a?token=x",

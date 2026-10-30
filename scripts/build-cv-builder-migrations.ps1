@@ -13,7 +13,9 @@ $paths = @(
   'sevices/7.cv-builder-service/migrations/202610280001_appearance_only_save.sql',
   'sevices/7.cv-builder-service/migrations/202610280002_approve_saved_snapshot.sql',
   'sevices/7.cv-builder-service/migrations/202610280003_claim_export_snapshot.sql',
-  'sevices/7.cv-builder-service/migrations/202610280004_export_snapshot_lifecycle.sql'
+  'sevices/7.cv-builder-service/migrations/202610280004_export_snapshot_lifecycle.sql',
+  'sevices/7.cv-builder-service/migrations/202610290001_job_status.sql',
+  'sevices/7.cv-builder-service/migrations/202610290002_profile_on_create.sql'
 )
 $parts = foreach ($path in $paths) {
   '-- Source: ' + $path

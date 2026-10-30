@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:e2e": "playwright test",
-    "test": "node --experimental-strip-types --test src/shared/lib/document-rules.test.ts src/shared/api/client.test.ts src/features/matching/contracts.test.ts"
+    "test": "node --experimental-strip-types --test src/shared/lib/document-rules.test.ts src/shared/api/client.test.ts src/features/matching/contracts.test.ts src/features/cv-builder/projectIdentity.test.ts"
   },
   "dependencies": {
     "animejs": "^4.5.0",

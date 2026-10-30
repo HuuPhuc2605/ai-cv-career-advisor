@@ -2,7 +2,7 @@ from enum import Enum
 from typing import Literal
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CvParseRequested(BaseModel):
@@ -18,6 +18,13 @@ class CvParseRequested(BaseModel):
     document_version: int = Field(default=1, alias="documentVersion", ge=1)
     schema_version: Literal["1.0", "2.0"] = Field(default="1.0", alias="schemaVersion")
     document_type: Literal["cv", "jd"] = Field(default="cv", alias="documentType")
+
+    @field_validator("file_type", "document_type", mode="before")
+    @classmethod
+    def normalize_document_values(cls, value):
+        # Storage/Workflow integrations historically emitted uppercase enums.
+        # Normalize at the contract boundary so PDF is never parsed as DOCX.
+        return value.lower() if isinstance(value, str) else value
 
 
 class CvParsed(BaseModel):

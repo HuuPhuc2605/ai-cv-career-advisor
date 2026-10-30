@@ -23,11 +23,14 @@ export async function startWorkflow(cvId: string, requestId: string): Promise<st
   if (typeof data.taskId !== 'string') throw new ApiError('Phản hồi workflow không hợp lệ.');
   return data.taskId;
 }
-export async function workflowState(taskId: string): Promise<string> {
+export type WorkflowStatus = { state: string; progress: number | null };
+export async function workflowState(taskId: string): Promise<WorkflowStatus> {
   const response = record(await apiClient.request(`/workflows/${encodeURIComponent(taskId)}`, options));
   const data = record(response.data);
   if (typeof data.currentState !== 'string') throw new ApiError('Trạng thái workflow không hợp lệ.');
-  return data.currentState;
+  const progress = typeof data.progress === 'number' && Number.isFinite(data.progress)
+    ? Math.max(0, Math.min(100, Math.round(data.progress))) : null;
+  return { state: data.currentState, progress };
 }
 export type ParsedDocument = { state: string; data: Record<string, unknown> | null; errorCode: string | null; jobId: string | null };
 export async function readDocument(cvId: string, taskId: string): Promise<ParsedDocument | null> {

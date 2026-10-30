@@ -78,6 +78,22 @@ def test_repeated_project_heading_groups_entries_without_dropping_content():
         assert f'example/project-{i}' in text and f'Mô tả đã duyệt {i}' in text
 
 
+def test_source_cv_projects_share_one_heading_in_export():
+    title='Dự án nổi bật'
+    document={'profile': {'name': 'Synthetic', 'targetRole': 'Engineer', 'language': 'vi',
+                           'projects': 'Service-Based E-Commerce System\nReal-Time Chat Service'},
+              'sections': [
+                  {'id': 'profile-project-0', 'title': title,
+                   'content': 'Service-Based E-Commerce System\nBackend API', 'citations': ['user:projects']},
+                  {'id': 'profile-project-1', 'title': title,
+                   'content': 'Real-Time Chat Service\nMessaging', 'citations': ['user:projects']},
+              ]}
+    text='\n'.join(page.extract_text() for page in PdfReader(BytesIO(render(document))).pages)
+    assert text.count(title)==1
+    assert text.count('Service-Based E-Commerce System')==1
+    assert text.count('Real-Time Chat Service')==1
+
+
 def test_long_sidebar_and_long_url_stay_inside_a4_and_preserve_text():
     pdfium = pytest.importorskip('pypdfium2')
     document = {'profile': {'name': 'Synthetic', 'targetRole': 'Backend Intern',

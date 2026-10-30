@@ -40,7 +40,16 @@ class Sources:
         self.key = os.environ['CV_BUILDER_INTERNAL_KEY']
         if len(self.key) < 32:
             raise ValueError('Internal key must have at least 32 characters')
-        self.http = httpx.Client(base_url=origin, timeout=httpx.Timeout(5), follow_redirects=False)
+        # Evidence verification performs two DB reads and a live GitHub access
+        # check in Advisor. Five seconds caused intermittent 503s after a job
+        # was already REVIEW. Keep a bounded deadline below the 10-second SLO.
+        try:
+            timeout = min(max(float(os.getenv('CV_BUILDER_EVIDENCE_TIMEOUT_SECONDS', '8')), 5), 9)
+        except ValueError:
+            timeout = 8.0
+        self.http = httpx.Client(base_url=origin,
+                                 timeout=httpx.Timeout(timeout, connect=min(timeout, 2.0)),
+                                 follow_redirects=False)
 
     def evidence(self, user, job_id):
         timestamp = str(int(time.time()))

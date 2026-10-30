@@ -57,6 +57,8 @@ export function GithubPanel({ callback, onCallbackDone, onChat, active=true }: {
   function showMoreRepos() { repoPages.revealNext(); }
   useEffect(()=>{if(deleting)modal.current?.showModal();else modal.current?.close();},[deleting]);
   function invalidate(){setPreview(undefined);setApproved(false);}
+  const completedRepos=job?.repos.filter(repo=>repo.state==='COMPLETED').length||0;
+  const githubProgress=job&&job.repos.length?Math.round(completedRepos/job.repos.length*100):null;
   async function open(id:string){await run(async()=>{const j=await getJob(id);if(alive.current){setJob(j);setChoices({});setSegments([]);invalidate();}});}
   const editable=!!status?.connected && !!job?.usable && ['REVIEW','COMPLETED'].includes(job.state);
   return <section className="github-panel">
@@ -87,7 +89,7 @@ export function GithubPanel({ callback, onCallbackDone, onChat, active=true }: {
         <div className="cv-collections">{jobs.map(j=><div className="cv-collection-row" key={j.id}><label><input type="checkbox" checked={selectedJobs.includes(j.id)} onChange={event=>setSelectedJobs(old=>event.target.checked?[...old,j.id]:old.filter(id=>id!==j.id))}/><span>{j.id.slice(0,8)}</span><span className="cv-collection-state">{states[j.state]||j.state}</span></label><button className="link-button" disabled={busy} onClick={()=>void open(j.id)}>Mở lượt</button></div>)}</div>
         <div className="cv-collection-actions"><button className="button secondary" disabled={busy||!selectedJobs.length} onClick={()=>setDeleting('selected')}>Xóa đã chọn ({selectedJobs.length})</button><button className="button danger" disabled={busy} onClick={()=>setDeleting('saved')}>Xóa tất cả lượt đã lưu</button></div>
       </>}{!jobs.length&&<p>Chưa có lượt đối chiếu.</p>}</div>
-      {job && <div className="panel github-form"><div className="github-toolbar"><h2>{states[job.state]||job.state}</h2><button className="button plain" disabled={busy} onClick={()=>void open(job.id)}>Cập nhật trạng thái</button><button className="button plain" disabled={busy} onClick={()=>setDeleting('job')}>Xóa lượt đối chiếu</button></div>
+      {job && <div className="panel github-form"><div className="github-toolbar"><div><h2>{states[job.state]||job.state}</h2>{githubProgress!==null&&<div className="github-progress" role="progressbar" aria-label="Tiến độ đọc repo GitHub" aria-valuemin={0} aria-valuemax={100} aria-valuenow={githubProgress}><span style={{width:`${githubProgress}%`}} /><strong>Đã đọc {completedRepos}/{job.repos.length} repo · {githubProgress}%</strong></div>}</div><button className="button plain" disabled={busy} onClick={()=>void open(job.id)}>Cập nhật trạng thái</button><button className="button plain" disabled={busy} onClick={()=>setDeleting('job')}>Xóa lượt đối chiếu</button></div>
         {!status.connected && <p className="warning-text">Chỉ xem lịch sử. Nguồn đã ngắt không dùng cho gợi ý hoặc chat mới.</p>}
         {job.repos.map(repo=><article className="github-repo" key={repo.repositoryId}><h3>{repo.name}</h3><p>{repo.state==='COMPLETED'?'Đã thu thập trong phạm vi giới hạn':repo.state==='FAILED'?errorMessage(repo.error):'Đang chờ worker'}</p>{repo.sha&&<small>Commit: {repo.sha}</small>}
           {repo.scope&&<p className="caption">Đã đọc {repo.scope.files} tệp · {repo.scope.limited?'Kết quả một phần; có phần chưa đọc':'Lịch sử và loại tệp vẫn bị giới hạn theo phạm vi công bố'}</p>}

@@ -21,6 +21,13 @@ def test_docx_tables_and_source_locations():
     assert "Python" in extractor.extract(content, "docx")
     segments = extractor.extract_segments(content, "docx")
     assert any(segment["text"] == "Python" and "cell" in segment["location"] for segment in segments)
+    # Database metadata may use the persisted uppercase extension.
+    assert any(segment["text"] == "Python" for segment in extractor.extract_segments(content, "DOCX"))
+
+
+def test_extract_segments_rejects_unknown_type_instead_of_treating_it_as_docx():
+    with pytest.raises(ValueError, match="Unsupported file type"):
+        TextExtractor().extract_segments(b"not-a-document", "TXT")
 
 
 def test_unknown_skills_are_preserved():

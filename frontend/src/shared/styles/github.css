@@ -13,11 +13,20 @@
 .cv-export-status--failed, .cv-export-status--stale { border-left-color: var(--red); background: var(--danger-bg); }
 .cv-export-status--failed .cv-export-status-icon, .cv-export-status--stale .cv-export-status-icon { color: var(--red); }
 .cv-export-spinner { animation: cv-export-spin 1s linear infinite; }
+.cv-reading-status { display: inline-flex; align-items: center; gap: .45rem; margin: 0; padding: .7rem .85rem; border: 1px solid var(--line); border-left: 3px solid var(--primary); border-radius: 10px; color: var(--ink); background: var(--surface-alt); }
+.cv-reading-status svg { flex: 0 0 auto; color: var(--primary); }
+.cv-saved-list { display: grid; gap: .8rem; }
+.cv-saved-list > h2 { margin: 0; }
+.cv-saved-row { justify-content: space-between; padding: .8rem 0; border-top: 1px solid var(--line); }
+.cv-saved-row .button { flex: 1; justify-content: flex-start; text-align: left; }
 @keyframes cv-export-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cv-export-spinner { animation: none; } }
 .github-panel .panel { padding: clamp(1rem,3vw,2rem); min-width: 0; }
 .github-panel p, .github-panel small { overflow-wrap: anywhere; }
 .github-panel .caption, .github-repo > small { display: block; }
+.github-progress { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.github-progress > span { display: block; width: 180px; height: 7px; border-radius: 99px; background: var(--primary); }
+.github-progress > strong { font-size: 12px; color: var(--primary); }
 .github-toolbar { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
 .github-form { display: grid; gap: 1rem; }
 .github-form fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; min-width: 0; }

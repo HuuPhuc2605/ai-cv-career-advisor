@@ -1,4 +1,5 @@
 import pytest
+import httpx
 from fastapi.testclient import TestClient
 from app.main import create_app
 from cvision_runtime.backend import PersistenceError
@@ -37,6 +38,141 @@ def test_builder_persistence_failure_reports_action_and_missing_migration(caplog
     assert 'action=list' in caplog.text and 'code=PGRST202' in caplog.text
 
 
+def test_appearance_save_falls_back_when_rollout_rpc_is_missing(caplog):
+    from uuid import uuid4
+    draft_id = str(uuid4())
+    draft = {
+        'id': draft_id, 'version': 1, 'source': {'repos': []}, 'cv': None,
+        'profile': {'name': 'Synthetic', 'targetRole': 'Intern', 'accentColor': '#094CB2'},
+        'selections': [], 'sections': []
+    }
+    saved = {**draft, 'version': 2, 'profile': {**draft['profile'], 'accentColor': '#13745B'}}
+
+    class LegacyStore:
+        def rpc(self, name, **args):
+            if name == 'cv_builder_save_appearance':
+                raise PersistenceError(404, 'PGRST202')
+            if name == 'cv_builder_check_source':
+                assert args == {'p_user': 'owner', 'p_draft': draft_id}
+                return None
+            assert name == 'cv_builder_operation'
+            if args['p_action'] == 'read':
+                assert args['p_args'] == {'draftId': draft_id}
+                return draft
+            if args['p_action'] == 'save':
+                assert args['p_args']['expectedVersion'] == 1
+                return saved
+            raise AssertionError((name, args))
+
+    body = {
+        'requestId': str(uuid4()), 'expectedVersion': 1,
+        'profile': {'name': 'Synthetic', 'targetRole': 'Intern', 'accentColor': '#13745B'},
+        'selections': [], 'sections': []
+    }
+    with TestClient(create_app(LegacyStore(), object(), object(), lambda: 'owner')) as client:
+        response = client.put(f'/cv-builder/drafts/{draft_id}', json=body)
+    assert response.status_code == 200
+    assert response.json()['version'] == 2
+    assert 'full-save fallback' in caplog.text
+
+
+def test_create_from_cv_seeds_profile_from_confirmed_revision():
+    from uuid import uuid4
+    draft_id, job_id = str(uuid4()), str(uuid4())
+    created = {}
+
+    class Sources:
+        def evidence(self, user, job):
+            assert user == 'owner' and job == job_id
+            return {'repos': [{'repositoryId': 8, 'state': 'COMPLETED'}]}
+
+    class Store:
+        def rpc(self, name, **args):
+            if name == 'advisor_context':
+                return {'cv': {'data': {
+                    'name': 'Nguyễn An', 'targetRole': 'Backend Intern', 'language': 'vi',
+                    'contact': {'email': 'an@example.invalid'},
+                    'education': [{'school': 'Đại học Công nghệ', 'degree': 'Kỹ thuật phần mềm'}],
+                    'experience': [{'company': 'Acme', 'role': 'Developer', 'description': 'Xây API'}],
+                    'skills': ['Python'],
+                    'sourceSegments': [{'sourceId': 's1', 'text': 'Nguyễn An — Backend Intern'}],
+                }}}
+            if name == 'cv_builder_operation' and args['p_action'] == 'create':
+                created.update(args['p_args'])
+                return {'id': draft_id, 'version': 1, 'profile': args['p_args']['profile'],
+                        'sections': args['p_args']['sections'], 'selections': [], 'jobs': [],
+                        'source': {'repos': []}, 'cv': None}
+            raise AssertionError((name, args))
+
+    with TestClient(create_app(Store(), Sources(), object(), lambda: 'owner')) as client:
+        response = client.post('/cv-builder/drafts', json={'id': draft_id, 'githubJobId': job_id,
+                                                            'cvRevisionId': 'revision-1'})
+    assert response.status_code == 201
+    assert created['profile']['name'] == 'Nguyễn An'
+    assert created['profile']['targetRole'] == 'Backend Intern'
+    assert created['profile']['education'] == 'Đại học Công nghệ · Kỹ thuật phần mềm'
+    assert created['profile']['skills'][0]['name'] == 'Python'
+
+
+def test_create_from_cv_backfills_profile_when_legacy_create_rpc_drops_it():
+    from uuid import uuid4
+    draft_id, job_id = str(uuid4()), str(uuid4())
+    calls = []
+
+    class Sources:
+        def evidence(self, user, job):
+            return {'repos': [{'repositoryId': 8, 'state': 'COMPLETED'}]}
+
+    class LegacyStore:
+        def rpc(self, name, **args):
+            if name == 'advisor_context':
+                return {'cv': {'data': {
+                    'name': 'LE HUU PHUC', 'targetRole': 'Backend Developer',
+                    'education': [{'school': 'University'}],
+                    'sourceSegments': [{'sourceId': 's1', 'text': 'LE HUU PHUC\nBackend Developer'}],
+                }}}
+            if name != 'cv_builder_operation':
+                raise AssertionError((name, args))
+            calls.append(args['p_action'])
+            if args['p_action'] == 'create':
+                return {'id': draft_id, 'version': 1, 'profile': {},
+                        'sections': args['p_args']['sections'], 'selections': [], 'jobs': [],
+                        'source': {'repos': []}, 'cv': None}
+            if args['p_action'] == 'save':
+                assert args['p_args']['expectedVersion'] == 1
+                return {'id': draft_id, 'version': 2, 'profile': args['p_args']['profile'],
+                        'sections': args['p_args']['sections'], 'selections': [], 'jobs': [],
+                        'source': {'repos': []}, 'cv': None}
+            raise AssertionError((name, args))
+
+    with TestClient(create_app(LegacyStore(), Sources(), object(), lambda: 'owner')) as client:
+        response = client.post('/cv-builder/drafts', json={
+            'id': draft_id, 'githubJobId': job_id, 'cvRevisionId': 'revision-1'})
+    assert response.status_code == 201
+    assert calls == ['create', 'save']
+    assert response.json()['profile']['name'] == 'LE HUU PHUC'
+    assert response.json()['profile']['targetRole'] == 'Backend Developer'
+
+
+def test_create_maps_expired_github_source_to_conflict_not_service_unavailable():
+    from uuid import uuid4
+
+    class Sources:
+        def evidence(self, user, job):
+            request = httpx.Request('POST', 'http://advisor/internal/cv-builder/evidence')
+            raise httpx.HTTPStatusError('source unavailable', request=request,
+                                        response=httpx.Response(404, request=request))
+
+    with TestClient(create_app(object(), Sources(), object(), lambda: 'owner')) as client:
+        response = client.post('/cv-builder/drafts', json={
+            'id': str(uuid4()),
+            'githubJobId': str(uuid4()),
+        })
+
+    assert response.status_code == 409
+    assert 'reconnect GitHub' in response.json()['detail']
+
+
 def test_draft_list_includes_target_position_after_owner_check():
     from uuid import uuid4
     draft_id=str(uuid4())
@@ -65,6 +201,19 @@ def test_job_status_falls_back_to_owner_scoped_operation_when_status_rpc_is_miss
     assert response.status_code==200
     assert response.json()=={'id':job_id,'state':'RUNNING','kind':'generate','input_version':4,'error_code':None}
     assert 'PGRST202' in caplog.text
+
+
+def test_job_status_does_not_keep_polling_when_legacy_job_is_missing():
+    from uuid import uuid4
+    job_id=str(uuid4())
+    class MissingLegacyJobStore:
+        def rpc(self,name,**args):
+            if name=='cv_builder_job_status': raise PersistenceError(404,'PGRST202')
+            raise PersistenceError(404,'P0002')
+    with TestClient(create_app(MissingLegacyJobStore(),object(),object(),lambda:'owner')) as client:
+        response=client.get(f'/cv-builder/jobs/{job_id}/status')
+    assert response.status_code==404
+    assert 'không còn tồn tại' in response.json()['detail']
 
 
 def test_approve_sql_version_conflict_returns_409_not_persistence_503(monkeypatch):

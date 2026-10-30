@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import Field
@@ -15,7 +16,9 @@ from cvision_runtime.backend import Backend, PersistenceError, api_failure, curr
 from app.clients import Sources, Storage
 from app.cache import BootstrapCache
 from app.config import configure_runtime
-from app.domain import Strict, Profile, Selection, Section, canonical, compare, prepare, validate_sections, digest
+from app.domain import (Strict, Profile, Selection, Section, _structured_profile,
+                        canonical, compare, hydrate_legacy_draft, initial_sections,
+                        prepare, validate_sections, digest)
 from app.correlation import correlation_middleware
 
 
@@ -246,9 +249,43 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
     @app.post('/cv-builder/drafts', status_code=201)
     def create(body: Create, user: str = Depends(identity)):
         try:
-            app.state.sources.evidence(user, str(body.githubJobId))
+            evidence = app.state.sources.evidence(user, str(body.githubJobId))
+            repos = evidence.get('repos') if isinstance(evidence, dict) else None
+            if not isinstance(repos, list) or not any(
+                isinstance(repo, dict) and repo.get('state') == 'COMPLETED'
+                for repo in repos
+            ):
+                raise HTTPException(409, 'Repository evidence is not ready; read at least one repository successfully.')
+        except HTTPException:
+            raise
+        except httpx.HTTPStatusError as error:
+            status = error.response.status_code
+            # Advisor maps a missing/expired GitHub source (P0002) to 404.
+            # That is a client-side source conflict, not an unavailable Builder
+            # service. Returning 503 here made an expired GitHub connection look
+            # like a Docker outage and caused the UI to retry the same request.
+            if status == 404:
+                raise HTTPException(
+                    409,
+                    'GitHub connection expired or repository evidence is unavailable; '
+                    'reconnect GitHub and read the repository again.',
+                ) from None
+            if status in (401, 403, 409):
+                detail = ''
+                try:
+                    payload = error.response.json()
+                    if isinstance(payload, dict) and isinstance(payload.get('detail'), str):
+                        detail = payload['detail']
+                except (ValueError, TypeError):
+                    pass
+                if detail:
+                    raise HTTPException(409, detail) from None
+                raise HTTPException(409, 'Repo evidence is not ready or access changed.') from None
+            raise HTTPException(503, 'Repository evidence service is unavailable.') from None
+        except (httpx.RequestError, TimeoutError):
+            raise HTTPException(503, 'Repository evidence service is unavailable.') from None
         except Exception:
-            raise HTTPException(409, 'Repo chưa đọc xong hoặc chưa có quyền truy cập.') from None
+            raise HTTPException(503, 'Repository evidence service is unavailable.') from None
         args = body.model_dump(mode='json', exclude_none=True)
         args['draftId'] = args.pop('id')
         # Seed exact CV source text to retain awards/languages/other sections.
@@ -256,18 +293,46 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
         if body.cvRevisionId:
             try:
                 cv = app.state.store.rpc('advisor_context', p_user_id=user, p_context={'kind': 'cv', 'cvRevisionId': body.cvRevisionId})['cv']
-                from app.domain import segments
-                sections = [{'id': 'original-' + str(i), 'title': 'CV gốc · ' + str(i+1),
-                             'content': s['text'], 'citations': [s['id']]} for i, s in enumerate(segments(cv))]
+                sections = initial_sections(cv)
+                if not sections:
+                    from app.domain import segments
+                    sections = [{'id': 'original-' + str(i), 'title': 'CV gốc · ' + str(i+1),
+                                 'content': s['text'], 'citations': [s['id']]} for i, s in enumerate(segments(cv))]
                 if len(sections) > 30 or sum(len(s['content']) for s in sections) > 40000:
                     raise HTTPException(422, 'CV quá dài cho bản đầu; giữ nguyên bản gốc và rút gọn đầu vào.')
+                args['profile'] = Profile.model_validate(_structured_profile(cv)).model_dump(mode='json')
             except PersistenceError as error:
                 api_failure(error)
-        return op(user, 'create', **args, sections=sections)
+        created = op(user, 'create', **args, sections=sections)
+        # Older Builder SQL versions ignored profile in the create payload and
+        # returned a draft with an empty profile. Seed it through the existing
+        # save contract so deployed databases do not lose CV header/content.
+        if body.cvRevisionId and args.get('profile'):
+            stored = created.get('profile') if isinstance(created, dict) else None
+            stored = stored if isinstance(stored, dict) else {}
+            stored_profile = Profile.model_validate(stored).model_dump(mode='json')
+            desired_profile = args['profile']
+            merged_profile = dict(stored_profile)
+            needs_seed = False
+            for key in ('name', 'targetRole', 'summary', 'experience', 'education', 'projects',
+                        'achievements', 'languages', 'skills', 'language'):
+                if not merged_profile.get(key) and desired_profile.get(key):
+                    merged_profile[key] = desired_profile[key]
+                    needs_seed = True
+            for key in merged_profile['contact']:
+                if not merged_profile['contact'].get(key) and desired_profile.get('contact', {}).get(key):
+                    merged_profile['contact'][key] = desired_profile['contact'][key]
+                    needs_seed = True
+            if needs_seed:
+                created = op(user, 'save', draftId=args['draftId'],
+                             expectedVersion=created['version'], requestId=str(uuid4()),
+                             profile=merged_profile, selections=[], sections=sections)
+        return created
 
     @app.get('/cv-builder/drafts/{draft_id}')
     def read(draft_id: UUID, user: str = Depends(identity)):
         draft = op(user, 'read', draftId=str(draft_id))
+        draft, _ = hydrate_legacy_draft(draft)
         draft['comparison'] = compare(draft['source'], draft.get('cv'))
         return draft
 
@@ -280,17 +345,26 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
                     p_expected_version=body.expectedVersion, p_request_id=str(body.requestId),
                     p_profile=body.profile.model_dump(mode='json'))
             except PersistenceError as error:
-                api_failure(error)
+                # Keep older deployments usable while the appearance-only RPC
+                # migration is rolling out. The normal save path below still
+                # performs the live source/version checks before writing.
+                if error.code not in ('PGRST202', 'PGRST205', '42P01', '42883'):
+                    api_failure(error)
+                logger.warning('CV Builder appearance-save RPC unavailable; using full-save fallback code=%s', error.code)
         verify(user, draft)
         update = body.model_dump(mode='json')
-        candidate = {**draft, **update}
         try:
             # Allow partial profile during editing; validate source refs only when complete.
             available = {f['id'] for f in compare(draft['source'], draft.get('cv'))}
             if len({s.id for s in body.selections}) != len(body.selections) or any(s.id not in available for s in body.selections):
                 raise ValueError()
-            if all(candidate['profile'].get(k) for k in ('name','targetRole')) and body.sections:
-                validate_sections(update['sections'], payload(candidate), allow_owner_project_text=True)
+            # Saving is an editable-draft operation. During a CV merge the
+            # user may temporarily have a section whose provenance is not yet
+            # aligned with the current evidence selections. Enforce the
+            # strict provenance/numeric-claim fence at preview, generate and
+            # approve instead of turning an ordinary save into an opaque 422.
+            # Pydantic has already enforced the section shape and the checks
+            # above still enforce selection IDs and ownership/version fences.
         except ValueError:
             raise HTTPException(422, 'Nội dung hoặc dẫn chứng không hợp lệ.') from None
         return op(user, 'save', draftId=str(draft_id), **update)
@@ -308,7 +382,15 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
         verify(user, draft, live=True)
         if draft['version'] == body.expectedVersion and digest(payload(draft)) != body.hash:
             raise HTTPException(409, 'Dữ liệu hoặc cấu hình đã thay đổi; xem và đồng ý lại.')
-        return op(user, 'generate', draftId=str(draft_id), **body.model_dump(mode='json'))
+        hydrated, hydrated_changed = hydrate_legacy_draft(draft)
+        generate_args = body.model_dump(mode='json')
+        if hydrated_changed and not draft.get('approved_revision'):
+            draft = op(user, 'save', draftId=str(draft_id), expectedVersion=draft['version'],
+                       requestId=str(uuid4()), profile=hydrated['profile'],
+                       selections=draft.get('selections', []), sections=hydrated['sections'])
+            generate_args['expectedVersion'] = draft['version']
+            generate_args['hash'] = digest(payload(draft))
+        return op(user, 'generate', draftId=str(draft_id), **generate_args)
 
     @app.post('/cv-builder/drafts/{draft_id}/pdf-preview')
     def preview_pdf(draft_id: UUID, body: LayoutPreview, user: str = Depends(identity)):
@@ -388,7 +470,13 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
             if error.code in ('PGRST202', '42883'):
                 logger.warning('CV Builder compact status RPC unavailable; using owner-scoped job fallback code=%s',
                                error.code)
-                job = op(user, 'job', id=str(job_id))
+                try:
+                    job = op(user, 'job', id=str(job_id))
+                except HTTPException as fallback_error:
+                    # A missing job must not leave clients polling forever.
+                    if fallback_error.status_code == 404 or 'P0002' in str(fallback_error.detail):
+                        raise HTTPException(404, 'Job xuất PDF không còn tồn tại; hãy tạo lại PDF.') from None
+                    raise
                 return {
                     'id': job['id'],
                     'state': job['state'],

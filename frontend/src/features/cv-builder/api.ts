@@ -10,7 +10,7 @@ export type RepoOption = {id:number;name:string};
 export type RepoProjectSource = {repositoryId:number;name:string;sha:string;description:string;path:string;url:string};
 export type RepositoryPage = {items:RepoOption[];nextCursor?:string;limited:boolean};
 export type Draft = { id:string; github_job_id:string; version:number; profile:Profile; sections:Section[]; selections:Choice[];
-  comparison:Evidence[]; projectSources:RepoProjectSource[]; approved_revision:string|null; jobs:Job[] };
+  comparison:Evidence[]; projectSources:RepoProjectSource[]; approved_revision:string|null; jobs:Job[]; profile_hydrated?:boolean };
 export const emptyProfile:Profile = {accentColor:'#094CB2',photoData:'',headlineDetails:'',name:'',contact:{phone:'',email:'',address:'',github:'',linkedin:'',website:'',other:''},targetRole:'',summary:'',experience:'',education:'',projects:'',achievements:'',languages:'',skills:[],language:'vi'};
 const options = { authenticated:true, gateway:true };
 export const call = (path:string,method='GET',body?:unknown,workflowId='') => apiClient.request(path,{...options,method,body,...(workflowId?{headers:{'X-CV-Workflow-ID':workflowId}}:{})});
@@ -30,7 +30,7 @@ export function parseDraft(v:unknown):Draft {
     sections:list(r.sections).map(v=>{const s=record(v);return {id:string(s.id),title:string(s.title),content:string(s.content),citations:list(s.citations).map(string)};}),
     selections:list(r.selections).map(v=>{const s=record(v);return {id:string(s.id),role:string(s.role)};}),
     comparison:list(r.comparison).map(v=>{const e=record(v);if(typeof e.repositoryId!=='number')throw new ApiError('Repo không hợp lệ.');return {id:string(e.id),skill:string(e.skill),level:string(e.level),coverage:string(e.coverage),reason:string(e.reason),cvSources:list(e.cvSources).map(string),repositoryId:e.repositoryId,sha:string(e.sha)};}),
-    projectSources:[],approved_revision:r.approved_revision==null?null:string(r.approved_revision),jobs:list(r.jobs).map(job)};
+    projectSources:[],approved_revision:r.approved_revision==null?null:string(r.approved_revision),jobs:list(r.jobs).map(job),profile_hydrated:r.profile_hydrated===true};
 }
 const evidenceCache=new Map<string,{expires:number;value:Record<string,unknown>}>();
 let cacheOwner=apiClient.getSession()?.user.id;
@@ -76,7 +76,7 @@ export async function loadOptions(){
   const cvItems=list(record(cvs).items).map(v=>{const r=record(v);return {id:string(r.revisionId),name:string(r.filename)};});
   return {connected:s.connected===true,configured:s.configured===true,repositories,
     cvs:cvItems,cvCursor:cvItems.length===20?cvItems.at(-1)?.id:undefined,
-    collections:list(record(jobs).items).map(v=>{const r=record(v);return {id:string(r.id),state:string(r.state)};}),
+    collections:list(record(jobs).items).map(v=>{const r=record(v);return {id:string(r.id),state:string(r.state),createdAt:typeof r.createdAt==='string'?r.createdAt:typeof r.created_at==='string'?r.created_at:undefined};}),
     drafts:list(record(drafts).items).map(v=>{const r=record(v);return {id:string(r.id),name:typeof r.name==='string'?r.name:'CV chưa đặt tên',targetRole:typeof r.targetRole==='string'?r.targetRole:''};})};
 }
 export async function loadRepositories(cursor?:string):Promise<RepositoryPage>{

@@ -189,6 +189,15 @@ def attach_github(app, identity):
             if body.verifyFresh:
                 if not existing.get('usable'):
                     raise HTTPException(409, 'RELINK_REQUIRED')
+                # A REVIEW job may still contain only failed repositories. Do
+                # not treat that terminal state as reusable evidence: the UI
+                # must receive stale=True and create a fresh read job instead
+                # of reaching Builder and failing later with a source 409.
+                if any(repo.get('state') != 'COMPLETED' for repo in existing.get('repos', [])):
+                    current = op(user, 'read', id=str(body.id))
+                    if not current.get('usable') or current['generation'] != existing['generation']:
+                        raise HTTPException(409, 'RELINK_REQUIRED')
+                    return {'id': existing['id'], 'state': current['state'], 'stale': True}
                 client, credentials = access(user, existing['repos'])
                 try:
                     if credentials['generation'] != existing['connection_generation']:

@@ -45,6 +45,11 @@ def attach_builder_evidence(app, access):
             if status.get('blocked') is not False:
                 raise HTTPException(403, 'Account unavailable')
             repos = result.get('repos', [])
+            if not isinstance(repos, list) or not any(
+                isinstance(repo, dict) and repo.get('state') == 'COMPLETED'
+                for repo in repos
+            ):
+                raise HTTPException(409, 'Repository evidence is not ready; read at least one repository successfully.')
             client, credentials, verified = access(user, [{'repositoryId': repo['repositoryId']} for repo in repos], include_repositories=True)
             try:
                 if any(int(repo['repositoryId']) not in verified for repo in repos):
@@ -53,4 +58,14 @@ def attach_builder_evidence(app, access):
                 client.http.close()
             return result
         except PersistenceError as error:
+            # P0002 is raised when the job is missing, deleted, tied to an
+            # expired OAuth connection, or has a different connection
+            # generation. This is a source conflict for CV Builder, not a
+            # generic 404: the client must reconnect and collect fresh proof.
+            if error.code == 'P0002':
+                raise HTTPException(
+                    409,
+                    'GitHub connection expired or repository evidence is unavailable; '
+                    'reconnect GitHub and read the repository again.',
+                ) from None
             api_failure(error)
