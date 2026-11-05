@@ -154,6 +154,17 @@ class SupabaseJobStore:
             storage.delete(reference)
         self.call("delete_finish", user_id=user_id, request_id=request_id)
 
+    def delete_document(self, cv_id: str, user_id: str, storage) -> None:
+        rows = self.client.rows("cvs", select="id,file_url", id="eq." + cv_id,
+                                user_id="eq." + user_id, deleted_at="is.null", limit="1")
+        if not rows:
+            raise LookupError("Document not found")
+        self.client.request("PATCH", "cvs", {"deleted_at": datetime.utcnow().isoformat() + "Z"},
+                            {"id": "eq." + cv_id, "user_id": "eq." + user_id, "deleted_at": "is.null"})
+        reference = rows[0].get("file_url")
+        if reference:
+            storage.delete(reference)
+
 
 class SupabaseParserRepository:
     def __init__(self, client=None) -> None:

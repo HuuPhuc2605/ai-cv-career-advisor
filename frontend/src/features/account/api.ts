@@ -8,6 +8,7 @@ function parseConsent(value: unknown): Consent {
 export const accountApi = {
   profile: async () => parseUser(await apiClient.request('/profile', { authenticated: true })),
   update: async (fullName: string) => parseUser(await apiClient.request('/profile', { method: 'PUT', body: { fullName }, authenticated: true })),
+  updateAvatar: async (avatarData: string) => parseUser(await apiClient.request('/profile/avatar', { method: 'PUT', body: { avatarData }, authenticated: true })),
   consent: async () => parseConsent(await apiClient.request('/profile/consent', { authenticated: true })),
   saveConsent: async (granted: boolean) => parseConsent(await apiClient.request('/profile/consent', { method: 'PUT', body: { granted }, authenticated: true })),
   password: (currentPassword: string, newPassword: string) => apiClient.request('/profile/password', { method: 'PUT', body: { currentPassword, newPassword }, authenticated: true, retry: false }),

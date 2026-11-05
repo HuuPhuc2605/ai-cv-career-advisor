@@ -83,6 +83,10 @@
   --sidebar-muted: #58708d;
   --sidebar-border: #dbe6f1;
   --sidebar-panel: #f3f7fc;
+  --logo-surface: #ffffff;
+  --logo-border: #d8e2ee;
+  --sidebar-divider: #ffffff1f;
+  --sidebar-control-surface: #ffffff12;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -159,6 +163,10 @@
   --sidebar-muted: #a0b2cc;
   --sidebar-border: #29415f;
   --sidebar-panel: #142b4d;
+  --logo-surface: #f2f4ff;
+  --logo-border: #8ca7d8;
+  --sidebar-divider: #ffffff26;
+  --sidebar-control-surface: #ffffff18;
 }
 @media print {
   :root[data-theme='dark'] {

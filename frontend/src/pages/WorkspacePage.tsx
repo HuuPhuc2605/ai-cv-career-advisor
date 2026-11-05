@@ -93,12 +93,6 @@ export function WorkspacePage({
         <AccountPanel
           user={user}
           onUserChange={onUserChange}
-          onDelete={() => {
-            reset();
-            setNotice(
-              'Đã đặt lại dữ liệu demo trong bộ nhớ; không có dữ liệu máy chủ được xóa.',
-            );
-          }}
         />
       </>
     );

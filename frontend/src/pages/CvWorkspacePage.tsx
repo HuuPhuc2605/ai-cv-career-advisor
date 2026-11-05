@@ -6,7 +6,6 @@ import { CvBuilderPanel } from '../features/cv-builder/CvBuilderPanel';
 import { LiveMatchingPanel } from '../features/matching/LiveMatchingPanel';
 import { LiveParserPanel } from '../features/documents/LiveParserPanel';
 import { GithubPanel } from '../features/github/GithubPanel';
-import { DashboardHome } from '../features/workspace/DashboardHome';
 import type { Callback } from '../features/github/api';
 import { HistoryPage } from './HistoryPage';
 import type { WorkspaceView } from './WorkspacePage';
@@ -35,15 +34,6 @@ export function CvWorkspacePage({
   const [matchingCv, setMatchingCv] = useState<ParsedArtifact>();
   const [matchingJd, setMatchingJd] = useState<ParsedArtifact>();
   const [matchingGeneration, setMatchingGeneration] = useState(0);
-
-  function reset() {
-    setChatId(undefined);
-    setNotice('');
-    setMatchingCv(undefined);
-    setMatchingJd(undefined);
-    setMatchingGeneration((generation) => generation + 1);
-    onView('home');
-  }
 
   function openGithubChat(jobId: string) {
     void createSession({
@@ -83,12 +73,6 @@ export function CvWorkspacePage({
       </div>
       {notice && <p role="alert">{notice}</p>}
       <div hidden={view !== 'home'}>
-        <DashboardHome
-          user={user}
-          onUpload={() => document.getElementById('cv-parser-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          onBuilder={() => onView('builder')}
-          onGithub={() => onView('github')}
-        />
         <div id="cv-parser-panel" className="dashboard-parser-panel">
           <LiveParserPanel
             onParsed={(artifact) => {
@@ -128,12 +112,12 @@ export function CvWorkspacePage({
         <>
           <div className="page-heading">
             <div>
-              <span className="eyebrow">TÀI KHOẢN & QUYỀN RIÊNG TƯ</span>
-              <h1>Thông tin và lựa chọn của bạn.</h1>
-              <p>Quản lý hồ sơ và quyền sử dụng dữ liệu tại một nơi.</p>
+              <span className="eyebrow">TÀI KHOẢN</span>
+              <h1>Tài khoản</h1>
+              <p>Cập nhật hồ sơ, ảnh đại diện và bảo mật.</p>
             </div>
           </div>
-          <AccountPanel user={user} onUserChange={onUserChange} onDelete={reset} />
+          <AccountPanel user={user} onUserChange={onUserChange} />
         </>
       )}
       {view === 'versions' && (

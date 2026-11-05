@@ -66,9 +66,9 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
       path = req.url.replace(/^\/api/, port === workflowPort ? '/internal' : '');
     } else if (pathname === '/api/admin/overview' && req.method === 'GET') {
       port = userPort; path = '/admin/access';
-    } else if (/^\/auth\/(?:login|logout|session|refresh|verify|register(?:\/(?:verify|resend))?|password\/(?:forgot|reset)|profile(?:\/(?:password|consent))?)$/.test(pathname)) { port = userPort; path = req.url; }
+    } else if (/^\/auth\/(?:login|logout|session|refresh|verify|register(?:\/(?:verify|resend))?|password\/(?:forgot|reset)|profile(?:\/(?:password|consent|avatar))?)$/.test(pathname)) { port = userPort; path = req.url; }
     else if (/^\/api\/documents(?:\/[A-Za-z0-9_-]+)?$/.test(pathname)
-      && ((pathname === '/api/documents' && req.method === 'POST') || req.method === 'GET')) {
+      && ((pathname === '/api/documents' && req.method === 'POST') || req.method === 'GET' || (pathname !== '/api/documents' && req.method === 'DELETE'))) {
       port = parserPort; path = req.url.replace(/^\/api/, '');
     } else if (/^\/api\/workflows(?:\/[A-Za-z0-9_-]+(?:\/(?:history|retry|cancel))?)?$/.test(pathname)
       && ['GET', 'POST'].includes(req.method)) {

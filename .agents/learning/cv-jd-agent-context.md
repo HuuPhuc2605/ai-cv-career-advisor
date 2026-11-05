@@ -797,6 +797,22 @@ Both GitHub & CV and Create CV & PDF use the authenticated Builder `DELETE /cv-b
 
 The CV evidence review groups findings by repository and commit, displays the repository name and abbreviated SHA once, and shows a filename instead of repeating its full path. Redundant explanatory copy is removed. Coverage uses the existing semantic green/red/amber/neutral theme tokens; the labels retain distinct text for color-independent meaning. File path remains available on hover. These changes affect presentation only; evidence selection and LLM payload semantics are unchanged.
 
+## Workspace UI simplification and account controls (2026-10-30)
+
+The authenticated workspace keeps the CV/parser workflow as the primary surface and removes decorative hero, progress rail, demo-reset, duplicate account identity, and redundant merge comparison cards. The sidebar can collapse on desktop; the logo uses a light semantic surface in dark mode so its wordmark remains readable. Account settings support password change and a validated, resized PNG/JPEG avatar stored in the owner profile. History deletion is owner-bound and tombstones the CV/JD record before removing its source object; deleted documents no longer appear in history.
+
+## Compact command rail decision (2026-10-30)
+
+Decision: remove the sidebar collapse control from the logo area and place a hamburger control beside the account actions at the bottom. In collapsed mode, show only the small left-side binocular mark, avatar, hamburger icon, and logout icon; in expanded mode, show the labels and keep logout as a separate full-width action. This follows a compact command-rail direction: the logo is the visual anchor, navigation is the work surface, and account/session controls stay at the edge of the rail. Mobile keeps its separate close-menu behavior. Alternatives rejected: keeping the control beside the logo (crowded and visually detached) and hiding logout inside an undiscoverable account menu (slower for a frequent session action).
+
+## CVision brand variants (2026-10-30)
+
+Use three explicit brand assets: the existing light wordmark for light surfaces, a transparent dark-mode wordmark with light text and cyan accent, and a standalone binocular/CV mark for the collapsed rail. The mark is not a crop of the wordmark, so the collapsed sidebar remains crisp and recognizable at small sizes. Theme switching is CSS-controlled and does not change the authenticated workflow.
+
+## CVision studio visual system (2026-10-30)
+
+The authenticated screens share the approved CVision light direction: a pale blue canvas, white rounded cards, blue gradient actions, a light sidebar with the account anchored at the bottom, and contextual hero decoration. Parser, matching, GitHub, history, account, advisor, and CV builder use the same semantic spacing, border, shadow, stepper, and button treatment. Dark mode keeps the same hierarchy with separate dark semantic surfaces and readable brand variants; visual decoration never represents processing or backend state.
+
 
 ## Dự án nổi bật từ repo — 2026-10-21
 

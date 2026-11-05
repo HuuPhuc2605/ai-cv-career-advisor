@@ -1,4 +1,4 @@
-﻿export type AccountUser = { id: string; email: string; fullName: string };
+﻿export type AccountUser = { id: string; email: string; fullName: string; avatarData?: string };
 export type AuthSession = { accessToken: string; expiresIn: number; user: AccountUser };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function requestId(): string {
@@ -35,7 +35,7 @@ export function record(value: unknown): Record<string, unknown> {
 export function parseUser(value: unknown): AccountUser {
   const data = record(value);
   if (typeof data.id !== 'string' || typeof data.email !== 'string' || typeof data.fullName !== 'string') throw new ApiError('Hồ sơ máy chủ không hợp lệ.');
-  return { id: data.id, email: data.email, fullName: data.fullName };
+  return { id: data.id, email: data.email, fullName: data.fullName, ...(typeof data.avatarData === 'string' && data.avatarData ? { avatarData: data.avatarData } : {}) };
 }
 function parseSession(value: unknown): AuthSession {
   const data = record(value);

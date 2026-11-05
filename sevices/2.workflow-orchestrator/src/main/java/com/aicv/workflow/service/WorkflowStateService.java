@@ -42,11 +42,12 @@ public class WorkflowStateService {
 
     public WorkflowEntity getWorkflow(String taskId) {
         return workflowRepository.findByTaskIdAndDeletedAtIsNull(taskId)
-                .orElseThrow(() -> AppException.notFound(ErrorCode.WORKFLOW_NOT_FOUND, "Workflow not found with taskId=" + taskId));
+                .orElseThrow(() -> AppException.notFound(ErrorCode.WORKFLOW_NOT_FOUND,
+                        "Workflow not found with taskId=" + taskId));
     }
 
     public WorkflowEntity transitionWithHistory(WorkflowEntity entity, WorkflowState expected,
-                                                java.util.List<java.util.Map<String, Object>> history) {
+            java.util.List<java.util.Map<String, Object>> history) {
         return workflowRepository.transition(entity, expected, history);
     }
 
@@ -55,7 +56,7 @@ public class WorkflowStateService {
     }
 
     public WorkflowHistoryEntity recordHistory(String taskId, WorkflowState fromState, WorkflowState toState,
-                                               String event, String triggeredBy, ErrorCode errorCode) {
+            String event, String triggeredBy, ErrorCode errorCode) {
         WorkflowHistoryEntity history = WorkflowHistoryEntity.builder()
                 .taskId(taskId)
                 .fromState(fromState)
@@ -69,7 +70,7 @@ public class WorkflowStateService {
     }
 
     public WorkflowRetryEntity recordRetry(String taskId, int attemptNumber, String failedStep,
-                                           ErrorCode errorCode, Instant nextRetryAt) {
+            ErrorCode errorCode, Instant nextRetryAt) {
         WorkflowRetryEntity retry = WorkflowRetryEntity.builder()
                 .taskId(taskId)
                 .attemptNumber(attemptNumber)

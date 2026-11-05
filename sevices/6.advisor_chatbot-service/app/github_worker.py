@@ -22,6 +22,8 @@ logger = logging.getLogger('advisor.github_worker')
 MAX_COMMIT_DETAILS = 8
 MAX_RELATED_PRS = 3
 MAX_SOURCE_FILES = 24
+SOURCE_READ_BATCH_SIZE = 6
+SOURCE_READ_WORKERS = 6
 
 
 def readme_overview(text):
@@ -81,8 +83,20 @@ def collect(client, repo, github_id, cv):
     if not re.fullmatch(r'[0-9a-f]{40}', sha):
         raise GithubError('INVALID_COMMIT')
     repo.update(sha=sha, name=metadata['full_name'], fork=bool(metadata['fork']))
-    # Bound history at pinned SHA; GitHub numeric immutable ID, not matching email/login.
-    commits = client.get(f'/repositories/{rid}/commits', {'sha': sha, 'per_page': 20})
+    # These three reads are independent once the immutable SHA is known. Keep
+    # the fan-out bounded so the GitHub API budget remains predictable.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        commits_future = pool.submit(client.get, f'/repositories/{rid}/commits',
+                                     {'sha': sha, 'per_page': 20})
+        prs_future = pool.submit(client.get, f'/repositories/{rid}/pulls',
+                                 {'state': 'closed', 'per_page': 10, 'sort': 'updated',
+                                  'direction': 'desc'})
+        tree_future = pool.submit(client.get, f'/repositories/{rid}/git/trees/{sha}',
+                                  {'recursive': '1'})
+        # Bound history at pinned SHA; GitHub numeric immutable ID, not matching email/login.
+        commits = commits_future.result()
+        prs = prs_future.result()
+        tree = tree_future.result()
     authored = [c for c in commits if (c.get('author') or {}).get('id') == int(github_id)]
     changed = set()
     references = {}
@@ -102,7 +116,6 @@ def collect(client, repo, github_id, cv):
                     if observed_date:
                         reference['date'] = observed_date
                     references.setdefault(f['filename'], []).append(reference)
-    prs = client.get(f'/repositories/{rid}/pulls', {'state': 'closed', 'per_page': 10, 'sort': 'updated', 'direction': 'desc'})
     pr_count = 0
     eligible_prs = [pr for pr in prs if (pr.get('user') or {}).get('id') == int(github_id)
                     and pr.get('merged_at') and re.fullmatch(r'[0-9a-f]{40}', pr.get('merge_commit_sha') or '')][:MAX_RELATED_PRS]
@@ -124,7 +137,6 @@ def collect(client, repo, github_id, cv):
                     if isinstance(merged_at, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T.*', merged_at):
                         reference['date'] = merged_at[:10]
                     references.setdefault(f['filename'], []).append(reference)
-    tree = client.get(f'/repositories/{rid}/git/trees/{sha}', {'recursive': '1'})
     candidates = [f for f in tree.get('tree', []) if f.get('type') == 'blob' and f.get('mode') in ('100644', '100755')
                   and not SKIP.search(f['path']) and int(f.get('size', 0)) <= 128*1024
                   and (f['path'].rsplit('.', 1)[-1].lower() in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt')
@@ -150,10 +162,10 @@ def collect(client, repo, github_id, cv):
         return file, text, raw_size, False
 
     files = candidates[:MAX_SOURCE_FILES]
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for offset in range(0, len(files), 2):
+    with ThreadPoolExecutor(max_workers=SOURCE_READ_WORKERS) as pool:
+        for offset in range(0, len(files), SOURCE_READ_BATCH_SIZE):
             stop_reading = False
-            batch = files[offset:offset + 2]
+            batch = files[offset:offset + SOURCE_READ_BATCH_SIZE]
             for file, text, raw_size, file_limited in pool.map(read_file, batch):
                 if file_limited:
                     limited = True

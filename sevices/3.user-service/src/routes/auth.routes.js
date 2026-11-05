@@ -10,6 +10,7 @@ function createAuthRoutes(controller, config) {
   const password = (field) => body(field).isString().isLength({ min: 8, max: 128 });
   const otp = () => body('otp').isString().matches(/^[0-9]{6,10}$/);
   const fullName = () => body('fullName').isString().trim().isLength({ min: 1, max: 120 });
+  const avatarData = () => body('avatarData').isString().isLength({ min: 1, max: 33000 }).matches(/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/);
   router.use(limiter);
   router.post('/register', [email(), password('password'), fullName()], validate, controller.register);
   router.post('/register/verify', [email(), otp()], validate, controller.verifyRegister);
@@ -26,7 +27,7 @@ function createAuthRoutes(controller, config) {
   router.put('/profile/password', [body('currentPassword').isString().isLength({ min: 1, max: 128 }), password('newPassword')], validate, controller.changePassword);
   router.get('/profile/consent', controller.consent);
   router.put('/profile/consent', [body('granted').custom((value) => typeof value === 'boolean')], validate, controller.consent);
-  router.all(['/upload-avatar', '/profile/avatar'], (_req, res) => res.status(410).json({ error: 'Avatar không thuộc API tài khoản hiện tại.' }));
+  router.put('/profile/avatar', [avatarData()], validate, controller.updateAvatar);
   return router;
 }
 module.exports = { createAuthRoutes };

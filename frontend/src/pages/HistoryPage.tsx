@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock3, FileText, History, LoaderCircle, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import { listHistory, cachedHistory, extractionDetail, extractionList, revisionDetail, matchDetail, historyText } from '../features/history/api';
+import { ArrowLeft, ArrowRight, Clock3, FileText, History, LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { listHistory, cachedHistory, extractionDetail, extractionList, revisionDetail, matchDetail, historyText, deleteHistoryDocument } from '../features/history/api';
 import type { HistoryItem, HistoryTab } from '../features/history/api';
 import { record, ApiError } from '../shared/api/client';
 import { parseDocument, parseMatch } from '../features/matching/contracts';
@@ -54,6 +54,13 @@ export function HistoryPage({ onContinue, active=true }: { onContinue: (cv: Pars
       if (epoch === generation.current) { setItems(old => [...old, ...page.items.filter(next => !old.some(item => item.id === next.id))]); setCursor(page.nextCursor); }
     } catch (error) { if (epoch === generation.current) setError(message(error)); }
     finally { if (epoch === generation.current) setBusy(false); }
+  }
+  async function removeDocument() {
+    if (!detail || tab !== 'documents' || !window.confirm('Xóa CV/JD này khỏi lịch sử?')) return;
+    setOpening(true); setError('');
+    try { await deleteHistoryDocument(detail.item.id); setDetail(null); setAttempts(null); setReload(value => value + 1); }
+    catch (error) { setError(message(error)); }
+    finally { setOpening(false); }
   }
   async function revisionArtifact(id: string, filename: string): Promise<ParsedArtifact> {
     const r = await revisionDetail(id);
@@ -121,6 +128,7 @@ export function HistoryPage({ onContinue, active=true }: { onContinue: (cv: Pars
       <button className="button plain history-back" onClick={() => { setDetail(null); setError(''); }}><ArrowLeft size={16} /> Trở lại danh sách</button>
       <section className="panel history-detail"><span className="eyebrow">{tab === 'documents' ? 'TÀI LIỆU ĐÃ LƯU' : 'LƯỢT ĐỐI CHIẾU ĐÃ LƯU'}</span>
         <h2 ref={detailHeading} tabIndex={-1}>{detail.item.filename}</h2><p>{date(detail.item.createdAt)} · {jobStateLabel(detail.state)}</p>
+        {tab === 'documents' && <button className="button danger history-delete" disabled={opening} onClick={() => void removeDocument()}><Trash2 size={16} /> Xóa khỏi lịch sử</button>}
         <p className="caption">Bạn đang xem dữ liệu đã lưu. Mở lịch sử không chạy lại AI.</p>
         {detail.superseded && <p className="match-warning">Đầu vào đã có bản chỉnh sửa mới. Kết quả này được giữ để tham khảo, không áp dụng cho bản mới.</p>}
         {detail.latestRevisionId && <p className="caption">Nội dung bên dưới là bản trích xuất gốc. Khi tiếp tục, hệ thống dùng bản hiệu chỉnh đã lưu gần nhất.</p>}

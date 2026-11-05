@@ -1,0 +1,419 @@
+/* CVision studio: soft editorial workspace inspired by the approved Stitch screens. */
+:root {
+  --studio-canvas: #f2f6ff;
+  --studio-canvas-deep: #e8f0ff;
+  --studio-blue: #0d5bd7;
+  --studio-blue-mid: #3479ed;
+  --studio-ink: #10255a;
+  --studio-muted: #657493;
+  --studio-line: #d9e5f7;
+  --studio-card: #ffffff;
+  --studio-shadow: 0 18px 45px rgba(35, 79, 145, .10);
+}
+
+body { background: var(--studio-canvas); color: var(--studio-ink); }
+.app-shell, .workspace-body { background: var(--studio-canvas); }
+.sidebar {
+  width: 246px;
+  padding: 24px 18px 18px;
+  color: var(--sidebar-text);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 67%, #eef4ff 100%);
+  border-right: 1px solid var(--studio-line);
+  box-shadow: 10px 0 30px rgba(58, 101, 170, .08);
+}
+.workspace-body { margin-left: 246px; }
+.sidebar-brand { padding: 5px 8px; margin-bottom: 42px; }
+.sidebar-brand .brand { padding: 9px 10px; border-radius: 16px; background: #fff; box-shadow: 0 10px 25px rgba(32, 76, 145, .09); }
+.sidebar-brand .brand-lockup { width: 168px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.nav-caption { color: #7184aa; letter-spacing: .15em; }
+.sidebar nav { gap: 6px; }
+.sidebar nav button {
+  min-height: 48px;
+  border-radius: 12px;
+  color: #50678f;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sidebar nav button svg { color: #62799f; }
+.sidebar nav button.active {
+  color: #fff;
+  background: linear-gradient(105deg, var(--studio-blue), var(--studio-blue-mid));
+  box-shadow: 0 10px 22px rgba(13, 91, 215, .24);
+}
+.sidebar nav button.active svg { color: #fff; }
+.sidebar nav button:hover:not(.active) { color: var(--studio-blue); background: #eaf2ff; }
+.sidebar-divider, .sidebar-user { border-top-color: var(--studio-line); }
+.sidebar-user strong { color: var(--studio-ink); }
+.sidebar-user small { color: var(--studio-muted); }
+.user-avatar { background: linear-gradient(145deg, #1769dc, #3b86f5); box-shadow: 0 7px 15px rgba(13, 91, 215, .2); }
+.sidebar-logout { color: #53698f; border-color: var(--studio-line); background: #f7faff; }
+.sidebar-logout:hover:not(:disabled) { color: var(--studio-blue); border-color: #a8c7fa; background: #eaf2ff; }
+
+.workspace-header {
+  min-height: 72px;
+  height: 72px;
+  padding: 0 38px;
+  background: rgba(255,255,255,.9);
+  border-bottom: 1px solid var(--studio-line);
+  box-shadow: 0 5px 18px rgba(38, 75, 132, .05);
+}
+.workspace-context { color: #7383a1; }
+.workspace-sidebar-toggle, .theme-toggle-inline { color: var(--studio-blue); border-color: #cfe0fb; background: #f4f8ff; }
+.workspace-sidebar-toggle:hover, .theme-toggle-inline:hover { background: #e7f0ff; }
+.workspace-main {
+  max-width: 1560px;
+  padding: 30px 38px 56px;
+  background: radial-gradient(circle at 91% 2%, rgba(173, 204, 255, .44), transparent 28%);
+}
+.workspace-main::before { pointer-events: none; }
+.page-heading { margin-bottom: 28px; }
+.page-heading h1, .parser-intro h1, .history-page h1, .advisor-page h1 {
+  color: var(--studio-ink);
+  font-family: var(--font-headline);
+  letter-spacing: -.04em;
+}
+.eyebrow { color: var(--studio-blue); letter-spacing: .14em; }
+.page-heading p, .parser-intro p { color: var(--studio-muted); }
+
+.panel, .history-row, .history-filters, .dashboard-rail, .dashboard-upload-teaser,
+.dashboard-side-card, .parser-upload-card, .parser-guide, .parser-result-panel,
+.chat-box, .github-panel, .cv-builder-shell, .cv-appearance, .account-grid > section,
+.match-document-card, .match-results, .match-score-panel {
+  border: 1px solid var(--studio-line);
+  border-radius: 20px;
+  background: var(--studio-card);
+  box-shadow: var(--studio-shadow);
+}
+.panel { padding: 28px; }
+.button { min-height: 42px; border-radius: 11px; font-weight: 700; }
+.button:not(.secondary):not(.plain):not(.danger), .dashboard-primary {
+  background: linear-gradient(105deg, var(--studio-blue), var(--studio-blue-mid));
+  box-shadow: 0 9px 19px rgba(13, 91, 215, .23);
+}
+.button.secondary { color: #36547f; border-color: var(--studio-line); background: #f7faff; }
+.tabs { border-color: var(--studio-line); border-radius: 12px; background: #edf4ff; }
+.tabs button { border-radius: 9px; }
+.tabs button.active { color: var(--studio-blue); background: #fff; box-shadow: 0 4px 12px rgba(35, 79, 145, .10); }
+
+.live-parser-panel, .live-matching-panel, .history-page, .advisor-page, .github-panel, .cv-builder-shell { gap: 22px; }
+.parser-intro, .history-page > .parser-intro {
+  position: relative;
+  min-height: 176px;
+  overflow: hidden;
+  padding: 28px 32px;
+  border: 1px solid #d7e5ff;
+  border-radius: 24px;
+  background: linear-gradient(110deg, #eaf2ff 0%, #f7faff 54%, #dceaff 100%);
+  box-shadow: 0 16px 35px rgba(50, 102, 182, .09);
+}
+.parser-intro::after {
+  content: '';
+  position: absolute;
+  width: 330px;
+  height: 220px;
+  right: 5%;
+  top: -72px;
+  border-radius: 50%;
+  border: 24px solid rgba(104, 157, 246, .16);
+  box-shadow: 0 0 0 22px rgba(104, 157, 246, .08), 0 0 0 46px rgba(104, 157, 246, .05);
+  transform: rotate(-18deg);
+}
+.parser-intro > * { position: relative; z-index: 1; }
+.parser-intro h1 { max-width: 760px; font-size: clamp(30px, 3.2vw, 46px); }
+.parser-intro p { max-width: 700px; font-size: 15px; }
+.parser-security { color: #216b50; background: #e8f8ef; }
+.parser-steps {
+  gap: 10px;
+  padding: 14px 22px;
+  border: 1px solid var(--studio-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 9px 25px rgba(35, 79, 145, .08);
+}
+.parser-steps li { min-height: 48px; color: var(--studio-muted); }
+.parser-steps li > span { width: 38px; height: 38px; color: #4e6385; border-color: #d5e2f7; }
+.parser-steps .current { color: var(--studio-blue); font-weight: 700; }
+.parser-steps .current > span { background: var(--studio-blue); border-color: var(--studio-blue); box-shadow: 0 0 0 5px #e2edff; }
+.parser-steps .done > span { color: #1f7d58; background: #e8f8ef; }
+.parser-workspace-grid { grid-template-columns: minmax(0, 1.62fr) minmax(300px, .9fr); gap: 22px; }
+.parser-upload-card, .parser-guide { padding: 28px; }
+.parser-card-heading { margin-bottom: 22px; border-bottom-color: var(--studio-line); }
+.parser-card-heading h2, .parser-guide h2 { color: var(--studio-ink); }
+.parser-dropzone { min-height: 292px; border: 1.5px dashed #8bb4f6; border-radius: 18px; background: #f8fbff; }
+.parser-dropzone:hover, .parser-dropzone.dragging, .parser-dropzone:focus-within { border-color: var(--studio-blue); background: #edf5ff; }
+.parser-upload-icon { width: 70px; height: 70px; color: #fff; border: 0; border-radius: 20px; background: linear-gradient(145deg, #1769dc, #72a6ff); box-shadow: 0 12px 22px rgba(13, 91, 215, .22); }
+.parser-dropzone > strong { color: var(--studio-ink); font-size: 20px; }
+.parser-file-button { color: var(--studio-blue); border-color: #c9dcfb; border-radius: 24px; background: #fff; }
+.parser-guide { color: #fff; border: 0; overflow: hidden; background: linear-gradient(145deg, #1260d2 0%, #337ff0 62%, #7eaffc 100%); }
+.parser-guide h2, .parser-guide li strong, .parser-guide li p, .parser-guide li > span { color: #fff; }
+.parser-guide li p { opacity: .86; }
+.parser-guide-footer { border-top-color: rgba(255,255,255,.25); color: #fff; }
+.parser-guide-footer p { color: #eef5ff; }
+.parser-status { border-color: var(--studio-line); background: #f7faff; }
+
+.github-panel, .cv-builder-shell, .live-matching-panel, .history-page { min-width: 0; }
+.github-panel > .panel, .github-panel .panel, .cv-builder-shell .panel, .cv-appearance .panel { border-radius: 18px; }
+.github-toolbar, .editor-toolbar, .advisor-toolbar { border-color: var(--studio-line); background: #fff; border-radius: 14px; }
+.github-repo, .github-job-card, .github-history-card, .cv-editor-panel, .advisor-conversation, .advisor-sidebar { border-color: var(--studio-line); border-radius: 16px; background: #fff; box-shadow: 0 10px 25px rgba(35, 79, 145, .07); }
+.match-document-card, .match-results { padding: 24px; }
+.match-dropzone { border-color: #9bbdf1; border-radius: 16px; background: #f7faff; }
+.match-score-panel { background: linear-gradient(145deg, #eaf2ff, #fff); }
+.history-filters { padding: 16px; }
+.history-row:hover { border-color: #91b7f1; box-shadow: 0 12px 28px rgba(35, 79, 145, .12); }
+.account-grid { gap: 22px; }
+.chat-box { overflow: hidden; }
+.chat-composer { border-color: var(--studio-line); }
+
+/* Builder: a three-column studio board, matching the repo / profile / design rhythm. */
+.cv-builder.github-panel {
+  display: grid;
+  grid-template-columns: minmax(230px, .82fr) minmax(360px, 1.2fr) minmax(285px, .9fr);
+  align-items: start;
+  gap: 18px;
+}
+.cv-builder > .cv-export-status,
+.cv-builder > .page-heading,
+.cv-builder > .match-error,
+.cv-builder > [role='status'] { grid-column: 1 / -1; }
+.cv-builder > .page-heading {
+  min-height: 124px;
+  margin: 0;
+  padding: 24px 30px;
+  border-radius: 22px;
+  background: linear-gradient(110deg, #eaf2ff, #f8fbff 58%, #dceaff);
+  border: 1px solid #d7e5ff;
+  box-shadow: 0 14px 32px rgba(50, 102, 182, .08);
+}
+.cv-builder > .page-heading h1 { font-size: clamp(30px, 3.2vw, 46px); }
+.cv-builder > .github-form:first-of-type { grid-column: 1; grid-row: 3 / span 2; }
+.cv-builder > .cv-saved-list { grid-column: 1; }
+.cv-builder > fieldset.github-form:first-of-type { grid-column: 2; grid-row: 3 / span 2; }
+.cv-builder > fieldset.github-form:nth-of-type(2) { grid-column: 2; }
+.cv-builder > .cv-appearance { grid-column: 3; grid-row: 3; }
+.cv-builder > .cv-appearance + .github-form { grid-column: 3; }
+.cv-builder > .cv-appearance + .github-form + iframe { grid-column: 3; }
+.cv-builder > iframe { grid-column: 3; border-radius: 16px; box-shadow: var(--studio-shadow); }
+.cv-builder > .github-form:last-child { grid-column: 3; }
+.cv-builder .github-form { min-width: 0; }
+.cv-builder .github-form > legend { color: var(--studio-ink); font-size: 16px; font-weight: 800; }
+.cv-builder .github-check { border-radius: 9px; background: #f5f9ff; border-color: #dbe8f9; }
+.cv-builder .cv-saved-list { padding: 20px; }
+.cv-builder .cv-saved-list h2 { margin: 0 0 14px; font-size: 17px; }
+.cv-builder .cv-saved-row { padding: 8px; border-radius: 10px; }
+.cv-builder .cv-evidence-group { border-color: var(--studio-line); background: #f8fbff; }
+.cv-builder .cv-evidence-item { border-color: #dbe7f7; background: #fff; }
+.cv-builder .cv-contact-grid { gap: 10px; }
+.cv-builder input, .cv-builder select, .cv-builder textarea { border-color: #d5e2f4; border-radius: 9px; background: #fbfdff; }
+.cv-builder input:focus, .cv-builder select:focus, .cv-builder textarea:focus { border-color: #6fa3ef; box-shadow: 0 0 0 3px #e4efff; }
+.cv-builder .cv-appearance { padding: 22px; }
+.cv-builder .cv-appearance h2 { font-size: 18px; }
+.cv-export-status { border: 1px solid var(--studio-line); border-radius: 14px; background: #fff; box-shadow: 0 8px 22px rgba(35, 79, 145, .06); }
+
+/* Wide builder banner: PDF state, editorial title, and a quiet CV/GitHub illustration. */
+@media (min-width: 761px) {
+  .cv-builder.github-panel { position: relative; }
+  .cv-builder > .cv-export-status {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: start;
+    gap: 9px;
+    width: min(238px, 25%);
+    min-height: 66px;
+    padding: 11px 14px;
+    border-color: #b7ccec;
+    border-radius: 12px;
+    box-shadow: 0 8px 18px rgba(35, 79, 145, .13);
+  }
+  .cv-builder > .cv-export-status .cv-export-status-icon { width: 22px; height: 22px; }
+  .cv-builder > .cv-export-status strong { display: block; color: var(--studio-ink); font-size: 11px; line-height: 1.15; }
+  .cv-builder > .cv-export-status span:not(.cv-export-status-icon),
+  .cv-builder > .cv-export-status small { display: block; color: var(--studio-muted); font-size: 9px; line-height: 1.35; }
+  .cv-builder > .page-heading {
+    position: relative;
+    grid-column: 1 / -1;
+    min-height: 142px;
+    padding: 28px 29% 24px 260px;
+    overflow: hidden;
+    background: linear-gradient(105deg, #e8f0ff 0%, #f4f8ff 54%, #dceaff 100%);
+  }
+  .cv-builder > .page-heading::before {
+    content: 'CV';
+    position: absolute;
+    right: 18%;
+    top: 19px;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 88px;
+    border-radius: 8px 8px 13px 13px;
+    color: #1466d9;
+    background: linear-gradient(160deg, #fff 0 66%, #cfe1ff 66%);
+    box-shadow: 0 12px 20px rgba(44, 93, 174, .16);
+    font-size: 27px;
+    font-weight: 900;
+    transform: rotate(-7deg);
+  }
+  .cv-builder > .page-heading::after {
+    content: '⌘';
+    position: absolute;
+    right: 7%;
+    top: -25px;
+    display: grid;
+    place-items: center;
+    width: 170px;
+    height: 170px;
+    border: 20px solid rgba(81, 139, 234, .18);
+    border-radius: 50%;
+    color: #17345f;
+    background: rgba(255,255,255,.24);
+    box-shadow: 0 0 0 20px rgba(81, 139, 234, .08);
+    font-size: 50px;
+    font-weight: 900;
+  }
+  .cv-builder > .page-heading h1 { position: relative; z-index: 1; margin-bottom: 4px; font-size: clamp(28px, 3vw, 42px); }
+  .cv-builder > .page-heading p { position: relative; z-index: 1; font-size: 12px; }
+}
+
+/* Matching: CV and JD remain visible together, while decision controls stay in a focused rail. */
+.live-matching-panel .match-intro { min-height: 154px; }
+.live-matching-panel .match-steps { grid-template-columns: repeat(4, 1fr); }
+.live-matching-panel .match-preparation { border: 0; }
+.live-matching-panel .match-preparation > summary { display: none; }
+.live-matching-panel .match-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(285px, .75fr); gap: 20px; }
+.live-matching-panel .match-materials { padding: 24px; border: 1px solid var(--studio-line); border-radius: 20px; background: #fff; box-shadow: var(--studio-shadow); }
+.live-matching-panel .match-section-heading { margin-bottom: 18px; }
+.live-matching-panel .match-input-grid { gap: 16px; }
+.live-matching-panel .match-document-card { padding: 20px; box-shadow: 0 8px 20px rgba(35, 79, 145, .07); }
+.live-matching-panel .match-document-card h2 { color: var(--studio-ink); }
+.live-matching-panel .match-dropzone { min-height: 220px; background: #f8fbff; }
+.live-matching-panel .match-action-rail { display: grid; gap: 14px; align-content: start; }
+.live-matching-panel .match-target { padding: 22px; border-radius: 20px; background: #fff; box-shadow: var(--studio-shadow); }
+.live-matching-panel .match-run .button.primary { width: 100%; justify-content: center; }
+.live-matching-panel .match-rail-note { border: 1px solid #cfe5d9; border-radius: 15px; color: #276d50; background: #edfaf2; }
+.live-matching-panel .match-result-region { margin-top: 4px; }
+
+/* History's CV / Đối chiếu tabs read like a product switcher, not a form control. */
+.history-toolbar .tabs { display: inline-flex; min-width: 270px; padding: 5px; }
+.history-toolbar .tabs button { min-width: 120px; padding-inline: 18px; }
+
+:root[data-theme='dark'] .cv-builder > .page-heading { border-color: #35547e; background: linear-gradient(110deg, #182d4c, #1c385f 58%, #203e6c); }
+:root[data-theme='dark'] .cv-builder .github-check, :root[data-theme='dark'] .cv-builder .cv-evidence-group { background: #1c2d45; border-color: #334861; }
+:root[data-theme='dark'] .cv-builder .cv-evidence-item { background: #182538; border-color: #334861; }
+:root[data-theme='dark'] .cv-builder input, :root[data-theme='dark'] .cv-builder select, :root[data-theme='dark'] .cv-builder textarea { background: #142235; border-color: #3b506d; }
+:root[data-theme='dark'] .cv-export-status, :root[data-theme='dark'] .live-matching-panel .match-materials, :root[data-theme='dark'] .live-matching-panel .match-target { background: #182538; border-color: #334861; }
+:root[data-theme='dark'] .cv-builder > .page-heading::before { color: #dceaff; background: linear-gradient(160deg, #203b62 0 66%, #315b91 66%); }
+:root[data-theme='dark'] .cv-builder > .page-heading::after { color: #dceaff; background: rgba(18, 34, 56, .45); border-color: rgba(111, 166, 255, .22); }
+:root[data-theme='dark'] .live-matching-panel .match-dropzone { background: #142235; }
+
+@media (max-width: 1120px) {
+  .cv-builder.github-panel { grid-template-columns: minmax(230px, .8fr) minmax(340px, 1.2fr); }
+  .cv-builder > .cv-appearance, .cv-builder > .cv-appearance + .github-form, .cv-builder > iframe, .cv-builder > .github-form:last-child { grid-column: 2; }
+  .cv-builder > .cv-appearance { grid-row: auto; }
+  .live-matching-panel .match-layout { grid-template-columns: 1fr; }
+  .live-matching-panel .match-action-rail { grid-template-columns: minmax(0, 1fr) minmax(240px, .7fr); }
+}
+@media (max-width: 760px) {
+  .cv-builder.github-panel { display: grid; grid-template-columns: 1fr; }
+  .cv-builder > .github-form:first-of-type,
+  .cv-builder > .cv-saved-list,
+  .cv-builder > fieldset.github-form:first-of-type,
+  .cv-builder > fieldset.github-form:nth-of-type(2),
+  .cv-builder > .cv-appearance,
+  .cv-builder > .cv-appearance + .github-form,
+  .cv-builder > iframe,
+  .cv-builder > .github-form:last-child { grid-column: 1; grid-row: auto; }
+  .live-matching-panel .match-steps { grid-template-columns: 1fr 1fr; }
+  .live-matching-panel .match-action-rail { grid-template-columns: 1fr; }
+  .cv-builder > .cv-export-status { position: static; width: auto; }
+  .cv-builder > .page-heading { min-height: 142px; padding: 22px; }
+  .cv-builder > .page-heading::before, .cv-builder > .page-heading::after { opacity: .35; }
+}
+
+/* Builder usability pass: two focused zones beat three narrow columns on a dense form. */
+@media (min-width: 1121px) {
+  .cv-builder.github-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 360px);
+    gap: 22px 24px;
+  }
+  .cv-builder > .page-heading { grid-column: 1 / -1; }
+  .cv-builder > .github-form:first-of-type { grid-column: 1; grid-row: 3; }
+  .cv-builder > .cv-saved-list { grid-column: 1; grid-row: 4; }
+  .cv-builder > fieldset.github-form:first-of-type { grid-column: 1; grid-row: 5; }
+  .cv-builder > fieldset.github-form:nth-of-type(2) { grid-column: 1; grid-row: 6; }
+  .cv-builder > .cv-appearance { grid-column: 2; grid-row: 3; position: sticky; top: 94px; }
+  .cv-builder > .cv-appearance + .github-form { grid-column: 2; grid-row: 4; }
+  .cv-builder > .cv-appearance + .github-form + iframe { grid-column: 2; grid-row: 5; }
+  .cv-builder > iframe { grid-column: 2; }
+  .cv-builder > .github-form:last-child { grid-column: 2; grid-row: 6; position: sticky; top: 94px; }
+  .cv-builder > .github-form:first-of-type,
+  .cv-builder > fieldset.github-form:first-of-type,
+  .cv-builder > fieldset.github-form:nth-of-type(2) { box-shadow: 0 12px 30px rgba(35, 79, 145, .08); }
+  .cv-builder > .github-form:first-of-type::before,
+  .cv-builder > fieldset.github-form:first-of-type::before,
+  .cv-builder > fieldset.github-form:nth-of-type(2)::before {
+    display: block;
+    margin: -4px 0 16px;
+    color: var(--studio-blue);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .14em;
+  }
+  .cv-builder > .github-form:first-of-type::before { content: 'BƯỚC 01 · CHỌN NGUỒN'; }
+  .cv-builder > fieldset.github-form:first-of-type::before { content: 'BƯỚC 02 · XÁC NHẬN'; }
+  .cv-builder > fieldset.github-form:nth-of-type(2)::before { content: 'BƯỚC 03 · HOÀN THIỆN'; }
+}
+
+@media (min-width: 761px) and (max-width: 1120px) {
+  .cv-builder.github-panel { grid-template-columns: minmax(0, 1fr) minmax(280px, .66fr); }
+  .cv-builder > .cv-appearance { position: sticky; top: 84px; }
+  .cv-builder > .github-form:last-child { position: sticky; top: 84px; }
+}
+
+.sidebar-collapsed .sidebar { width: 82px; background: linear-gradient(180deg, #fff 0%, #eff5ff 100%); }
+.sidebar-collapsed .workspace-body { margin-left: 82px; }
+.sidebar-collapsed .sidebar-brand { margin-bottom: 32px; }
+.sidebar-collapsed .sidebar nav button { min-height: 52px; border-radius: 14px; }
+.sidebar-collapsed .sidebar nav button.active { box-shadow: 0 8px 18px rgba(13, 91, 215, .22); }
+.sidebar-collapsed .sidebar-user { border-top-color: var(--studio-line); }
+
+:root[data-theme='dark'] body,
+:root[data-theme='dark'] .app-shell,
+:root[data-theme='dark'] .workspace-body { background: #101a29; }
+:root[data-theme='dark'] .sidebar { background: linear-gradient(180deg, #171a22 0%, #111823 100%); border-right-color: #303b4d; box-shadow: 10px 0 30px rgba(0,0,0,.22); }
+:root[data-theme='dark'] .sidebar-brand .brand { background: #f2f4ff; }
+:root[data-theme='dark'] .nav-caption { color: #a8c3ed; }
+:root[data-theme='dark'] .sidebar nav button { color: #a6b9d7; }
+:root[data-theme='dark'] .sidebar nav button svg { color: #9db4d7; }
+:root[data-theme='dark'] .sidebar nav button:hover:not(.active) { color: #dceaff; background: #1b2d49; }
+:root[data-theme='dark'] .sidebar-user strong { color: #eef4ff; }
+:root[data-theme='dark'] .sidebar-user small, :root[data-theme='dark'] .sidebar-logout { color: #a6b9d7; }
+:root[data-theme='dark'] .sidebar-logout { border-color: #35445d; background: #182336; }
+:root[data-theme='dark'] .workspace-header { background: rgba(23, 27, 35, .92); border-bottom-color: #2f3b4f; }
+:root[data-theme='dark'] .workspace-context { color: #b8c8e2; }
+:root[data-theme='dark'] .workspace-main { background: radial-gradient(circle at 91% 2%, #1c3557, transparent 28%); }
+:root[data-theme='dark'] .page-heading h1, :root[data-theme='dark'] .parser-intro h1, :root[data-theme='dark'] .history-page h1, :root[data-theme='dark'] .advisor-page h1, :root[data-theme='dark'] .parser-card-heading h2 { color: #f2f6ff; }
+:root[data-theme='dark'] .parser-intro { border-color: #35547e; background: linear-gradient(110deg, #182d4c, #1c385f 54%, #203e6c); }
+:root[data-theme='dark'] .parser-steps, :root[data-theme='dark'] .parser-upload-card, :root[data-theme='dark'] .parser-dropzone, :root[data-theme='dark'] .github-toolbar, :root[data-theme='dark'] .editor-toolbar, :root[data-theme='dark'] .advisor-toolbar { background: #182538; border-color: #334861; }
+:root[data-theme='dark'] .parser-steps li, :root[data-theme='dark'] .parser-dropzone > strong { color: #f2f6ff; }
+:root[data-theme='dark'] .parser-dropzone:hover, :root[data-theme='dark'] .parser-dropzone.dragging, :root[data-theme='dark'] .parser-dropzone:focus-within { background: #1e3658; }
+:root[data-theme='dark'] .panel, :root[data-theme='dark'] .history-row, :root[data-theme='dark'] .history-filters, :root[data-theme='dark'] .github-repo, :root[data-theme='dark'] .github-job-card, :root[data-theme='dark'] .cv-editor-panel, :root[data-theme='dark'] .account-grid > section { background: #182538; border-color: #334861; }
+:root[data-theme='dark'] .sidebar-collapsed .sidebar { background: linear-gradient(180deg, #171a22 0%, #111823 100%); }
+
+@media (max-width: 900px) {
+  .workspace-body { margin-left: 0; }
+  .workspace-main { padding: 24px 20px 44px; }
+  .workspace-header { padding: 0 20px; }
+  .parser-intro { min-height: 150px; padding: 24px; }
+}
+@media (max-width: 700px) {
+  .workspace-main { padding: 18px 14px 34px; }
+  .parser-intro { border-radius: 18px; padding: 20px; }
+  .parser-intro::after { opacity: .45; right: -120px; }
+  .parser-workspace-grid { grid-template-columns: 1fr; }
+  .parser-upload-card, .parser-guide { padding: 20px; }
+  .parser-steps { grid-template-columns: 1fr; padding: 12px 16px; }
+}

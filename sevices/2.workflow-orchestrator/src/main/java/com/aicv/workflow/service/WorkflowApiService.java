@@ -33,9 +33,10 @@ public class WorkflowApiService {
     public WorkflowResponse createWorkflow(CreateWorkflowRequest request, UserPrincipal principal) {
         String userId = principal.getUserId();
         cvRepository.owned(request.getCvId(), userId);
-        String taskId = "task_" + (request.getRequestId() == null ? UUID.randomUUID() :
-                UUID.nameUUIDFromBytes((userId + ":" + request.getRequestId())
-                        .getBytes(java.nio.charset.StandardCharsets.UTF_8))).toString().replace("-", "");
+        String taskId = "task_" + (request.getRequestId() == null ? UUID.randomUUID()
+                : UUID.nameUUIDFromBytes((userId + ":" + request.getRequestId())
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .toString().replace("-", "");
 
         log.info("Creating workflow: taskId={}, cvId={}", taskId, request.getCvId());
 
@@ -43,27 +44,33 @@ public class WorkflowApiService {
         try {
             workflow = stateService.getWorkflow(taskId);
         } catch (AppException error) {
-            if (error.getStatus() != org.springframework.http.HttpStatus.NOT_FOUND) throw error;
+            if (error.getStatus() != org.springframework.http.HttpStatus.NOT_FOUND)
+                throw error;
             try {
                 workflow = stateService.createWorkflow(taskId, userId, request.getCvId());
             } catch (AppException creationError) {
                 // A concurrent identical request may have committed the same ID.
-                try { workflow = stateService.getWorkflow(taskId); }
-                catch (AppException lookupError) { throw creationError; }
+                try {
+                    workflow = stateService.getWorkflow(taskId);
+                } catch (AppException lookupError) {
+                    throw creationError;
+                }
             }
         }
         checkOwnership(workflow, principal);
         if (!request.getCvId().equals(workflow.getCvId())) {
             throw AppException.conflict(ErrorCode.INVALID_PAYLOAD, "requestId is already used for another CV");
         }
-        if (workflow.getCurrentState() != WorkflowState.PENDING) return WorkflowResponse.fromEntity(workflow);
+        if (workflow.getCurrentState() != WorkflowState.PENDING)
+            return WorkflowResponse.fromEntity(workflow);
 
         // Transition from PENDING to PARSING and dispatch parse task
         try {
             stateMachineService.applyTransition(taskId, WorkflowEvent.START, "API_START", null);
         } catch (AppException transitionError) {
             workflow = stateService.getWorkflow(taskId);
-            if (workflow.getCurrentState() == WorkflowState.PENDING) throw transitionError;
+            if (workflow.getCurrentState() == WorkflowState.PENDING)
+                throw transitionError;
             return WorkflowResponse.fromEntity(workflow);
         }
         taskDispatcherService.dispatchParseTask(taskId, request.getCvId(), request.getTargetCareerId());
@@ -105,7 +112,8 @@ public class WorkflowApiService {
 
         if (workflow.getCurrentState() != WorkflowState.RETRYING) {
             throw AppException.badRequest(ErrorCode.INVALID_STATE_TRANSITION,
-                    "Immediate retry is allowed only when workflow is in RETRYING state. Current: " + workflow.getCurrentState());
+                    "Immediate retry is allowed only when workflow is in RETRYING state. Current: "
+                            + workflow.getCurrentState());
         }
 
         retryHandlerService.executeImmediateRetry(taskId);
@@ -124,7 +132,8 @@ public class WorkflowApiService {
                     "Cannot cancel terminal workflow in state: " + workflow.getCurrentState());
         }
 
-        workflow = stateMachineService.applyTransition(taskId, WorkflowEvent.CANCEL, principal.getUserId(), ErrorCode.OPERATION_CANCELLED);
+        workflow = stateMachineService.applyTransition(taskId, WorkflowEvent.CANCEL, principal.getUserId(),
+                ErrorCode.OPERATION_CANCELLED);
         return WorkflowResponse.fromEntity(workflow);
     }
 
@@ -146,7 +155,8 @@ public class WorkflowApiService {
         log.info("Admin force-retry initiated by {} for taskId={}", principal.getUserId(), taskId);
 
         // Apply FORCE_RETRY transition: FAILED -> PARSING
-        workflow = stateMachineService.applyTransition(taskId, WorkflowEvent.FORCE_RETRY, "ADMIN:" + principal.getUserId(), null);
+        workflow = stateMachineService.applyTransition(taskId, WorkflowEvent.FORCE_RETRY,
+                "ADMIN:" + principal.getUserId(), null);
         taskDispatcherService.dispatchParseTask(taskId, workflow.getCvId(), null);
 
         return WorkflowResponse.fromEntity(workflow);

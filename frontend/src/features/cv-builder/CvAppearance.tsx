@@ -22,8 +22,8 @@ async function portrait(file:File):Promise<string>{
   }finally{bitmap.close();}
 }
 
-export function CvAppearance({draftId,version,profile,sections,selections,workflowId='',disabled,dirty,onSave,onChange}:{
-  draftId:string;version:number;profile:Profile;sections:Section[];selections:Choice[];workflowId?:string;disabled:boolean;dirty:boolean;onSave:()=>void;onChange:(patch:Partial<Profile>)=>void;
+export function CvAppearance({draftId,version,profile,sections,selections,workflowId='',disabled,dirty,onSave,onChange,onLanguageChange}:{
+  draftId:string;version:number;profile:Profile;sections:Section[];selections:Choice[];workflowId?:string;disabled:boolean;dirty:boolean;onSave:()=>void;onChange:(patch:Partial<Profile>)=>void;onLanguageChange:(language:Profile['language'])=>void;
 }){
   const alive=useRef(true);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
@@ -59,6 +59,10 @@ export function CvAppearance({draftId,version,profile,sections,selections,workfl
         {profile.photoData&&<button className="link-button" onClick={()=>onChange({photoData:''})}><X size={16} aria-hidden="true"/> Bỏ ảnh</button>}
       </div>
       <label>Thông tin dưới vị trí ứng tuyển<input maxLength={200} value={profile.headlineDetails} placeholder="Ví dụ: Kỹ thuật phần mềm · Trường · Năm học" onChange={e=>onChange({headlineDetails:e.target.value})}/></label>
+    </fieldset>
+    <fieldset disabled={disabled} className="cv-design-controls"><legend>Ngôn ngữ hồ sơ</legend>
+      <label>Ngôn ngữ CV<select value={profile.language} onChange={e=>onLanguageChange(e.target.value==='en'?'en':'vi')}><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+      <p className="caption">Lựa chọn này đổi tiêu đề các mục và ngôn ngữ hiển thị của hồ sơ mới. CV cũ vẫn giữ nguyên.</p>
     </fieldset>
     {open&&<div className="cv-live-preview"><div className="cv-preview-status"><span>Bản xem trước · nội dung đang chỉnh sửa</span><span role="status">{loading?'Đang cập nhật…':url?'Đã cập nhật':''}</span></div>
       {error&&<p role="alert" className="match-error">{error}</p>}

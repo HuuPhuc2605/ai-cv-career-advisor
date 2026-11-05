@@ -16,6 +16,7 @@ import './shared/styles/admin.css';
 import './shared/styles/workspace-refresh.css';
 import './shared/styles/admin-refresh.css';
 import './shared/styles/saas-refresh.css';
+import './shared/styles/design-refresh.css';
 
 createRoot(document.getElementById('root')!).render(
   <>

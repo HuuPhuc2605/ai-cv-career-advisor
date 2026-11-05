@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   LogOut,
-  ArrowUpRight,
   Sparkles,
   Menu,
   X,
-  Search,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { animate } from 'animejs';
 import { Brand } from '../shared/ui/Brand';
@@ -50,6 +50,7 @@ export function App() {
     if (!isDemo && screen === 'workspace' && accountAccess.status === 'admin' && (!path.startsWith('/admin') || path === '/admin/login')) goPath('/admin', true);
   },[accountAccess.status,screen,isDemo,path]);
   const [menu, setMenu] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 800px)').matches);
   const sidebar = useRef<HTMLElement>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -178,7 +179,7 @@ export function App() {
   const initial = (user?.fullName || user?.email || 'A').slice(0, 1).toUpperCase();
   const nav = user ? userNavigation : demoNavigation;
   return (
-    <div className={`app-shell ${user ? 'connected-workspace' : ''}`}>
+    <div className={`app-shell ${user ? 'connected-workspace' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <a className="skip-link" href="#main">
         Đến nội dung chính
       </a>
@@ -223,28 +224,13 @@ export function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-tip">
-          <span className="icon-tile">
-            <Sparkles size={21} />
-          </span>
-          <strong>Một CV, nhiều cơ hội.</strong>
-          <p>Làm nổi bật kinh nghiệm thật của bạn, từng dòng một.</p>
-          <button className="link-button" onClick={() => navigate(user ? 'home' : 'analysis')}>
-            Bắt đầu khám phá <ArrowUpRight size={14} />
-          </button>
-        </div>
         <div className="sidebar-user">
-          <span className="user-avatar">{initial}</span>
+          <span className="user-avatar">{user?.avatarData ? <img src={user.avatarData} alt="" /> : initial}</span>
           <div>
             <strong>{user?.fullName || 'Ứng viên mẫu'}</strong>
             <small>{user ? 'Đã đăng nhập' : 'Phiên demo'}</small>
           </div>
-          <button
-            className="sidebar-logout"
-            onClick={() => void logout()}
-            disabled={loggingOut}
-            aria-label={user ? 'Đăng xuất' : 'Thoát demo và xóa phiên'}
-          >
+          <button className="sidebar-logout" onClick={() => void logout()} disabled={loggingOut} aria-label={user ? 'Đăng xuất' : 'Thoát demo và xóa phiên'}>
             <LogOut size={18} />
             <span>{loggingOut ? 'Đang thoát…' : 'Đăng xuất'}</span>
           </button>
@@ -262,17 +248,16 @@ export function App() {
             >
               <Menu size={22} />
             </button>
-            <div className="workspace-search"><Search size={16} /><span>Tìm kiếm kỹ năng, CV hoặc câu hỏi...</span><kbd>Ctrl K</kbd></div>
+            {!mobile && <button className="workspace-sidebar-toggle" type="button" aria-label={sidebarCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'} aria-pressed={sidebarCollapsed} onClick={() => setSidebarCollapsed(value => !value)}>
+              {sidebarCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+            </button>}
+            <span className="workspace-context">CVision AI <span aria-hidden="true">/</span> Không gian CV</span>
           </div>
           <div className="row">
             <ThemeToggle inline />
             <span className="demo-badge">
               <span className="live-dot" /> {user ? 'Tài khoản đã kết nối' : 'Demo tương tác'}
             </span>
-            <span className="header-avatar">{initial}</span>
-            <button className="header-logout" aria-label="Đăng xuất nhanh" onClick={() => void logout()} disabled={loggingOut}>
-              <LogOut size={15} /> <span>{loggingOut ? 'Đang thoát…' : 'Đăng xuất'}</span>
-            </button>
           </div>
         </header>
         {!user && <div className="demo-banner">

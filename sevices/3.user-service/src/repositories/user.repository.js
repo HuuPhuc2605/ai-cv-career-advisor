@@ -6,17 +6,17 @@ function createUserRepository(supabase) {
     return rows;
   };
   async function profile(user, token) {
-    const path = `/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,full_name`;
+    const path = `/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,full_name,avatar_data`;
     let rows = check(await supabase.request(path, { token }));
     if (!rows.length) {
       await supabase.request('/rest/v1/profiles?on_conflict=id', {
         method: 'POST', token, headers: { Prefer: 'resolution=ignore-duplicates' },
-        body: { id: user.id, full_name: String(user.user_metadata?.full_name || '').slice(0, 120) },
+        body: { id: user.id, full_name: String(user.user_metadata?.full_name || '').slice(0, 120), avatar_data: '' },
       });
       rows = check(await supabase.request(path, { token }));
     }
     if (rows.length !== 1 || rows[0].id !== user.id) throw new AppError(503, 'Hồ sơ chưa sẵn sàng. Vui lòng thử lại.');
-    return { id: user.id, email: user.email, fullName: rows[0].full_name };
+    return { id: user.id, email: user.email, fullName: rows[0].full_name, ...(rows[0].avatar_data ? { avatarData: rows[0].avatar_data } : {}) };
   }
   async function update(user, token, fullName) {
     await profile(user, token);
@@ -24,7 +24,15 @@ function createUserRepository(supabase) {
       method: 'PATCH', token, headers: { Prefer: 'return=representation' }, body: { full_name: fullName },
     }));
     if (rows.length !== 1 || rows[0].id !== user.id) throw new AppError(503, 'Không thể lưu hồ sơ.');
-    return { id: user.id, email: user.email, fullName: rows[0].full_name };
+    return { id: user.id, email: user.email, fullName: rows[0].full_name, ...(rows[0].avatar_data ? { avatarData: rows[0].avatar_data } : {}) };
+  }
+  async function updateAvatar(user, token, avatarData) {
+    await profile(user, token);
+    const rows = check(await supabase.request(`/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`, {
+      method: 'PATCH', token, headers: { Prefer: 'return=representation' }, body: { avatar_data: avatarData },
+    }));
+    if (rows.length !== 1 || rows[0].id !== user.id) throw new AppError(503, 'Không thể lưu ảnh đại diện.');
+    return { id: user.id, email: user.email, fullName: rows[0].full_name, avatarData: rows[0].avatar_data };
   }
   async function consent(user, token, granted) {
     if (granted !== undefined) {
@@ -38,6 +46,6 @@ function createUserRepository(supabase) {
     const rows = check(await supabase.request(`/rest/v1/training_consents?user_id=eq.${encodeURIComponent(user.id)}&select=granted,updated_at`, { token }));
     return { granted: rows[0]?.granted ?? false, updatedAt: rows[0]?.updated_at ?? null };
   }
-  return { profile, update, consent };
+  return { profile, update, updateAvatar, consent };
 }
 module.exports = { createUserRepository };

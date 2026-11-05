@@ -35,6 +35,7 @@ function createAuthController(auth, users, config) {
     }),
     profile: wrap(async (req, res) => { const { user, token } = await protect(req); res.json(await users.profile(user, token)); }),
     updateProfile: wrap(async (req, res) => { const { user, token } = await protect(req); res.json(await users.update(user, token, req.body.fullName)); }),
+    updateAvatar: wrap(async (req, res) => { const { user, token } = await protect(req); res.json(await users.updateAvatar(user, token, req.body.avatarData)); }),
     consent: wrap(async (req, res) => { const { user, token } = await protect(req); res.json(await users.consent(user, token, req.method === 'PUT' ? req.body.granted : undefined)); }),
     changePassword: wrap(async (req, res) => { const { user, token } = await protect(req); res.json(await auth.changePassword(user, token, req.body)); }),
     verify: wrap(async (req, res) => { const { user } = await protect(req); res.json({ valid: true, userId: user.id }); }),

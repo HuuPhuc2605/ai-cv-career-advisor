@@ -7,7 +7,7 @@ import jwt
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Query
 from pydantic import BaseModel, Field
 from app.core.config import get_settings
-from app.runtime import get_job_store
+from app.runtime import get_job_store, build_storage
 from app.schemas.extracted_data import ExtractedCvData
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -66,6 +66,17 @@ def latest(cv_id: str, task_id: str | None = Query(default=None, alias="taskId")
         raise HTTPException(404, "Document not found")
     return {"jobId": row["id"], "taskId": row["task_id"], "state": row["state"], "documentVersion": row["version"],
             "result": row["result"]}
+
+
+@router.delete("/{cv_id}")
+def delete(cv_id: str, user_id: str = Depends(current_user)) -> dict:
+    try:
+        get_job_store().delete_document(cv_id, user_id, build_storage())
+    except LookupError:
+        raise HTTPException(404, "Document not found") from None
+    except Exception:
+        raise HTTPException(503, "Document deletion unavailable") from None
+    return {"cvId": cv_id, "deleted": True}
 
 
 @router.post("", status_code=201)

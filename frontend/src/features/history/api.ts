@@ -54,6 +54,9 @@ export async function listHistory(tab: HistoryTab, filters: { q: string; kind: s
 export async function extractionDetail(cvId: string, jobId: string) {
   return record(await apiClient.request(`/documents/${encodeURIComponent(cvId)}/extractions/${encodeURIComponent(jobId)}`, options));
 }
+export async function deleteHistoryDocument(cvId: string) {
+  return record(await apiClient.request(`/documents/${encodeURIComponent(cvId)}`, { ...options, method: 'DELETE' }));
+}
 export async function revisionDetail(revisionId: string) {
   return record(await apiClient.request(`/documents/revisions/${encodeURIComponent(revisionId)}`, options));
 }

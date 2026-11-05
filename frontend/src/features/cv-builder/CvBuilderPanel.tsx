@@ -430,7 +430,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
     await refresh();
     setNotice(`\u0110\u00e3 x\u00f3a ${result.deleted} l\u01b0\u1ee3t GitHub v\u00e0 d\u1eef li\u1ec7u li\u00ean quan kh\u1ecfi c\u01a1 s\u1edf d\u1eef li\u1ec7u.`);
   }
-  return <section className="cv-builder github-panel">
+   return <section className="cv-builder github-panel">
     <div className={`cv-export-status cv-export-status--${exportStatus.tone}`} aria-live="polite">
       <span className="cv-export-status-icon" aria-hidden="true">
         {exportStatus.tone==='complete'?<CheckCircle2/>:exportStatus.tone==='failed'||exportStatus.tone==='stale'?<CircleAlert/>:exportStatus.tone==='working'?<LoaderCircle className="cv-export-spinner"/>:exportStatus.tone==='pending'?<Clock3/>:<FileCheck2/>}
@@ -490,7 +490,6 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
         {([['programming_language','Ngôn ngữ lập trình'],['framework_technology','Framework và công nghệ'],['tool_other','Công cụ và khác']] as const).map(([category,label])=><div key={category}><label>{label}<textarea rows={2} placeholder="Ngăn cách bằng dấu phẩy hoặc xuống dòng" value={profile.skills.filter(skill=>skill.category===category&&skill.source==='user').map(skill=>skill.name).join(', ')} onChange={e=>editSkillCategory(category,e.target.value)}/></label><p className="caption">Từ repo đã xác nhận: {profile.skills.filter(skill=>skill.category===category&&skill.source==='github').map(skill=>skill.name).join(', ')||'Chưa có'}</p></div>)}
         {profile.skills.some(skill=>skill.activityMonths)&&<p className="caption">Số tháng hoạt động là ước tính từ các tháng có commit/PR trong phạm vi đã đọc; đây không phải thời gian làm việc hay số năm kinh nghiệm.</p>}
         {!profileComplete&&<p role="status">Để biên soạn và xuất PDF, hãy bổ sung: {missingProfileFields.join(', ')}.</p>}
-        <label>Ngôn ngữ CV<select value={profile.language} onChange={e=>changeLanguage(e.target.value==='en'?'en':'vi')}><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
         <p className="caption">Chọn kỹ năng và xác nhận vai trò “Tôi thực hiện” hoặc “Tôi tham gia một phần” để đưa vào CV. Công nghệ chỉ xuất hiện trong repo được ghi nhận là kỹ năng bạn tự xác nhận, không phải bằng chứng đã triển khai. Vai trò “Chưa chắc” hoặc “Không phải phần của tôi” chưa được đưa vào.</p>
       </fieldset>
       <fieldset disabled={busy||working} className="panel github-form"><legend>3. Nội dung CV · bản nháp hiện tại</legend>
@@ -500,7 +499,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
         <button className="button" disabled={!dirty} onClick={()=>void run(saveCurrentDraft)}>Lưu thay đổi</button>
         <button className="button secondary" disabled={dirty||!profileComplete} onClick={()=>void run(async()=>{setPreview({hash:'',payload:{profile,sections,selections:Object.entries(choices).map(([id,role])=>({id,role}))}});setConsent(false);try{const r=record(await call(`/cv-builder/drafts/${draft.id}/preview`,'POST',{expectedVersion:draft.version},collection));setPreview({hash:string(r.hash),payload:r.payload});}catch(e){setPreview(undefined);throw e;}})}>Xem dữ liệu gửi AI</button>
       </fieldset>
-      <CvAppearance key={draft.id} draftId={draft.id} version={draft.version} profile={profile} sections={sections} selections={Object.entries(choices).map(([id,role])=>({id,role}))} workflowId={collection||draft.id} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
+      <CvAppearance key={draft.id} draftId={draft.id} version={draft.version} profile={profile} sections={sections} selections={Object.entries(choices).map(([id,role])=>({id,role}))} workflowId={collection||draft.id} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onLanguageChange={changeLanguage} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
       {preview&&!dirty&&<div className="panel github-form"><h2>Duyệt dữ liệu gửi Google Gemini</h2><details><summary>Xem JSON chính xác</summary><pre>{JSON.stringify(preview.payload,null,2)}</pre></details>
         {!preview.hash&&<p role="status">Đang kiểm tra dữ liệu đã lưu và quyền truy cập. Chờ xác nhận trước khi đồng ý gửi.</p>}
         <label className="github-check"><input type="checkbox" disabled={!preview.hash} checked={consent} onChange={e=>setConsent(e.target.checked)}/>Tôi đồng ý gửi đúng dữ liệu trên để biên soạn CV.</label>

@@ -46,10 +46,17 @@ def process_document(pipeline, event, max_text_chars: int,
             segments = pipeline.text_extractor.extract_segments(content, event.file_type)
     except Exception:
         raise ProcessingFailure("TEXT_EXTRACTION_FAILED") from None
-    text = "\n".join(str(segment["text"]) for segment in segments)
-    if not text.strip():
+    # Compact-citation extraction consumes segments directly. Avoid building a
+    # second full-document string for the common CV/JD path; this matters for
+    # large PDFs because the prompt is built from segments immediately after.
+    segment_texts = [str(segment["text"]) for segment in segments]
+    # Account for the separators that the legacy joined representation used,
+    # while avoiding allocation of that representation on the compact path.
+    text_length = sum(len(value) for value in segment_texts) + max(0, len(segment_texts) - 1)
+    text = "" if getattr(pipeline.llm_client, "compact_citations", False) else "\n".join(segment_texts)
+    if text_length == 0 or not any(value.strip() for value in segment_texts):
         raise ProcessingFailure("DOCUMENT_TEXT_EMPTY")
-    if len(text) > max_text_chars:
+    if text_length > max_text_chars:
         raise ProcessingFailure("FILE_INVALID")
     try:
         with timed_step("LLM", event.task_id, event.attempt):
