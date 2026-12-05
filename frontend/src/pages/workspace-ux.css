@@ -1,0 +1,68 @@
+.advisor-workspace,
+.account-workspace {
+  width: 100%;
+  min-height: calc(100dvh - 150px);
+}
+
+.advisor-tabs,
+.account-tabs {
+  display: inline-flex;
+  gap: .35rem;
+  padding: .3rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.advisor-tabs button,
+.account-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.5rem;
+  padding: .55rem .9rem;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+.advisor-tabs button.active,
+.account-tabs button.active {
+  color: var(--primary);
+  background: var(--soft);
+}
+
+.advisor-tabs button:focus-visible,
+.account-tabs button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+.account-workspace .account-grid {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: calc(100dvh - 225px);
+}
+.account-workspace .account-grid > section[hidden] { display: none; }
+.account-policy-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.account-policy-card { min-height: 14rem; }
+.account-policy-card .icon-tile { margin-bottom: 1rem; }
+.account-policy-card h2 { margin-bottom: .45rem; }
+.account-policy-card p { max-width: 65ch; }
+.account-policy-card details { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+.account-policy-card summary { cursor: pointer; color: var(--primary); font-weight: 700; }
+.account-policy-review { grid-column: 1 / -1; min-height: auto; }
+
+.cv-builder.github-panel { display: flex; flex-direction: column; min-height: calc(100dvh - 150px); }
+.cv-builder.github-panel > .page-heading { flex: 0 0 auto; }
+.cv-builder.github-panel > .cv-builder-progress { flex: 0 0 auto; }
+.cv-builder.github-panel > .panel,
+.cv-builder.github-panel > fieldset,
+.cv-builder.github-panel > div:not(.page-heading):not(.cv-builder-progress):not(.cv-builder-step-actions) { width: 100%; }
+.cv-builder-progress button[role='tab'] { position: relative; }
+.cv-builder-progress button[role='tab'][aria-selected='true']::after { content: ''; position: absolute; inset: auto .75rem 0; height: 3px; background: var(--primary); border-radius: 3px 3px 0 0; }
+
+@media (max-width: 700px) {
+  .advisor-tabs, .account-tabs { display: flex; width: 100%; }
+  .advisor-tabs button, .account-tabs button { flex: 1; justify-content: center; padding-inline: .55rem; }
+  .account-policy-grid { grid-template-columns: 1fr; }
+  .account-policy-review { grid-column: auto; }
+}

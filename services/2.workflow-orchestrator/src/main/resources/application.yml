@@ -1,0 +1,81 @@
+server:
+  port: ${SERVER_PORT:8002}
+  shutdown: graceful
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: workflow-orchestrator
+  profiles:
+    active: dev
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    virtual-host: ${SPRING_RABBITMQ_VIRTUAL_HOST:/}
+    ssl:
+      enabled: ${SPRING_RABBITMQ_SSL_ENABLED:false}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      retry:
+        enabled: true
+        initial-interval: 1000ms
+        max-interval: 10000ms
+        max-attempts: 3
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
+        default-requeue-rejected: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:${SPRING_REDIS_HOST:localhost}}
+      port: ${REDIS_PORT:${SPRING_REDIS_PORT:6379}}
+      username: ${REDIS_USERNAME:}
+      password: ${REDIS_PASSWORD:${SPRING_REDIS_PASSWORD:}}
+      ssl:
+        enabled: ${REDIS_TLS:false}
+      timeout: 2000ms
+
+jwt:
+  issuer: ${SUPABASE_URL}/auth/v1
+  jwks-url: ${SUPABASE_JWKS_URL:${SUPABASE_URL}/auth/v1/.well-known/jwks.json}
+
+app:
+  workflow:
+    retry:
+      max-attempts: 3
+      delays-ms: [1000, 2000, 4000]
+      max-budget-minutes: 5
+    dlq:
+      rolling-window-minutes: 5
+      warning-threshold: 5
+      critical-threshold: 20
+    admin-ids: ${ADMIN_USER_IDS:}
+    idempotency:
+      ttl-hours: 24
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+supabase:
+  url: ${SUPABASE_URL}
+  secret-key: ${SUPABASE_SECRET_KEY:${SUPABASE_SERVICE_ROLE_KEY:}}
+  timeout-ms: ${SUPABASE_TIMEOUT_MS:10000}
+
+redis-iam:
+  enabled: ${REDIS_IAM_ENABLED:true}
+  cache-name: ${REDIS_CACHE_NAME:}
+  region: ${AWS_REGION:us-east-1}
+  profile: ${AWS_PROFILE:}

@@ -1,0 +1,681 @@
+{
+  "version": "synthetic-development-v1",
+  "synthetic": true,
+  "humanReviewed": true,
+  "cases": [
+    {
+      "id": "and-separate",
+      "family": "and-separate",
+      "language": "en",
+      "condition": "and",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built Python APIs.\nBuilt React projects."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python",
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Python and React"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python and React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python and React"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "or-alternative",
+      "family": "or-alternative",
+      "language": "en",
+      "condition": "or",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built React projects."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python",
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Python or React"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python or React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python or React"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "missing-and",
+      "family": "missing-and",
+      "language": "en",
+      "condition": "and",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built React projects."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python",
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Python and React"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python and React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python and React"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "mixed-logic",
+      "family": "mixed-logic",
+      "language": "en",
+      "condition": "ambiguous",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Python React SQL"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python",
+          "React",
+          "SQL"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Python and React or SQL"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python and React or SQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python and React or SQL"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "negation-scope",
+      "family": "negation-scope",
+      "language": "en",
+      "condition": "negation",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Never used Python; Built React projects."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "React"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "React"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "future-intent",
+      "family": "future-intent",
+      "language": "en",
+      "condition": "intent",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Plan to learn Python"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Python"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "years-met",
+      "family": "years-met",
+      "language": "en",
+      "condition": "duration",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "3 years React experience"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "3 years React experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "3 years React experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3 years React experience"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "years-wrong",
+      "family": "years-wrong",
+      "language": "en",
+      "condition": "duration",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "5 years Python; 1 year React"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "3 years React experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "3 years React experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3 years React experience"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "years-ambiguous",
+      "family": "years-ambiguous",
+      "language": "en",
+      "condition": "duration",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "5 years Python and 1 year React"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "3 years React experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "3 years React experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3 years React experience"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "degree-met",
+      "family": "degree-met",
+      "language": "en",
+      "condition": "degree",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Bachelor degree in computer science"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Bachelor degree in computer science"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Bachelor degree in computer science",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor degree in computer science"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "degree-pending",
+      "family": "degree-pending",
+      "language": "en",
+      "condition": "degree",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Pursuing bachelor degree in computer science"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Bachelor degree in computer science"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Bachelor degree in computer science",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor degree in computer science"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "level-unverified",
+      "family": "level-unverified",
+      "language": "en",
+      "condition": "level",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built React projects."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Advanced React"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Advanced React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Advanced React"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "partial"
+      ]
+    },
+    {
+      "id": "vietnamese-and",
+      "family": "vietnamese-and",
+      "language": "vi",
+      "condition": "and",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Đã sử dụng Python.\nĐã sử dụng React."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python",
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Python và React"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python và React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python và React"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "cross-language",
+      "family": "cross-language",
+      "language": "en-vi",
+      "condition": "skill",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Đã sử dụng Python để xây dựng API."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Python required"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python required",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python required"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "alias",
+      "family": "alias",
+      "language": "en",
+      "condition": "alias",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Built ReactJS projects."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "React required"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "React required",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "React required"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "met"
+      ]
+    },
+    {
+      "id": "negated",
+      "family": "negated",
+      "language": "en",
+      "condition": "negation",
+      "cv": {
+        "documentType": "cv",
+        "skills": [],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Never used React"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "React"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "React"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "not_evidenced"
+      ]
+    }
+  ]
+}

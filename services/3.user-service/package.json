@@ -1,0 +1,28 @@
+{
+  "name": "cviva-user-service",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test",
+    "doctor": "node scripts/check-supabase.js"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "cookie": "^1.1.1",
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.4.1",
+    "express-validator": "^7.2.1",
+    "jose": "^6.2.12",
+    "winston": "^3.17.0"
+  },
+  "overrides": {
+    "qs": "^6.16.0"
+  }
+}

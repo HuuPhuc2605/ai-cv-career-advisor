@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvision.local/schemas/correlation.schema.json",
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid" },
+    "meta": {
+      "type": "object",
+      "required": ["requestId", "timestamp", "version"],
+      "properties": {
+        "requestId": { "$ref": "#/$defs/uuid" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "version": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": true
+    }
+  }
+}

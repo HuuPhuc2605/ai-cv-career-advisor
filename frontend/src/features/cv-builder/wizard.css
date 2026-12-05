@@ -1,0 +1,51 @@
+.cv-builder-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.cv-builder-progress button {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 0;
+  padding: .85rem 1rem;
+  border: 0;
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+  background: transparent;
+  text-align: left;
+}
+
+.cv-builder-progress button:last-child { border-right: 0; }
+.cv-builder-progress button:not(:disabled) { cursor: pointer; }
+.cv-builder-progress button.active { color: var(--ink); background: var(--soft); }
+.cv-builder-progress button:disabled { opacity: .55; }
+.cv-builder-progress span {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  flex: 0 0 auto;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: .78rem;
+  font-weight: 800;
+}
+.cv-builder-progress strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+.cv-builder-progress button.active span { color: var(--primary); border-color: var(--primary); }
+.cv-builder-step-actions { display: flex; justify-content: space-between; gap: .75rem; margin: 1rem 0 1.5rem; }
+.cv-builder-step-actions button { display: inline-flex; align-items: center; gap: .45rem; }
+
+@media (max-width: 640px) {
+  .cv-builder-progress { grid-template-columns: 1fr; }
+  .cv-builder-progress button { border-right: 0; border-bottom: 1px solid var(--line); }
+  .cv-builder-progress button:last-child { border-bottom: 0; }
+  .cv-builder-step-actions { align-items: stretch; flex-direction: column-reverse; }
+  .cv-builder-step-actions button { justify-content: center; }
+}

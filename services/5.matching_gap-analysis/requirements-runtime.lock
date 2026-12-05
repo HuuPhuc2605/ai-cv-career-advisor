@@ -1,0 +1,12 @@
+# Tested Python 3.12 runtime; CPU torch installed from the official CPU index.
+fastapi==0.141.1
+uvicorn==0.53.0
+aio-pika==9.6.2
+pydantic==2.13.5
+pydantic-settings==2.15.0
+httpx==0.28.1
+PyJWT[crypto]==2.14.0
+python-dotenv==1.2.2
+sentence-transformers==5.7.0
+transformers==5.17.0
+huggingface-hub==1.32.0

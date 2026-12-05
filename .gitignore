@@ -1,0 +1,9 @@
+.local/
+.env
+.env.*
+!.env.example
+**/__pycache__/
+**/.pytest_cache/
+**/target/
+**/*.egg-info/
+.tools/

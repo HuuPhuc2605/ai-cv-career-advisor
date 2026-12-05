@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cvision.local/schemas/job-status.schema.json",
+  "type": "object",
+  "required": ["id", "state", "createdAt", "updatedAt"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "state": { "enum": ["PENDING", "QUEUED", "RUNNING", "REVIEW", "COMPLETED", "FAILED", "STOPPED", "CANCELLED"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "errorCode": { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info:
+  title: CVision Admin API
+  version: 1.0.0
+  description: Admin inventory; all mutation requires active admin and CSRF protection.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /api/admin/access:
+    get:
+      summary: Read current admin access
+      responses: { '200': { $ref: '#/components/responses/Success' }, '403': { $ref: '#/components/responses/Error' } }
+  /api/admin/users:
+    get:
+      summary: List user metadata without private CV content
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+  /api/admin/users/{userId}:
+    put:
+      summary: Update role or blocked state with expectedVersion
+      parameters: [{ $ref: '#/components/parameters/UserId' }]
+      responses: { '200': { $ref: '#/components/responses/Success' }, '409': { $ref: '#/components/responses/Error' } }
+  /api/admin/overview:
+    get:
+      summary: Read dependency health metadata
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+  /api/admin/{resource}/{operation}:
+    post:
+      summary: Explicitly allowlisted catalog/skill mutation
+      parameters:
+        - { $ref: '#/components/parameters/Resource' }
+        - { $ref: '#/components/parameters/Operation' }
+      responses: { '200': { $ref: '#/components/responses/Success' }, '403': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    Resource: { name: resource, in: path, required: true, schema: { type: string, enum: [catalog, skills] } }
+    Operation: { name: operation, in: path, required: true, schema: { type: string } }
+  responses:
+    Success:
+      description: Successful JSON response
+      content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } }
+    Error:
+      description: Structured error response
+      content: { application/json: { schema: { $ref: '../schemas/error.schema.json' } } }
+  schemas:
+    Success:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { const: true }
+        data: { type: object }
+        meta: { type: object }
