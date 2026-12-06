@@ -1,0 +1,106 @@
+name: Auto Deploy to GCP VM
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Detect changed services
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+            gateway:
+              - 'services/1.api-gateway/**'
+            user_service:
+              - 'services/3.user-service/**'
+            workflow:
+              - 'services/2.workflow-orchestrator/**'
+            parser:
+              - 'services/4.document-parser/**'
+            matcher:
+              - 'services/5.matching-engine/**'
+            advisor:
+              - 'services/6.advisor_chatbot-service/**'
+            cv_builder:
+              - 'services/7.cv-builder/**'
+
+      - name: Deploy changed services via SSH
+        if: |
+          steps.filter.outputs.frontend == 'true' ||
+          steps.filter.outputs.gateway == 'true' ||
+          steps.filter.outputs.user_service == 'true' ||
+          steps.filter.outputs.workflow == 'true' ||
+          steps.filter.outputs.parser == 'true' ||
+          steps.filter.outputs.matcher == 'true' ||
+          steps.filter.outputs.advisor == 'true' ||
+          steps.filter.outputs.cv_builder == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.GCP_VM_HOST }}
+          username: ${{ secrets.GCP_VM_USER }}
+          key: ${{ secrets.GCP_VM_SSH_KEY }}
+          command_timeout: 20m
+          script: |
+            set -e
+            cd ~/cvision/ai-cv-career-advisor
+            git pull origin main
+
+            REGISTRY="asia-southeast1-docker.pkg.dev/cvision-516707/cvision"
+            TAG="e4c61efc0432"
+            SERVICES=""
+
+            if [ "${{ steps.filter.outputs.frontend }}" == "true" ]; then
+              docker build -f frontend/Dockerfile -t ${REGISTRY}/cvision-frontend:${TAG} .
+              SERVICES="$SERVICES frontend"
+            fi
+
+            if [ "${{ steps.filter.outputs.gateway }}" == "true" ]; then
+              docker build -f services/1.api-gateway/Dockerfile -t ${REGISTRY}/cvision-gateway:${TAG} .
+              SERVICES="$SERVICES gateway"
+            fi
+
+            if [ "${{ steps.filter.outputs.user_service }}" == "true" ]; then
+              docker build -f services/3.user-service/Dockerfile -t ${REGISTRY}/cvision-user-service:${TAG} .
+              SERVICES="$SERVICES user-service"
+            fi
+
+            if [ "${{ steps.filter.outputs.workflow }}" == "true" ]; then
+              docker build -f services/2.workflow-orchestrator/Dockerfile -t ${REGISTRY}/cvision-workflow:${TAG} .
+              SERVICES="$SERVICES workflow"
+            fi
+
+            if [ "${{ steps.filter.outputs.parser }}" == "true" ]; then
+              docker build -f services/4.document-parser/Dockerfile -t ${REGISTRY}/cvision-parser:${TAG} .
+              SERVICES="$SERVICES parser parser-worker"
+            fi
+
+            if [ "${{ steps.filter.outputs.matcher }}" == "true" ]; then
+              docker build -f services/5.matching-engine/Dockerfile -t ${REGISTRY}/cvision-matcher:${TAG} .
+              SERVICES="$SERVICES matcher"
+            fi
+
+            if [ "${{ steps.filter.outputs.advisor }}" == "true" ]; then
+              docker build -f services/6.advisor_chatbot-service/Dockerfile -t ${REGISTRY}/cvision-advisor:${TAG} .
+              SERVICES="$SERVICES advisor advisor-worker"
+            fi
+
+            if [ "${{ steps.filter.outputs.cv_builder }}" == "true" ]; then
+              docker build -f services/7.cv-builder/Dockerfile -t ${REGISTRY}/cvision-cv-builder:${TAG} .
+              SERVICES="$SERVICES cv-builder cv-builder-worker"
+            fi
+
+            if [ -n "$SERVICES" ]; then
+              docker compose --env-file deploy/gcp/.env.production \
+                -f deploy/gcp/compose.production.yaml up -d --force-recreate $SERVICES
+              docker image prune -f
+            fi
