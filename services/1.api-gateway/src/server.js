@@ -169,9 +169,11 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
         reply.on('end', () => {
           let upstreamBody = {};
           try { upstreamBody = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { upstreamBody = {}; }
-          const nested = upstreamBody.error && typeof upstreamBody.error === 'object' ? upstreamBody.error : {};
+          const rawError = upstreamBody.error;
+          const nested = rawError && typeof rawError === 'object' && !Array.isArray(rawError) ? rawError : {};
           const message = typeof nested.message === 'string' ? nested.message
-            : typeof upstreamBody.detail === 'string' ? upstreamBody.detail
+            : typeof rawError === 'string' ? rawError
+              : typeof upstreamBody.detail === 'string' ? upstreamBody.detail
               : typeof upstreamBody.message === 'string' ? upstreamBody.message : 'Backend không thể hoàn tất yêu cầu.';
           const code = typeof nested.code === 'string' ? nested.code
             : reply.statusCode >= 500 ? 'DEPENDENCY_UPSTREAM_ERROR' : reply.statusCode === 409 ? 'CONFLICT_UPSTREAM' : 'REQUEST_REJECTED';

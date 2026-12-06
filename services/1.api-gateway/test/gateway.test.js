@@ -102,3 +102,25 @@ test('gateway keeps nested auth routes, CSRF and HttpOnly refresh cookies', asyn
     assert.equal(seen.csrf, '1'); assert.match(reply.headers.get('set-cookie'), /HttpOnly/);
   } finally { await close(gateway); await close(backend); }
 });
+
+test('gateway preserves string error messages from the User Service', async () => {
+  const message = 'Email ho\u1eb7c m\u1eadt kh\u1ea9u kh\u00f4ng \u0111\u00fang.';
+  const backend = http.createServer((_req, res) => {
+    res.statusCode = 401;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: message }));
+  });
+  const gateway = createGateway({ userPort: await listen(backend) });
+  const port = await listen(gateway);
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
+      body: JSON.stringify({ email: 'test@example.com', password: 'wrong-password' }),
+    });
+    const body = await response.json();
+    assert.equal(response.status, 401);
+    assert.equal(body.error.message, message);
+    assert.equal(body.error.code, 'REQUEST_REJECTED');
+  } finally { await close(gateway); await close(backend); }
+});
