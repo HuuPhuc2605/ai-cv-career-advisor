@@ -1,12 +1,42 @@
-name: Auto Deploy to GCP VM
-
 on:
   push:
     branches:
       - main
 
 jobs:
-  deploy:
+  ci:
+    name: CI - Test & Build Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test API Gateway
+        working-directory: services/1.api-gateway
+        run: |
+          npm ci
+          npm test
+
+      - name: Test User Service
+        working-directory: services/3.user-service
+        run: |
+          npm ci
+          npm test
+
+      - name: Verify Frontend Build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  cd:
+    name: CD - Auto Deploy to GCP VM
+    needs: ci
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
