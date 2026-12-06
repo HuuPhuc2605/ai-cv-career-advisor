@@ -16,7 +16,15 @@ function createAuthService(supabase, users, verifyJwt, checkAccess) {
     return { accessToken: data.access_token, refreshToken: data.refresh_token, expiresIn: data.expires_in, user: await users.profile(user, data.access_token) };
   }
   async function login(body) {
-    const data = await supabase.request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: body.email, password: body.password } });
+    let data;
+    try {
+      data = await supabase.request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: body.email, password: body.password } });
+    } catch (error) {
+      // Supabase returns this as a generic 400. Keep the public response
+      // accurate without revealing whether an email is registered.
+      if (error.statusCode === 400 || error.statusCode === 401) throw new AppError(401, 'Email hoặc mật khẩu không đúng.');
+      throw error;
+    }
     try { return await session(data); }
     catch (error) {
       if (data?.access_token) {

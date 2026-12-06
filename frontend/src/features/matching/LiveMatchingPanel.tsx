@@ -50,6 +50,16 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
     setTargetSnapshot({ name: hasJd ? jd.name : careerLabel(selected!.title), reference: hasJd ? undefined : selected });
     await matching.start({ cvRevisionId: cv.revisionId, ...(hasJd ? { jdRevisionId: jd.revisionId } : { referenceId }) }, cv.data, terminal || Boolean(result));
   }
+  function startNewComparison() {
+    if (working) return;
+    // A completed comparison is immutable. Clear both inputs and the selected
+    // target so the next run must begin from the document selection screen.
+    cv.select(null);
+    jd.select(null);
+    setReferenceId('');
+    setTargetSnapshot(null);
+    setPreparationOpen(true);
+  }
   return <div className="live-matching-panel">
     <div className="parser-intro match-intro"><div><span className="eyebrow">HIỂU HỒ SƠ · CHỌN CƠ HỘI</span><h1>Đối chiếu rõ.<br /><em>Tự tin bước tiếp.</em></h1>
       <p>Biết CV đã đáp ứng điều gì và cần bổ sung bằng chứng ở đâu.</p></div>
@@ -101,7 +111,7 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
     {result && targetSnapshot && <div ref={resultRegion} className="match-result-region" tabIndex={-1} aria-label="Kết quả đã sẵn sàng">
       <div className="match-result-actions"><span><CheckCircle2 size={17} /> Đối chiếu hoàn tất</span><div>
         <button className="button plain" onClick={() => setPreparationOpen(open => !open)}>{preparationOpen ? 'Thu gọn tài liệu' : 'Xem và chỉnh sửa tài liệu'}</button>
-        <button className="button secondary" disabled={working} onClick={() => void match()}><RefreshCw size={15} /> Tạo lượt đối chiếu mới</button>
+        <button className="button secondary" disabled={working} onClick={startNewComparison}><RefreshCw size={15} /> Tạo lượt đối chiếu mới</button>
       </div></div>
       <MatchingResults key={matching.taskId} result={result} target={targetSnapshot.name} reference={targetSnapshot.reference} />
     </div>}

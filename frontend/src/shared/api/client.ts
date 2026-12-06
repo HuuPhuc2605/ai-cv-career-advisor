@@ -158,7 +158,11 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
       publish(next);
       return next;
     },
-    logout: async () => { const token = session?.accessToken; clear(); await raw('/logout', 'POST', undefined, token); },
+    logout: async () => {
+      const token = session?.accessToken;
+      try { await raw('/logout', 'POST', undefined, token); }
+      finally { clear(); }
+    },
   };
 }
 export const apiClient = createApiClient();

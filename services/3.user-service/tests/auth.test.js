@@ -5,6 +5,7 @@ const { loadEnv } = require('../src/config/env');
 const { createSupabase } = require('../src/config/supabase');
 const { createAuthService } = require('../src/services/auth.service');
 const { createVerifier } = require('../src/utils/jwt.utils');
+const AppError = require('../src/utils/httpError');
 
 const id = '11111111-1111-4111-8111-111111111111';
 const config = loadEnv({ SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-key', RATE_LIMIT_MAX: '1000' });
@@ -47,6 +48,15 @@ test('login returns HttpOnly cookie without refresh token in JSON', async (t) =>
   assert.equal(data.accessToken, 'access');
   assert.equal(data.refreshToken, undefined);
   assert.equal(data.user.id, id);
+});
+
+test('login reports invalid credentials instead of an expired-session message', async (t) => {
+  const { request } = await fixture(t, (path) => {
+    if (path.includes('grant_type=password')) throw new AppError(400, 'Thông tin xác thực không hợp lệ hoặc đã hết hạn.');
+  });
+  const response = await request('/auth/login', { email: user.email, password: 'wrong-password' });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: 'Email hoặc mật khẩu không đúng.' });
 });
 
 test('correlation id is preserved or generated for auth responses', async (t) => {

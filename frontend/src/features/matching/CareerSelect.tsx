@@ -21,6 +21,13 @@ export function CareerSelect({ catalog, value, disabled, onChange }: {
     <label className="match-field">Tìm nghề<span className="career-search"><Search size={16} aria-hidden="true" />
       <input type="search" aria-label="Tìm nghề" placeholder="Tên nghề Việt hoặc Anh" value={query} disabled={disabled}
         aria-describedby={countId} onChange={event => setQuery(event.target.value)} /></span></label>
+    {query && matches.length > 0 && <div className="career-search-results" role="listbox" aria-label="Nghề phù hợp">
+      {matches.map(({ career, label }) => <button key={career.referenceId} type="button" role="option"
+        aria-selected={career.referenceId === value} className={career.referenceId === value ? 'selected' : ''}
+        disabled={disabled} onClick={() => { onChange(career.referenceId); setQuery(''); }}>
+        <span>{label}</span><small>{career.title}</small>
+      </button>)}
+    </div>}
     <label className="match-field">Nghề mục tiêu<select aria-label="Nghề mục tiêu" value={selected ? value : ''} disabled={disabled}
       onChange={event => { onChange(event.target.value); setQuery(''); }}>
       <option value="">Chọn nghề mục tiêu</option>

@@ -95,6 +95,12 @@
 .career-search input[type='search'] { width: 100%; min-width: 0; min-height: 44px; margin-top: 0; padding: 11px 12px 11px 38px; border: 1px solid var(--accent-border); background: var(--bg); color: var(--ink); font-size: 13px; }
 .career-search input::placeholder { color: var(--muted); opacity: 1; }
 .career-search-status { font-size: 11px; line-height: 1.7; margin: -6px 0 6px; }
+.career-search-results { display: grid; gap: 6px; max-height: 230px; overflow-y: auto; margin: -2px 0 12px; padding: 6px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--surface); }
+.career-search-results button { display: grid; gap: 2px; width: 100%; padding: 9px 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.career-search-results button:hover:not(:disabled), .career-search-results button:focus-visible, .career-search-results button.selected { border-color: var(--accent-border); background: var(--soft); }
+.career-search-results button:disabled { cursor: wait; opacity: .65; }
+.career-search-results button span { font-size: 12px; font-weight: 600; }
+.career-search-results button small { color: var(--muted); font-size: 11px; }
 .career-source-details { border-top: 1px solid var(--line); margin-top: 8px; }
 .career-source-details > summary { font-size: 12px; }
 .career-source-details .caption { overflow-wrap: anywhere; }

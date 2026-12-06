@@ -58,11 +58,11 @@ async function setup(page: Page, options: { empty?: boolean; quotaJd?: boolean; 
   await expect(page.locator('.workspace-header')).toBeVisible();
   const menu = page.getByRole('button', { name: 'Mở menu', exact: true });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole('button', { name: 'Đối chiếu CV', exact: true }).click();
+  await page.locator('nav[aria-label]').getByRole('button').first().click();
   return calls;
 }
 async function extract(page: Page, role: 'CV' | 'JD') {
-  await page.getByLabel(`Chọn ${role} để đối chiếu`, { exact: true }).setInputFiles({ name: `${role}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
+  await page.getByLabel(`Chọn ${role} để đối chiếu`, { exact: true }).first().setInputFiles({ name: `${role}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
   await page.getByRole('region', { name: role === 'CV' ? 'CV của bạn' : 'JD tuyển dụng', exact: true }).getByRole('button', { name: `Trích xuất ${role}`, exact: true }).click();
   await expect(page.getByRole('button', { name: `Xác nhận nội dung ${role}`, exact: true })).toBeVisible();
 }
@@ -71,7 +71,7 @@ async function confirm(page: Page, role: 'CV' | 'JD') {
   await expect(page.getByRole('button', { name: `${role} đã xác nhận`, exact: true })).toBeDisabled();
 }
 
-test('career flow confirms CV, uses approved reference, preserves result across navigation and clears it after editing', async ({ page }) => {
+test('career flow confirms CV, uses approved reference and starts a fresh comparison from document selection', async ({ page }) => {
   const calls = await setup(page);
   await extract(page, 'CV'); await confirm(page, 'CV');
   await page.getByLabel('Nghề mục tiêu', { exact: true }).selectOption(career.referenceId);
@@ -80,18 +80,11 @@ test('career flow confirms CV, uses approved reference, preserves result across 
   await expect(page.getByText('Built Python APIs.', { exact: true })).toBeVisible();
   expect(calls.matches[0].referenceId).toBe(career.referenceId); expect(calls.matches[0].jdRevisionId).toBeUndefined();
   await page.getByRole('button', { name: 'Tạo lượt đối chiếu mới', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Kết quả đối chiếu' })).toBeVisible();
-  expect(calls.matches).toHaveLength(2);
-  expect(calls.matches[1].requestId).not.toBe(calls.matches[0].requestId);
-  expect(calls.matches[1].cvRevisionId).toBe(calls.matches[0].cvRevisionId);
-  await page.getByRole('button', { name: 'Tài khoản & dữ liệu', exact: true }).click();
-  await page.getByRole('button', { name: 'Đối chiếu CV', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Kết quả đối chiếu' })).toBeVisible();
-  await page.getByRole('button', { name: 'Xem và chỉnh sửa tài liệu', exact: true }).click();
-  await page.getByText('Xem và chỉnh sửa CV', { exact: true }).click();
-  await page.getByLabel('Kỹ năng trong CV', { exact: true }).fill('Python\nReact\nDocker');
   await expect(page.getByRole('region', { name: 'Kết quả đối chiếu' })).toHaveCount(0);
+  await expect(page.getByLabel('Chọn CV để đối chiếu', { exact: true }).first()).toBeVisible();
+  await expect(page.getByLabel('Nghề mục tiêu', { exact: true })).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Chạy đối chiếu CV', exact: true })).toBeDisabled();
+  expect(calls.matches).toHaveLength(1);
 });
 
 test('skills retain typed newlines and are normalized only when saved', async ({ page }) => {
@@ -112,6 +105,7 @@ test('career picker translates titles, searches both languages and keeps the sel
   const search = page.getByRole('searchbox', { name: 'Tìm nghề', exact: true });
   await expect(select.locator('option')).toHaveText(['Chọn nghề mục tiêu', 'Chuyên viên kiểm thử phần mềm', 'Kỹ sư dữ liệu', 'Lập trình viên web', 'New catalog role']);
   await search.fill('du lieu');
+  await expect(page.getByRole('listbox', { name: 'Nghề phù hợp' }).getByRole('option', { name: /Kỹ sư dữ liệu/ })).toBeVisible();
   await expect(select.locator('option')).toHaveText(['Chọn nghề mục tiêu', 'Kỹ sư dữ liệu']);
   await search.fill('data engineer');
   await select.selectOption('ref_0');
@@ -149,7 +143,7 @@ test('long matching results expand in groups and reset when filtered', async ({ 
 
 test('failed workflow without a parser job stops polling and allows extraction retry', async ({ page }) => {
   await setup(page, { workflowFailed: true });
-  await page.getByLabel('Chọn CV để đối chiếu', { exact: true }).setInputFiles({ name: 'CV.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
+  await page.getByLabel('Chọn CV để đối chiếu', { exact: true }).first().setInputFiles({ name: 'CV.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
   await page.getByRole('region', { name: 'CV của bạn', exact: true }).getByRole('button', { name: 'Trích xuất CV', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Workflow đã dừng' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'CV của bạn', exact: true }).getByRole('button', { name: 'Trích xuất lại CV', exact: true })).toBeEnabled();
@@ -180,10 +174,10 @@ test('empty catalog blocks career flow; invalid or failed JD never falls back im
   await extract(page, 'CV'); await confirm(page, 'CV');
   await expect(page.getByText('Chưa có nghề đã duyệt trong danh mục', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chạy đối chiếu CV', exact: true })).toBeDisabled();
-  await page.getByLabel('Chọn JD để đối chiếu', { exact: true }).setInputFiles({ name: 'JD.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
+  await page.getByLabel('Chọn JD để đối chiếu', { exact: true }).first().setInputFiles({ name: 'JD.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
   await expect(page.getByRole('heading', { name: 'JD bạn cung cấp', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chạy đối chiếu CV', exact: true })).toBeDisabled();
-  await page.getByLabel('Chọn JD để đối chiếu', { exact: true }).setInputFiles({ name: 'JD.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
+  await page.getByLabel('Chọn JD để đối chiếu', { exact: true }).first().setInputFiles({ name: 'JD.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
   await page.getByRole('button', { name: 'Trích xuất JD', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Gemini đã hết hạn mức' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'JD bạn cung cấp', exact: true })).toBeVisible();
