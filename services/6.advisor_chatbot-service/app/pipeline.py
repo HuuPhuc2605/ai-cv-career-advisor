@@ -7,6 +7,15 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class ProviderResponseError(RuntimeError):
+    """Safe provider failure; never carries provider response content."""
+
+    def __init__(self, reason: str, status: int | None = None):
+        super().__init__(reason)
+        self.reason = reason
+        self.status = status
+
+
 class AdviceBlock(BaseModel):
     model_config = ConfigDict(extra='forbid')
     kind: Literal['advice', 'cv_fact', 'match_fact', 'self_report', 'rewrite', 'question']
@@ -115,17 +124,41 @@ class GeminiClient:
             headers={'x-goog-api-key': key}, timeout=timeout, transport=transport)
 
     def generate(self, payload: dict) -> dict:
-        response = self.http.post(f'models/{self.model}:generateContent', json={
-            'systemInstruction': {'parts': [{'text': RULES}]},
-            'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
-            'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 2200,
-                                 'responseMimeType': 'application/json',
-                                 'responseJsonSchema': Advice.model_json_schema()},
-        })
-        response.raise_for_status()
-        data = response.json()
-        candidate = data['candidates'][0]
-        if candidate.get('finishReason') != 'STOP':
-            raise ValueError('Incomplete provider response')
-        return json.loads(''.join(part.get('text', '') for part in candidate['content']['parts']
-                                 if not part.get('thought')))
+        try:
+            response = self.http.post(f'models/{self.model}:generateContent', json={
+                'systemInstruction': {'parts': [{'text': RULES}]},
+                'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
+                'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 2200,
+                                     'responseMimeType': 'application/json',
+                                     'responseJsonSchema': Advice.model_json_schema()},
+            })
+            response.raise_for_status()
+            data = response.json()
+            candidate = data.get('candidates', [])[0]
+            if candidate.get('finishReason') != 'STOP':
+                raise ProviderResponseError('incomplete', response.status_code)
+            text = ''.join(part.get('text', '') for part in candidate.get('content', {}).get('parts', [])
+                           if isinstance(part, dict) and not part.get('thought') and isinstance(part.get('text'), str))
+            if not text:
+                raise ProviderResponseError('empty', response.status_code)
+            try:
+                return json.loads(text)
+            except json.JSONDecodeError:
+                # Structured output occasionally arrives wrapped in a markdown
+                # fence despite responseMimeType. Extract only the JSON object;
+                # validation below remains the final contract gate.
+                start, end = text.find('{'), text.rfind('}')
+                if start < 0 or end <= start:
+                    raise ProviderResponseError('invalid_json', response.status_code) from None
+                try:
+                    return json.loads(text[start:end + 1])
+                except json.JSONDecodeError:
+                    raise ProviderResponseError('invalid_json', response.status_code) from None
+        except ProviderResponseError:
+            raise
+        except httpx.HTTPStatusError as error:
+            raise ProviderResponseError('http', error.response.status_code) from None
+        except (httpx.TimeoutException, httpx.RequestError):
+            raise ProviderResponseError('network') from None
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise ProviderResponseError('malformed') from None

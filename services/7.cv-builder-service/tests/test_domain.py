@@ -386,3 +386,28 @@ def test_owner_project_exception_does_not_relax_generated_numeric_claims():
 
     with pytest.raises(ValueError, match='Unsupported numeric claim'):
         validate_sections([generated], payload, allow_owner_project_text=True)
+
+
+def test_legacy_source_citation_alias_is_resolved_only_against_current_cv():
+    draft = {'version': 1, 'source': {'repos': []},
+             'cv': {'data': {'sourceSegments': [{'sourceId': 'page-1', 'text': 'Education 2026'}]}},
+             'profile': {'name': 'Synthetic', 'targetRole': 'Intern'},
+             'selections': [], 'sections': []}
+    payload = prepare(draft, 'fixture-model')
+    sections = [{'id': 'legacy', 'title': 'Education', 'content': 'Education 2026',
+                 'citations': ['source:page-1']}]
+    assert validate_sections(sections, payload)[0]['citations'] == ['cv:page-1']
+
+    with pytest.raises(ValueError, match='Unknown citation'):
+        validate_sections([{'id': 'legacy', 'title': 'Education', 'content': 'Education',
+                            'citations': ['source:missing']}], payload)
+
+
+def test_user_custom_section_is_valid_without_being_sent_to_provider():
+    draft = {'version': 1, 'source': {'repos': []}, 'cv': None,
+             'profile': {'name': 'Synthetic', 'targetRole': 'Intern'},
+             'selections': [], 'sections': []}
+    payload = prepare(draft, 'fixture-model')
+    assert validate_sections([{'id': 'user-custom-1', 'title': 'Ghi chú',
+                               'content': 'Hoàn thành 3 bài tập cá nhân.',
+                               'citations': ['user:custom']}], payload)

@@ -1030,6 +1030,30 @@ def validate_sections(value, payload, allow_owner_project_text=False):
     sources.update({f['id']: canonical(f) for f in payload['facts']})
     sources.update({'user:' + k: v if isinstance(v, str) else canonical(v)
                     for k, v in payload['profile'].items()})
+    # ``user:custom`` is emitted by the Builder's add-section control. It is
+    # explicitly user-authored, so it is a valid provenance marker even though
+    # it is not a profile field sent to the model.
+    sources['user:custom'] = 'user-authored custom section'
+    # Drafts created before the v2 citation namespace used the raw parser
+    # source id (or ``source:<id>``) instead of ``cv:<id>``.  Keep old drafts
+    # readable only when the alias resolves to an exact source that is still
+    # present in this owner-bound payload; never invent evidence for a missing
+    # source.
+    for section in result:
+        resolved = []
+        for citation in section['citations']:
+            if citation in sources:
+                resolved.append(citation)
+                continue
+            candidates = []
+            if citation.startswith(('source:', 'cv_source:')):
+                candidates.append('cv:' + citation.split(':', 1)[1])
+            elif ':' not in citation:
+                candidates.append('cv:' + citation)
+            if citation.startswith(('profile:', 'user_profile:')):
+                candidates.append('user:' + citation.split(':', 1)[1])
+            resolved.append(next((candidate for candidate in candidates if candidate in sources), citation))
+        section['citations'] = resolved
     if len({s['id'] for s in result}) != len(result) or sum(len(s['content']) for s in result) > 40000:
         raise ValueError('Invalid sections')
     for section in result:
@@ -1043,6 +1067,7 @@ def validate_sections(value, payload, allow_owner_project_text=False):
                            section['id'].startswith(('profile-project-',
                                                     'preserved-profile-project-',
                                                     'preserved-user-projects')))))
-        if not (allow_owner_project_text and owner_project) and numbers(section['content']) - numbers(evidence):
+        owner_authored = 'user:custom' in section['citations']
+        if not (owner_authored or (allow_owner_project_text and owner_project)) and numbers(section['content']) - numbers(evidence):
             raise ValueError('Unsupported numeric claim')
     return result

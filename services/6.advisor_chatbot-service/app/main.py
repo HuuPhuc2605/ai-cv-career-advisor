@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
-from app.pipeline import GeminiClient, build_context, validate_reply
+from app.pipeline import GeminiClient, ProviderResponseError, build_context, validate_reply
 from app.correlation import correlation_middleware
 
 
@@ -189,7 +189,15 @@ def create_app(store=None, llm=None, identity=current_user):
                 try:
                     for attempt in range(2):
                         stage = 'generate'
-                        value = await asyncio.to_thread(app.state.llm.generate, payload)
+                        try:
+                            value = await asyncio.to_thread(app.state.llm.generate, payload)
+                        except ProviderResponseError as provider_error:
+                            # One bounded retry covers a transient provider 5xx
+                            # without turning quota/model failures into a loop.
+                            if attempt == 0 and provider_error.status in (500, 502, 503, 504):
+                                await asyncio.sleep(0.15)
+                                continue
+                            raise
                         stage = 'validate_reply'
                         try:
                             reply = validate_reply(value, sources)
@@ -220,7 +228,8 @@ def create_app(store=None, llm=None, identity=current_user):
                 return await op(user, 'finish', **args, reply=reply)
         except (Exception, asyncio.CancelledError) as error:
             # Never log questions, context, provider bodies or credential-bearing URLs.
-            status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else getattr(error, 'status_code', None)
+            status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else (
+                error.status if isinstance(error, ProviderResponseError) else getattr(error, 'status_code', None))
             logger.warning('chat_failed stage=%s type=%s status=%s', stage, type(error).__name__, status)
             code = 'SOURCE_UNAVAILABLE' if isinstance(error, HTTPException) and error.status_code in (404, 409) else 'RESPONSE_UNAVAILABLE'
             try:
@@ -231,6 +240,16 @@ def create_app(store=None, llm=None, identity=current_user):
                 raise
             if isinstance(error, HTTPException):
                 raise error
+            if isinstance(error, ProviderResponseError):
+                if error.status == 429:
+                    raise HTTPException(503, 'Dịch vụ tư vấn đang hết hạn mức Gemini. Hãy thử lại sau.') from None
+                if error.status == 404:
+                    raise HTTPException(503, 'Model tư vấn Gemini hiện không khả dụng. Kiểm tra ADVISOR_MODEL rồi thử lại.') from None
+                if error.status in (400, 401, 403):
+                    raise HTTPException(503, 'Cấu hình Gemini chưa được phép tạo câu trả lời. Kiểm tra API key/model.') from None
+                if error.reason == 'network':
+                    raise HTTPException(503, 'Không kết nối được dịch vụ tư vấn. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
+                raise HTTPException(503, 'Gemini không trả về câu trả lời hợp lệ. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
             raise HTTPException(503, 'Chưa thể trả lời. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
 
     return app

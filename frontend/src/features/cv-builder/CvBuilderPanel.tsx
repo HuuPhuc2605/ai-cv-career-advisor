@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, LoaderCircle } from 'lucide-react';
 import { ApiError, record } from '../../shared/api/client';
-import { call, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, read, string } from './api';
+import { call, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, previewPdf, read, string } from './api';
 import type { Draft, Evidence, Profile, RepoProjectSource, Section, SkillEntry } from './api';
 import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
@@ -228,6 +228,22 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
     void poll();
     return()=>{cancelled=true;if(timer!==undefined)window.clearInterval(timer);};
   },[collection]);
+  useEffect(()=>{
+    if(activeStep!==3||!draft||dirty||preview||draft.jobs.some(job=>isActiveJobState(job.state)))return;
+    let cancelled=false;
+    void call(`/cv-builder/drafts/${draft.id}/preview`,'POST',{expectedVersion:draft.version})
+      .then(value=>{
+        if(cancelled)return;
+        const result=record(value);
+        const hash=string(result.hash);
+        if(!/^[0-9a-f]{64}$/.test(hash))throw new ApiError('Bản xem trước dữ liệu không hợp lệ.');
+        setPreview({hash,payload:result.payload});
+      })
+      .catch(error=>{
+        if(!cancelled&&alive.current)setError(error instanceof Error?error.message:'Không tạo được bản xem trước dữ liệu.');
+      });
+    return()=>{cancelled=true;};
+  },[activeStep,draft?.id,draft?.version,draft?.jobs,dirty,preview]);
   function requestId(key:string){if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};return pending.current.id;}
   async function refresh(){
     const value=await loadOptions();if(!alive.current)return;
@@ -639,7 +655,10 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
       <div className="panel github-form"><h2>Duyệt và xuất PDF</h2><p>Kiểm tra nội dung từng mục phía trên. PDF dùng đúng nội dung đã lưu và duyệt.</p>
         {dirty&&<div><p role="status">CV hoặc thiết kế có thay đổi chưa lưu. Lưu bản đang xem trước khi xác nhận và duyệt.</p><button className="button secondary" disabled={busy||working} onClick={()=>void run(saveCurrentDraft)}>Lưu thay đổi trước khi duyệt</button></div>}
         <button className="button primary" disabled={busy||working||!profileComplete||!sections.length} onClick={()=>void run(saveAndExportPdf)}>Lưu và tạo PDF A4</button>
-        {latestJobs.filter(j=>j.kind==="export"&&j.state==="COMPLETED"&&j.input_version===draft.version&&!dirty).map(j=><button key={"preview-"+j.id} className="button secondary" disabled={busy} onClick={()=>void run(async()=>{setPdfUrl(URL.createObjectURL(await getPdf(j.id)));})}>PDF preview</button>)}
+        <button className="button secondary" disabled={busy||working||dirty||!profileComplete||!sections.length} onClick={()=>void run(async()=>{
+          setPdfUrl(URL.createObjectURL(await previewPdf(draft.id,{expectedVersion:draft.version,profile,selections:Object.entries(choices).map(([id,role])=>({id,role})),sections},collection||draft.id)));
+        })}>Xem trước PDF hiện tại</button>
+        {latestJobs.filter(j=>j.kind==="export"&&j.state==="COMPLETED"&&j.input_version===draft.version&&!dirty).map(j=><button key={"preview-"+j.id} className="button secondary" disabled={busy} onClick={()=>void run(async()=>{setPdfUrl(URL.createObjectURL(await getPdf(j.id)));})}>Mở PDF đã xuất</button>)}
         {latestJobs.map(j=><p key={j.id}>{j.kind==='export'?'Xuất PDF':'Biên soạn CV'} · {jobStateLabel(j.state)} {j.error_code&&'— kiểm tra nguồn và thử lại bằng lượt mới.'}{j.kind==='export'&&j.state==='COMPLETED'&&j.input_version===draft.version&&!dirty&&<button className="link-button" disabled={busy} onClick={()=>void run(()=>download(j.id,collection,profile.name,profile.targetRole))}>Tải PDF</button>}</p>)}
         <button className="link-button" disabled={busy} onClick={()=>void run(async()=>{adopt(await read(draft.id,collection));})}>Đọc lại trạng thái đã lưu</button>
         <details><summary>Xóa hồ sơ này</summary><p>Xóa nội dung và PDF lưu trên hệ thống. Tệp đã tải ra thiết bị không thể thu hồi.</p><button className="button secondary" disabled={busy} onClick={()=>void run(async()=>{if(!window.confirm('Xóa vĩnh viễn hồ sơ này và PDF đã lưu?'))return;const result=record(await call(`/cv-builder/drafts/${draft.id}`,'DELETE'));setDraft(undefined);await refresh();setNotice(result.deletionPending===true?'Đã xóa hồ sơ khỏi danh sách. PDF đang được dọn khỏi storage; bản ghi sẽ bị xóa sau khi hoàn tất.':'Đã xóa hồ sơ và PDF khỏi cơ sở dữ liệu.');})}>Xác nhận xóa hồ sơ và PDF</button></details>

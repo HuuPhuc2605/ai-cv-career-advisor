@@ -7,7 +7,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from app.main import create_app
-from app.pipeline import GeminiClient, build_context, validate_reply
+from app.pipeline import GeminiClient, ProviderResponseError, build_context, validate_reply
 from cvision_runtime.backend import PersistenceError
 
 
@@ -40,6 +40,16 @@ def test_provider_contract_no_tools_and_timeout():
             'parts': [{'text': '{"blocks":[{"kind":"question","text":"Your goal?","citations":[]}]}'}]}}]})
     client = GeminiClient('synthetic', 'test-model', transport=httpx.MockTransport(handler))
     assert client.generate({'question': 'hi'})['blocks'][0]['kind'] == 'question'
+    client.http.close()
+
+
+def test_provider_accepts_json_fence_but_still_returns_structured_data():
+    def handler(_request):
+        return httpx.Response(200, json={'candidates': [{'finishReason': 'STOP', 'content': {
+            'parts': [{'text': '```json\n{"blocks":[{"kind":"question","text":"Your goal?","citations":[]}]}'
+                               '\n```'}]}}]})
+    client = GeminiClient('synthetic', 'test-model', transport=httpx.MockTransport(handler))
+    assert client.generate({'question': 'hi'})['blocks'][0]['text'] == 'Your goal?'
     client.http.close()
 
 
@@ -91,6 +101,19 @@ def test_failure_does_not_store_fake_reply():
         assert response.status_code == 503
         assert [action for action, _ in store.calls][-1] == 'fail'
         assert not any(action == 'finish' for action, _ in store.calls)
+
+
+def test_provider_model_error_is_explained_without_fake_reply():
+    class MissingModel:
+        def generate(self, payload):
+            raise ProviderResponseError('http', 404)
+    store = FakeStore()
+    with TestClient(create_app(store, MissingModel(), lambda: 'user-a')) as client:
+        response = client.post(f'/chat/sessions/{uuid4()}/messages', json={
+            'requestId': str(uuid4()), 'question': 'Hi'})
+    assert response.status_code == 503
+    assert 'Model tư vấn Gemini' in response.json()['detail']
+    assert not any(action == 'finish' for action, _ in store.calls)
 
 
 @pytest.mark.parametrize('repair_succeeds', [True, False])

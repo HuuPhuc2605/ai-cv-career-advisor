@@ -18,6 +18,11 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Test API Gateway
         working-directory: services/1.api-gateway
         run: |
@@ -35,6 +40,18 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Test Advisor Chatbot
+        working-directory: services/6.advisor_chatbot-service
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pytest -q
+
+      - name: Test CV Builder
+        working-directory: services/7.cv-builder-service
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pytest -q
 
   cd:
     name: CD - Auto Deploy to GCP VM
@@ -87,51 +104,57 @@ jobs:
             cd ~/cvision/ai-cv-career-advisor
             git pull origin main
 
-            REGISTRY="asia-southeast1-docker.pkg.dev/cvision-516707/cvision"
-            TAG="e4c61efc0432"
+            REGISTRY="$(sed -n 's/^IMAGE_REGISTRY=//p' deploy/gcp/.env.production)"
+            TAG="$(git rev-parse --short=12 HEAD)"
             SERVICES=""
 
+            if [ -z "$REGISTRY" ] || [ "$REGISTRY" = "asia-southeast1-docker.pkg.dev/YOUR_PROJECT/cvision" ]; then
+              echo "IMAGE_REGISTRY is missing or still a placeholder"
+              exit 1
+            fi
+
             if [ "${{ steps.filter.outputs.frontend }}" == "true" ]; then
-              docker build -f frontend/Dockerfile -t ${REGISTRY}/cvision-frontend:${TAG} .
               SERVICES="$SERVICES frontend"
             fi
 
             if [ "${{ steps.filter.outputs.gateway }}" == "true" ]; then
-              docker build -f services/1.api-gateway/Dockerfile -t ${REGISTRY}/cvision-gateway:${TAG} .
               SERVICES="$SERVICES gateway"
             fi
 
             if [ "${{ steps.filter.outputs.user_service }}" == "true" ]; then
-              docker build -f services/3.user-service/Dockerfile -t ${REGISTRY}/cvision-user-service:${TAG} .
               SERVICES="$SERVICES user-service"
             fi
 
             if [ "${{ steps.filter.outputs.workflow }}" == "true" ]; then
-              docker build -f services/2.workflow-orchestrator/Dockerfile -t ${REGISTRY}/cvision-workflow:${TAG} .
               SERVICES="$SERVICES workflow"
             fi
 
             if [ "${{ steps.filter.outputs.parser }}" == "true" ]; then
-              docker build -f services/4.document_parser-service/Dockerfile -t ${REGISTRY}/cvision-parser:${TAG} .
               SERVICES="$SERVICES parser parser-worker"
             fi
 
             if [ "${{ steps.filter.outputs.matcher }}" == "true" ]; then
-              docker build -f services/5.matching_gap-analysis/Dockerfile -t ${REGISTRY}/cvision-matcher:${TAG} .
               SERVICES="$SERVICES matcher"
             fi
 
             if [ "${{ steps.filter.outputs.advisor }}" == "true" ]; then
-              docker build -f services/6.advisor_chatbot-service/Dockerfile -t ${REGISTRY}/cvision-advisor:${TAG} .
               SERVICES="$SERVICES advisor advisor-worker"
             fi
 
             if [ "${{ steps.filter.outputs.cv_builder }}" == "true" ]; then
-              docker build -f services/7.cv-builder-service/Dockerfile -t ${REGISTRY}/cvision-cv-builder:${TAG} .
               SERVICES="$SERVICES cv-builder cv-builder-worker"
             fi
 
             if [ -n "$SERVICES" ]; then
-              docker compose --env-file deploy/gcp/.env.production                 -f deploy/gcp/compose.production.yaml up -d --force-recreate $SERVICES
+              docker build -f frontend/Dockerfile -t ${REGISTRY}/cvision-frontend:${TAG} .
+              docker build -f services/1.api-gateway/Dockerfile -t ${REGISTRY}/cvision-gateway:${TAG} .
+              docker build -f services/2.workflow-orchestrator/Dockerfile -t ${REGISTRY}/cvision-workflow:${TAG} .
+              docker build -f services/3.user-service/Dockerfile -t ${REGISTRY}/cvision-user-service:${TAG} .
+              docker build -f services/4.document_parser-service/Dockerfile -t ${REGISTRY}/cvision-parser:${TAG} .
+              docker build -f services/5.matching_gap-analysis/Dockerfile -t ${REGISTRY}/cvision-matcher:${TAG} .
+              docker build -f services/6.advisor_chatbot-service/Dockerfile -t ${REGISTRY}/cvision-advisor:${TAG} .
+              docker build -f services/7.cv-builder-service/Dockerfile -t ${REGISTRY}/cvision-cv-builder:${TAG} .
+              IMAGE_TAG="$TAG" docker compose --env-file deploy/gcp/.env.production                 -f deploy/gcp/compose.production.yaml config --quiet
+              IMAGE_TAG="$TAG" docker compose --env-file deploy/gcp/.env.production                 -f deploy/gcp/compose.production.yaml up -d --force-recreate $SERVICES
               docker image prune -f
             fi
