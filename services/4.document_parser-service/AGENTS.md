@@ -2,7 +2,7 @@
 
 ## Bắt đầu nhiệm vụ
 
-Tuân theo `../../AGENTS.md`; đọc toàn bộ `../../.agents/learning/cv-jd-agent-context.md` trước khi sửa code. Đường dẫn thực tế là `.agents`, không phải `.agent`. Đọc README, contract, audit, design và `../../document-parser-completion-plan.md`; đối chiếu code/schema thực tế. Rule chi tiết: `../../.agents/rules/document-parser.md`. Trả lời tiếng Việt, ưu tiên PowerShell, giữ nguyên `sevices/`.
+Tuân theo `../../AGENTS.md`; đọc toàn bộ `../../.agents/learning/cv-jd-agent-context.md` trước khi sửa code. Đường dẫn thực tế là `.agents`, không phải `.agent`. Đọc README, contract, audit, design và `../../document-parser-completion-plan.md`; đối chiếu code/schema thực tế. Rule chi tiết: `../../.agents/rules/document-parser.md`. Trả lời tiếng Việt, ưu tiên PowerShell, giữ nguyên `services/`.
 
 ## Phạm vi và phân lớp
 

@@ -1,7 +1,7 @@
 # Thiết lập GitHub App cho CVision AI
 
 Code đã có; cần tạo App và áp SQL002 để liên kết thật. Chỉ điền secret vào
-`sevices/6.advisor_chatbot-service/.env` cục bộ, không gửi trong chat hoặc commit.
+`services/6.advisor_chatbot-service/.env` cục bộ, không gửi trong chat hoặc commit.
 
 ## 1. Tạo App
 

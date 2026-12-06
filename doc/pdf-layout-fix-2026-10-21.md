@@ -19,7 +19,7 @@ một runtime báo cáo mới. Không thay contract/schema/revision/hash hoặc 
 
 ## Kiểm chứng
 
-`python -m pytest -q -p no:cacheprovider sevices/7.cv-builder-service/tests`
+`python -m pytest -q -p no:cacheprovider services/7.cv-builder-service/tests`
 với PYTHONPATH gồm packages và thư mục service: **31 passed, 14 skipped**.
 Các ca PostgreSQL được bỏ qua vì không có BUILDER_TEST_DSN riêng.
 
@@ -32,7 +32,7 @@ Tạo lại bản mẫu local (cần pypdfium2 riêng cho ảnh preview, không 
 
 ```powershell
 $env:PYTHONPATH = "$PWD\sevices\7.cv-builder-service"
-python sevices/7.cv-builder-service/scripts/preview_pdf.py .local/pdf-layout
+python services/7.cv-builder-service/scripts/preview_pdf.py .local/pdf-layout
 ```
 
 PDF/PNG nằm ở `.local/pdf-layout/`, không commit dữ liệu cá nhân.

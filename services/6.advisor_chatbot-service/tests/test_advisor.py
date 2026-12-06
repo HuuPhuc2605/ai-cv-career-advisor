@@ -208,12 +208,12 @@ def test_real_postgres_contracts_claim_retry_delete_and_sources():
           CREATE TABLE matcher_jd_runs(task_id text,state text,result jsonb,error_code text,attempt int);
           CREATE FUNCTION parser_lock_account(text) RETURNS void LANGUAGE sql AS
           $$ SELECT pg_advisory_xact_lock(hashtextextended($1,0)) $$;''')
-        db.execute((root/'sevices/4.document_parser-service/migrations/202610150007_history.sql').read_text(encoding='utf-8'))
-        matcher_sql = (root/'sevices/5.matching_gap-analysis/migrations/202610120001_jd_matching.sql').read_text(encoding='utf-8')
+        db.execute((root/'services/4.document_parser-service/migrations/202610150007_history.sql').read_text(encoding='utf-8'))
+        matcher_sql = (root/'services/5.matching_gap-analysis/migrations/202610120001_jd_matching.sql').read_text(encoding='utf-8')
         read_fn = matcher_sql.split('CREATE OR REPLACE FUNCTION public.matcher_jd_read')[1].split('CREATE OR REPLACE FUNCTION public.matcher_jd_health')[0]
         db.execute('CREATE OR REPLACE FUNCTION public.matcher_jd_read'+read_fn)
-        db.execute((root/'sevices/5.matching_gap-analysis/migrations/202610150004_history.sql').read_text(encoding='utf-8'))
-        db.execute((root/'sevices/6.advisor_chatbot-service/migrations/202610170001_advisor.sql').read_text(encoding='utf-8'))
+        db.execute((root/'services/5.matching_gap-analysis/migrations/202610150004_history.sql').read_text(encoding='utf-8'))
+        db.execute((root/'services/6.advisor_chatbot-service/migrations/202610170001_advisor.sql').read_text(encoding='utf-8'))
 
         def op(action, user='a', **args):
             return db.execute('SELECT advisor_operation(%s,%s,%s)', (user, action, Jsonb(args))).fetchone()[0]

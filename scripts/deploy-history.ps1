@@ -22,7 +22,7 @@ print('History schema ready')
   }
   & docker compose build parser parser-worker gateway frontend
   if ($LASTEXITCODE -ne 0) { throw 'History image build failed; running containers unchanged.' }
-  & docker build -f sevices/5.matching_gap-analysis/Dockerfile.history -t cvision-matcher:history .
+  & docker build -f services/5.matching_gap-analysis/Dockerfile.history -t cvision-matcher:history .
   if ($LASTEXITCODE -ne 0) { throw 'Matcher history overlay build failed.' }
   & docker tag cvision-matcher:history cvision-matcher:local
   if ($LASTEXITCODE -ne 0) { throw 'Cannot tag Matcher history image.' }

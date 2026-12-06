@@ -3,12 +3,12 @@ $repoDir = Split-Path -Parent $PSScriptRoot
 $envDir = Join-Path $repoDir '.local/docker/env'
 New-Item -ItemType Directory -Force -Path $envDir | Out-Null
 $sources = @{
-  'gateway' = 'sevices/1.api-gateway'
-  'user-service' = 'sevices/3.user-service'
-  'workflow' = 'sevices/2.workflow-orchestrator'
-  'parser' = 'sevices/4.document_parser-service'
-  'matcher' = 'sevices/5.matching_gap-analysis'
-  'advisor' = 'sevices/6.advisor_chatbot-service'
+  'gateway' = 'services/1.api-gateway'
+  'user-service' = 'services/3.user-service'
+  'workflow' = 'services/2.workflow-orchestrator'
+  'parser' = 'services/4.document_parser-service'
+  'matcher' = 'services/5.matching_gap-analysis'
+  'advisor' = 'services/6.advisor_chatbot-service'
 }
 
 function Get-EnvValue([string[]]$lines, [string]$name) {
@@ -25,7 +25,7 @@ function Get-EnvValue([string[]]$lines, [string]$name) {
 # Workflow, Parser, Matcher and Advisor use the same Supabase project. Keep the
 # generated backend env aligned with the currently active key so a rotated key
 # in another service cannot leave the stack unhealthy.
-$sharedSupabasePath = Join-Path $repoDir 'sevices/5.matching_gap-analysis/.env'
+$sharedSupabasePath = Join-Path $repoDir 'services/5.matching_gap-analysis/.env'
 $sharedSupabaseLines = Get-Content -LiteralPath $sharedSupabasePath -Encoding UTF8
 $sharedSupabaseUrl = Get-EnvValue $sharedSupabaseLines 'SUPABASE_URL'
 $sharedSupabaseSecret = Get-EnvValue $sharedSupabaseLines 'SUPABASE_SECRET_KEY'
@@ -65,7 +65,7 @@ foreach ($name in $sources.Keys) {
   if ($name -eq 'advisor') {
     # Keep Advisor on the same verified Gemini credential as Parser. This
     # prevents chat from using a stale key after a provider key rotation.
-    $parserPath = Join-Path $repoDir 'sevices/4.document_parser-service/.env'
+    $parserPath = Join-Path $repoDir 'services/4.document_parser-service/.env'
     $parserLines = Get-Content -LiteralPath $parserPath -Encoding UTF8
     $sharedGeminiKey = Get-EnvValue $parserLines 'GOOGLE_AI_API_KEY'
     if ([string]::IsNullOrWhiteSpace($sharedGeminiKey)) {

@@ -8,7 +8,7 @@ Luồng: React → Gateway → User Service (đăng nhập); React → Gateway �
 
 - Node.js 22.14+, Python 3.11+ (đã test 3.12), JDK 17 và Maven.
 - Các service dùng cùng project Supabase. Auth bật email/password, JWT signing key ES256/RS256. Tài khoản demo phải xác minh email.
-- User Service cần profiles/training_consents và RLS; xem [Auth setup](sevices/3.user-service/docs/supabase-setup.md). Đăng ký OTP cần email template chứa mã theo hướng dẫn.
+- User Service cần profiles/training_consents và RLS; xem [Auth setup](services/3.user-service/docs/supabase-setup.md). Đăng ký OTP cần email template chứa mã theo hướng dẫn.
 - S3 bucket riêng tư; Parser cần quyền PutObject/GetObject/DeleteObject cho prefix cv/. Không cần public-read.
 - Workflow/Parser dùng chung RabbitMQ và vhost; exchange document_parsing DIRECT. Worker dùng queue document-parser.jobs.
 - Gemini API key/model còn quota. Khi bấm trích xuất, tài liệu được gửi Google Gemini.
@@ -17,9 +17,9 @@ Chạy toàn bộ từng migration trong Supabase SQL Editor, đối chiếu sch
 
 | Service | Migration |
 | --- | --- |
-| User | `sevices/3.user-service/supabase/migrations/202610020001_profiles_consents.sql` nếu chưa có |
-| Workflow | 001/002 là điều kiện trước; [bundle 003/004](sevices/2.workflow-orchestrator/supabase/workflow-runtime-approved.sql) đã được người dùng chạy với health ready/v2 theo ảnh |
-| Parser | 001/002 đã tạo trước đó; chạy [003 consistency](sevices/4.document_parser-service/migrations/202610070003_parser_consistency.sql), sau đó [004 upload](sevices/4.document_parser-service/migrations/202610070004_document_upload.sql) |
+| User | `services/3.user-service/supabase/migrations/202610020001_profiles_consents.sql` nếu chưa có |
+| Workflow | 001/002 là điều kiện trước; [bundle 003/004](services/2.workflow-orchestrator/supabase/workflow-runtime-approved.sql) đã được người dùng chạy với health ready/v2 theo ảnh |
+| Parser | 001/002 đã tạo trước đó; chạy [003 consistency](services/4.document_parser-service/migrations/202610070003_parser_consistency.sql), sau đó [004 upload](services/4.document_parser-service/migrations/202610070004_document_upload.sql) |
 
 Parser 004 bỏ FK cvs.user_id → public.users legacy. RPC upload kiểm tra tài khoản trong auth.users, khóa account/tombstone và chỉ service_role được gọi. Agent không thực hiện DDL cloud; probe mới nhất đã xác nhận Workflow health v2, Parser health v2 và Upload health v1 đều ready. Không cần chạy lại migration nếu ba query dưới đây đã đạt.
 
@@ -50,7 +50,7 @@ Mở mỗi terminal tại root `ai-cv-career-advisor`. Các Set-Location dưới
 ### 1. User Service — 3001
 
 ```powershell
-Set-Location sevices/3.user-service
+Set-Location services/3.user-service
 npm.cmd ci
 npm.cmd run doctor
 npm.cmd start
@@ -59,7 +59,7 @@ npm.cmd start
 ### 2. Workflow — 8002
 
 ```powershell
-Set-Location sevices/2.workflow-orchestrator
+Set-Location services/2.workflow-orchestrator
 $env:SERVER_PORT = '8002'
 $env:ALLOWED_ORIGINS = 'http://127.0.0.1:5173,http://localhost:5173'
 npm.cmd start
@@ -70,7 +70,7 @@ Launcher đọc JAVA_HOME/MAVEN_HOME hiện có. Nếu thiếu, đặt hai biế
 ### 3. Parser API/consumer — 8001
 
 ```powershell
-Set-Location sevices/4.document_parser-service
+Set-Location services/4.document_parser-service
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -82,7 +82,7 @@ Chỉ tạo venv/cài dependencies lần đầu; lần sau activate rồi chạy
 ### 4. Parser worker
 
 ```powershell
-Set-Location sevices/4.document_parser-service
+Set-Location services/4.document_parser-service
 .\.venv\Scripts\Activate.ps1
 python -m celery -A app.workers.parse_worker.celery_app worker --loglevel=INFO --pool=solo --concurrency=1 --without-gossip --without-mingle --hostname=parser@%h
 ```
@@ -92,7 +92,7 @@ Windows dùng solo, xử lý từng job. Chưa đo tải 10 phiên. Restart cả
 ### 5. API Gateway — 3000
 
 ```powershell
-Set-Location sevices/1.api-gateway
+Set-Location services/1.api-gateway
 # Nếu chưa có .env: copy .env.example, điền SUPABASE_URL cùng project.
 npm.cmd start
 ```

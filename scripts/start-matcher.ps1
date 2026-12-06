@@ -1,7 +1,7 @@
 param([switch]$Restart, [switch]$Install)
 $ErrorActionPreference = 'Stop'
 $repoDir = Split-Path -Parent $PSScriptRoot
-$serviceDir = Join-Path $repoDir 'sevices/5.matching_gap-analysis'
+$serviceDir = Join-Path $repoDir 'services/5.matching_gap-analysis'
 $logDir = Join-Path $repoDir '.local/matcher'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $pythonPath = (Get-Command python.exe).Source

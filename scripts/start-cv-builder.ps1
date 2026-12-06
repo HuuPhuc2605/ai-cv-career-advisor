@@ -1,7 +1,7 @@
 param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
 $repoDir = Split-Path -Parent $PSScriptRoot
-$advisorEnv = Join-Path $repoDir 'sevices/6.advisor_chatbot-service/.env'
+$advisorEnv = Join-Path $repoDir 'services/6.advisor_chatbot-service/.env'
 if (-not (Test-Path -LiteralPath $advisorEnv)) { throw 'Configure Advisor .env first.' }
 $lines = [System.Collections.Generic.List[string]]::new()
 Get-Content -LiteralPath $advisorEnv -Encoding UTF8 | ForEach-Object { $lines.Add($_) }

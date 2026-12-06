@@ -209,7 +209,7 @@ Runtime dùng generate_document để chọn schema nội bộ: CV không sinh r
 
 ## Advisor integration — 2026-10-17
 
-Gói sevices/6.advisor_chatbot-service/migrations/202610170001_advisor.sql bổ sung
+Gói services/6.advisor_chatbot-service/migrations/202610170001_advisor.sql bổ sung
 hợp đồng đọc metadata parser_advisor_revisions(user,before) cho CV confirmed;
 không parse hoặc ghi revision. Advisor vẫn đọc chi tiết qua parser_history.
 Gói này dùng parser_lock_account và trigger dọn dữ liệu Advisor khi tombstone

@@ -36,7 +36,7 @@ Lượt PDF cloud cuối sau khi reload toàn bộ: Parser FAILED/LLM_QUOTA_EXHA
 - Frontend: build/typecheck PASS; Playwright4 tests PASS (mock API, không phải cloud E2E).
 - Cloud: read-only health/metadata, server-time recovery filter PASS; synthetic success2 lượt DOCX, quota failures ghi riêng. Fixture CV/Workflow/object/analysis/outbox chỉ thuộc IDs vừa tạo đã dọn; không xóa dữ liệu người dùng hoặc purge queue.
 
-Artifacts: `sevices/4.document_parser-service/docs/parser-cloud-smoke.json`; lượt đầu14,579s ghi trong output phiên và báo cáo này, file JSON ban đầu được ghi đè bởi lượt9,516s trước khi đổi sang append. Không thêm lại số đo vào artifact như thể được script ghi ban đầu.
+Artifacts: `services/4.document_parser-service/docs/parser-cloud-smoke.json`; lượt đầu14,579s ghi trong output phiên và báo cáo này, file JSON ban đầu được ghi đè bởi lượt9,516s trước khi đổi sang append. Không thêm lại số đo vào artifact như thể được script ghi ban đầu.
 
 ## Phạm vi và vòng rà soát
 

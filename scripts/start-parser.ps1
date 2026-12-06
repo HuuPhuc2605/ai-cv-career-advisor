@@ -1,7 +1,7 @@
 param([switch]$RestartApi, [switch]$RestartWorker)
 $ErrorActionPreference = 'Stop'
 $repoDir = Split-Path -Parent $PSScriptRoot
-$parserDir = Join-Path $repoDir 'sevices/4.document_parser-service'
+$parserDir = Join-Path $repoDir 'services/4.document_parser-service'
 $logDir = Join-Path $repoDir '.local/parser'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $pythonPath = (Get-Command python.exe).Source

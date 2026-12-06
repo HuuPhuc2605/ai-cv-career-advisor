@@ -78,7 +78,7 @@ for paragraph in doc.paragraphs:
         new_text = replace_text(text, PROSE_REPLACEMENTS)
 
     # Giữ nguyên các lệnh, đường dẫn và tên tệp; chỉ Việt hóa phần diễn giải.
-    if "python -m pytest" in text or ".py" in text or "architecture/" in text or "sevices/" in text:
+    if "python -m pytest" in text or ".py" in text or "architecture/" in text or "services/" in text:
         new_text = text.replace("test passed", "ca kiểm thử đạt")
         new_text = new_text.replace("warning", "cảnh báo")
         new_text = new_text.replace("Warning", "Cảnh báo")

@@ -1,4 +1,4 @@
-﻿# Xác thực Supabase qua User Service
+# Xác thực Supabase qua User Service
 
 Ngày chốt: 2026-10-02. Người dùng xác nhận phạm vi và chọn phương án 1. Trạng thái: backend User Service đã triển khai và kiểm thử; frontend chưa tích hợp. Chưa áp dụng migration/cấu hình email OTP hoặc kiểm chứng E2E Supabase thực tế.
 
@@ -72,9 +72,9 @@ Frontend chạy typecheck/build và kiểm thử auth cần thiết; kiểm tra 
 
 ## User Service Supabase — triển khai backend ngày 2026-10-02
 
-`sevices/3.user-service` đã chuyển auth và tài khoản sang Supabase Auth/PostgreSQL, bỏ MySQL/Redis/OTP-JWT tự quản lý và AWS avatar. Đã có đăng ký/xác minh/gửi lại, login, recovery, đổi mật khẩu, refresh/session qua cookie HttpOnly, logout local, hồ sơ và consent dùng UUID/RLS. API yêu cầu header chống CSRF và Origin allowlist; refresh token không trả trong JSON. Frontend chưa tích hợp.
+`services/3.user-service` đã chuyển auth và tài khoản sang Supabase Auth/PostgreSQL, bỏ MySQL/Redis/OTP-JWT tự quản lý và AWS avatar. Đã có đăng ký/xác minh/gửi lại, login, recovery, đổi mật khẩu, refresh/session qua cookie HttpOnly, logout local, hồ sơ và consent dùng UUID/RLS. API yêu cầu header chống CSRF và Origin allowlist; refresh token không trả trong JSON. Frontend chưa tích hợp.
 
-Migration và hướng dẫn: [User Service Supabase](../sevices/3.user-service/docs/supabase-setup.md). 23 kiểm thử backend mock/JWKS ký thật đạt; health 200 và Compose config hợp lệ. JWKS project thực tế là ES256. Kiểm tra chỉ đọc profiles/training_consents trả PGRST205: chưa sẵn sàng trong schema cache. Chưa áp dụng migration, cấu hình email OTP hoặc chạy E2E trên Supabase thật. Docker daemon chưa chạy nên chưa build/run image. Không tự di chuyển hoặc xóa database cũ.
+Migration và hướng dẫn: [User Service Supabase](../services/3.user-service/docs/supabase-setup.md). 23 kiểm thử backend mock/JWKS ký thật đạt; health 200 và Compose config hợp lệ. JWKS project thực tế là ES256. Kiểm tra chỉ đọc profiles/training_consents trả PGRST205: chưa sẵn sàng trong schema cache. Chưa áp dụng migration, cấu hình email OTP hoặc chạy E2E trên Supabase thật. Docker daemon chưa chạy nên chưa build/run image. Không tự di chuyển hoặc xóa database cũ.
 
 ## Tích hợp demo local ngày 2026-10-03
 

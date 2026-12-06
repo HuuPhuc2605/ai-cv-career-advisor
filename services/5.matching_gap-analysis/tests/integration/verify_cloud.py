@@ -25,8 +25,8 @@ from cvision_runtime.backend import Backend, PersistenceError
 
 def main():
     run=uuid.uuid4().hex
-    config=dotenv_values(ROOT/'sevices/5.matching_gap-analysis/.env')
-    parser=dotenv_values(ROOT/'sevices/4.document_parser-service/.env')
+    config=dotenv_values(ROOT/'services/5.matching_gap-analysis/.env')
+    parser=dotenv_values(ROOT/'services/4.document_parser-service/.env')
     url=config['SUPABASE_URL'].rstrip('/')
     secret=config['SUPABASE_SECRET_KEY']
     backend=Backend(url,secret)

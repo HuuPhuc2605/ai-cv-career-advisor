@@ -1,10 +1,10 @@
 # Rules Service 4 — Document Parser
 
-Áp dụng khi làm việc trong `sevices/4.document_parser-service/` hoặc thay đổi hợp đồng liên quan. Ngày 2026-10-07; phạm vi CV/JD và rules được người dùng xác nhận. [AGENTS của service](../../sevices/4.document_parser-service/AGENTS.md) trỏ tới file này; không giả định editor tự động nạp `.agents/rules`.
+Áp dụng khi làm việc trong `services/4.document_parser-service/` hoặc thay đổi hợp đồng liên quan. Ngày 2026-10-07; phạm vi CV/JD và rules được người dùng xác nhận. [AGENTS của service](../../services/4.document_parser-service/AGENTS.md) trỏ tới file này; không giả định editor tự động nạp `.agents/rules`.
 
 ## Tài liệu và hiện trạng
 
-Đọc [context](../learning/cv-jd-agent-context.md), [design](../../sevices/4.document_parser-service/architecture/04-document-parser-design.md), [contract](../../sevices/4.document_parser-service/architecture/04-document-parser-contract.md) và code trước sửa. Phân biệt code đang chạy, schema thực tế, target và đề xuất. `build_pipeline()` đã có wiring; thiếu config có thể ném lỗi, không còn stub luôn fail. Model hiện chưa có owner/JD/source/version extraction; không khẳng định schema cloud chỉ từ model/README.
+Đọc [context](../learning/cv-jd-agent-context.md), [design](../../services/4.document_parser-service/architecture/04-document-parser-design.md), [contract](../../services/4.document_parser-service/architecture/04-document-parser-contract.md) và code trước sửa. Phân biệt code đang chạy, schema thực tế, target và đề xuất. `build_pipeline()` đã có wiring; thiếu config có thể ném lỗi, không còn stub luôn fail. Model hiện chưa có owner/JD/source/version extraction; không khẳng định schema cloud chỉ từ model/README.
 
 ## Bất biến kiến trúc
 
@@ -31,7 +31,7 @@ Không log CV/JD/prompt/secret/signed URL; không commit dữ liệu cá nhân. 
 
 ## Kiểm chứng và cập nhật
 
-Tham chiếu [testcases](../../sevices/4.document_parser-service/docs/runtime-verification.md). Dùng unit tests có fixtures giả lập và integration cho DB/broker; kiểm tra các ranh giới crash/ACK/commit/confirm, retry attempt, quyền và xóa. Không gọi health xanh hoặc mock PASS là hoàn chỉnh. Đồng bộ contract, README, testcase và hai tài liệu context/design khi scope đổi; nêu rõ BLOCKED/NOT_RUN thay vì giả evidence.
+Tham chiếu [testcases](../../services/4.document_parser-service/docs/runtime-verification.md). Dùng unit tests có fixtures giả lập và integration cho DB/broker; kiểm tra các ranh giới crash/ACK/commit/confirm, retry attempt, quyền và xóa. Không gọi health xanh hoặc mock PASS là hoàn chỉnh. Đồng bộ contract, README, testcase và hai tài liệu context/design khi scope đổi; nêu rõ BLOCKED/NOT_RUN thay vì giả evidence.
 
 ## Upload/JSON update - 2026-10-07
 

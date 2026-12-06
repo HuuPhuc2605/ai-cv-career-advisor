@@ -1,8 +1,8 @@
 # Service 6 — triển khai và kiểm chứng 2026-10-17
 
 Đã hiện thực [thiết kế Advisor](../architecture/advisor-chatbot-design.md),
-[hợp đồng REST](../sevices/6.advisor_chatbot-service/architecture/06-advisor-chatbot-contract.md)
-và [runbook](../sevices/6.advisor_chatbot-service/README.md).
+[hợp đồng REST](../services/6.advisor_chatbot-service/architecture/06-advisor-chatbot-contract.md)
+và [runbook](../services/6.advisor_chatbot-service/README.md).
 
 ## Thay đổi
 
@@ -38,7 +38,7 @@ mọi CV/JD hoặc chất lượng/sức tải dài hạn. `humanReviewed=false`
 
 ## Bước triển khai còn cần môi trường
 
-Review/áp [SQL001](../sevices/6.advisor_chatbot-service/migrations/202610170001_advisor.sql)
+Review/áp [SQL001](../services/6.advisor_chatbot-service/migrations/202610170001_advisor.sql)
 trên project Supabase trước khi chạy Advisor thật. Chưa gửi CV thật, chưa thay
 schema cloud, chưa thay stack frontend/Gateway đang chạy. `.env` Advisor local
 được tạo từ cấu hình Supabase/Gemini Parser đang có, file gốc giữ nguyên; file

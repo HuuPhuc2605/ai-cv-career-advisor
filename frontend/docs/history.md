@@ -10,4 +10,4 @@ Thiết kế tiếp nối Alexandria/Stitch: headline serif, bảng dòng/card, 
 
 Kiểm chứng: Parser122, Matcher56, Gateway5, frontend15 tests PASS; frontend build PASS. SQL PostgreSQL16 thật trong database history_test riêng: migration/owner/cursor tie/exact job/revision/superseded/deletion/tombstone/grant PASS. Browser toàn bộ21 cases PASS (22,2s), bao gồm history sau UX fixes và hai mode matching. API mock synthetic; cloud chưa nghiệm thu khi migrations chưa được người dùng áp dụng. Ảnh tại `.local/ui-review/history`. Judge độc lập đã chỉ ra selected extraction chưa rõ/raw English/inline action/UNKNOWN; đã sửa và rerender, bản final audit ghi trong báo cáo hoàn tất.
 
-Vận hành và giới hạn: `../../sevices/4.document_parser-service/docs/history.md`. Chưa xóa lẻ, download file gốc, so sánh score khác rubric hoặc benchmark p95/10phiên.
+Vận hành và giới hạn: `../../services/4.document_parser-service/docs/history.md`. Chưa xóa lẻ, download file gốc, so sánh score khác rubric hoặc benchmark p95/10phiên.

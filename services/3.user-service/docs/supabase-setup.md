@@ -7,7 +7,7 @@ Trạng thái: backend đã triển khai; chưa áp dụng migration hoặc ki�
 Node.js 22 LTS được dùng trong Docker; cần Node.js 20.19+ nếu chạy local với jose 6.
 
 ```powershell
-Set-Location sevices/3.user-service
+Set-Location services/3.user-service
 Copy-Item .env.example .env
 # Điền SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY và SUPABASE_JWKS_URL vào .env.
 npm ci

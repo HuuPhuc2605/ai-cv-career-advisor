@@ -4,6 +4,6 @@ FROM ${MATCHER_BASE}
 USER root
 COPY packages /opt/packages
 RUN pip install --no-cache-dir --no-deps --no-build-isolation /opt/packages
-COPY sevices/5.matching_gap-analysis/app/admin_api.py /opt/matcher/app/admin_api.py
-COPY sevices/5.matching_gap-analysis/app/jd_main.py /opt/matcher/app/jd_main.py
+COPY services/5.matching_gap-analysis/app/admin_api.py /opt/matcher/app/admin_api.py
+COPY services/5.matching_gap-analysis/app/jd_main.py /opt/matcher/app/jd_main.py
 USER matcher

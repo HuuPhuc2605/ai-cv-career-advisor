@@ -8,19 +8,19 @@ Lõi runtime: `jd_matcher.py` giữ truy hồi/aggregation; `requirement_verifie
 
 Trong service5 chạy `python -m pytest -q`.
 
-Từ root, chuẩn bị model nếu chưa có: `python sevices/5.matching_gap-analysis/scripts/prepare_model.py --output .local/models/multilingual-e5-small` (cần mạng lần đầu). Artifact revision/hash được kiểm tra; runtime offline.
+Từ root, chuẩn bị model nếu chưa có: `python services/5.matching_gap-analysis/scripts/prepare_model.py --output .local/models/multilingual-e5-small` (cần mạng lần đầu). Artifact revision/hash được kiểm tra; runtime offline.
 
-Chạy `python sevices/5.matching_gap-analysis/scripts/evaluate_matching.py --model-path .local/models/multilingual-e5-small --output .local/matcher/accuracy-development-report.json`.
+Chạy `python services/5.matching_gap-analysis/scripts/evaluate_matching.py --model-path .local/models/multilingual-e5-small --output .local/matcher/accuracy-development-report.json`.
 
 Dataset `tests/evaluation/development.json` có16 ca synthetic, family riêng và nhãn draft; `humanReviewed=false`. Báo cáo baseline/candidate gồm confusion matrix, macro-F1, false-met, missed-met, citation validity, supported-condition coverage, nhóm ngôn ngữ/điều kiện, latency inference và dataset SHA256. Không coi đây là held-out hoặc accuracy production. Đội đồ án cần duyệt nhãn và tạo tập held-out khác family trước khi tạo biến thể; đánh giá lại không chỉnh quy tắc theo held-out. Kích thước/ngưỡng rollout chất lượng cần chốt với người duyệt.
 
 ## Integration thật ở local
 
-Từ root chạy `docker compose -f sevices/5.matching_gap-analysis/compose.integration.yaml up -d`, sau đó trong service5 chạy `python tests/integration/verify_v2.py`. Script chỉ áp migration vào DB fixture tách biệt. LocalTransport map HTTPS synthetic origin vào loopback PostgREST để cùng Backend/RPC code chạy, không bỏ validation HTTPS production. Kiểm tra cả hai mode, E5 thật, RabbitMQ, replay, ownership, claim race, outbox, superseded và tombstone. Đóng fixture bằng Compose down sau khi xong.
+Từ root chạy `docker compose -f services/5.matching_gap-analysis/compose.integration.yaml up -d`, sau đó trong service5 chạy `python tests/integration/verify_v2.py`. Script chỉ áp migration vào DB fixture tách biệt. LocalTransport map HTTPS synthetic origin vào loopback PostgREST để cùng Backend/RPC code chạy, không bỏ validation HTTPS production. Kiểm tra cả hai mode, E5 thật, RabbitMQ, replay, ownership, claim race, outbox, superseded và tombstone. Đóng fixture bằng Compose down sau khi xong.
 
 ## Image ứng viên và rollout
 
-Build tại root: `docker build -f sevices/5.matching_gap-analysis/Dockerfile -t cvision-matcher:accuracy-v3 .`. Model/wheel cache được prepare tại local để build; image hoàn tất chứa model và dependencies, máy deploy không cần cache cá nhân. Registry lưu image; deploy dùng digest bất biến và env của môi trường. Không gửi secret vào build context.
+Build tại root: `docker build -f services/5.matching_gap-analysis/Dockerfile -t cvision-matcher:accuracy-v3 .`. Model/wheel cache được prepare tại local để build; image hoàn tất chứa model và dependencies, máy deploy không cần cache cá nhân. Registry lưu image; deploy dùng digest bất biến và env của môi trường. Không gửi secret vào build context.
 
 Kiểm thử đúng image, không mạng/cloud: `docker run --rm --network none --entrypoint python cvision-matcher:accuracy-v3 scripts/evaluate_matching.py --model-path /opt/model --output /tmp/evaluation.json`.
 

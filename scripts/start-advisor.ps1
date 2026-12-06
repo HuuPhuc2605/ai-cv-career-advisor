@@ -1,6 +1,6 @@
 param([int]$Port = 8003)
 $ErrorActionPreference = 'Stop'
-$serviceDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'sevices/6.advisor_chatbot-service'
+$serviceDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'services/6.advisor_chatbot-service'
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
   throw "Port $Port is already in use; reuse or stop its current owner first."
 }

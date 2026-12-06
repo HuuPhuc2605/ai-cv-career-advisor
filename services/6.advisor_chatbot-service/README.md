@@ -21,8 +21,8 @@ matching inputs đã có. Không chạy `data.sql` thay migration.
 
 ```powershell
 python -m pip install -e ./packages
-python -m pip install -r ./sevices/6.advisor_chatbot-service/requirements.txt
-Set-Location ./sevices/6.advisor_chatbot-service
+python -m pip install -r ./services/6.advisor_chatbot-service/requirements.txt
+Set-Location ./services/6.advisor_chatbot-service
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8003 --no-access-log
 ```
 

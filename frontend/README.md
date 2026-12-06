@@ -7,7 +7,7 @@ See [complete local runbook](../LOCAL_DEMO_README.md). Authenticated UI now uses
 
 React + TypeScript + Vite. Login/register/OTP/recovery, hồ sơ, consent và đổi mật khẩu gọi User Service thật qua proxy local. CV/AI/chat/phiên bản vẫn là demo dữ liệu mẫu.
 
-Hướng dẫn đầy đủ: [Demo local](docs/local-demo.md), [thiết kế frontend](docs/frontend-design.md), [User Service](../sevices/3.user-service/docs/supabase-setup.md).
+Hướng dẫn đầy đủ: [Demo local](docs/local-demo.md), [thiết kế frontend](docs/frontend-design.md), [User Service](../services/3.user-service/docs/supabase-setup.md).
 
 Từ repository:
 

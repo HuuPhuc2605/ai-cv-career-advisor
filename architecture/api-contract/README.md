@@ -13,7 +13,7 @@
 
 | Khu vực | Nguồn hiện tại | Contract chuẩn |
 |---|---|---|
-| Gateway | `sevices/1.api-gateway/architecture/01-api-gateway-contract.md` | `public/gateway.openapi.yaml` |
+| Gateway | `services/1.api-gateway/architecture/01-api-gateway-contract.md` | `public/gateway.openapi.yaml` |
 | Admin | `architecture/admin-api-contract.md` | `public/admin.openapi.yaml` |
 | Workflow/Parser/Matcher | contract riêng và RabbitMQ | `events/asyncapi.yaml` |
 | CV Builder | `architecture/cv-builder-api-contract.md` | service contract + shared schemas |

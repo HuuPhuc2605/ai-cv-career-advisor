@@ -25,7 +25,7 @@ $adminBaseId = docker image inspect $BaseImage --format '{{.Id}}'
 if ($LASTEXITCODE -ne 0) { throw 'Base image unavailable' }
 docker image tag $adminBaseId cvision-matcher:admin-base
 if ($LASTEXITCODE -ne 0) { throw 'Cannot tag verified local base' }
-docker build -f (Join-Path $adminRoot 'sevices/5.matching_gap-analysis/Dockerfile.admin') --build-arg MATCHER_BASE=cvision-matcher:admin-base -t cvision-matcher:admin $adminRoot
+docker build -f (Join-Path $adminRoot 'services/5.matching_gap-analysis/Dockerfile.admin') --build-arg MATCHER_BASE=cvision-matcher:admin-base -t cvision-matcher:admin $adminRoot
 if ($LASTEXITCODE -ne 0) { throw 'Admin Matcher build failed' }
 $adminBuiltHash = docker run --rm --entrypoint python cvision-matcher:admin -c $adminHashCode
 if ($LASTEXITCODE -ne 0 -or $adminBuiltHash -ne $adminLiveHash) { throw 'Built core/model differs from deployed Matcher' }

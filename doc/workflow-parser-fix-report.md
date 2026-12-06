@@ -7,7 +7,7 @@ Service 2 giữ nhiệm vụ điều phối trạng thái/retry và phát comman
 - Parser: **70 PASS**, `python -m pytest -q -p no:cacheprovider`.
 - Workflow: **27 PASS, 3 SKIPPED**, `npm.cmd test`, JDK 17, BUILD SUCCESS. Hai test AWS và test Workflow–Parser live chưa chạy.
 - Cloud thiếu `workflow_outbox` (404/PGRST205). Parser health cũ chưa có `contractVersion: 2`; worker hiện tại chưa tiêu thụ queue mới. **Chưa nghiệm thu E2E sau sửa.**
-- PDF thật và DOCX giả lập đã PASS component integration ở lượt trước; không thay thế E2E state/persistence/broker. Xem [báo cáo cloud](sevices/4.document_parser-service/docs/document-cloud-test-results.md).
+- PDF thật và DOCX giả lập đã PASS component integration ở lượt trước; không thay thế E2E state/persistence/broker. Xem [báo cáo cloud](services/4.document_parser-service/docs/document-cloud-test-results.md).
 
 ## Thay đổi
 
@@ -28,9 +28,9 @@ Service 2 giữ nhiệm vụ điều phối trạng thái/retry và phát comman
 
 ## Migration cần duyệt — chưa áp dụng cloud
 
-1. [Workflow 003](sevices/2.workflow-orchestrator/supabase/migrations/202610070003_runtime_outbox.sql): tạo outbox, trigger retry/command/notification; xử lý trigger audit và foreign key legacy tới public.users. Có thay đổi timestamp/schema; cần đọc toàn bộ file và đối chiếu schema dev.
-2. [Workflow 004](sevices/2.workflow-orchestrator/supabase/migrations/202610070004_runtime_guards.sql): health RPC xác minh bảng/trigger và guard RPC create/transition.
-3. [Parser 003](sevices/4.document_parser-service/migrations/202610070003_parser_consistency.sql): thay RPC để fence job stale, health contractVersion 2, backfill generation cho job cùng thế hệ. Nhánh deletion nằm trong định nghĩa RPC; áp dụng migration không gọi nhánh xóa đó.
+1. [Workflow 003](services/2.workflow-orchestrator/supabase/migrations/202610070003_runtime_outbox.sql): tạo outbox, trigger retry/command/notification; xử lý trigger audit và foreign key legacy tới public.users. Có thay đổi timestamp/schema; cần đọc toàn bộ file và đối chiếu schema dev.
+2. [Workflow 004](services/2.workflow-orchestrator/supabase/migrations/202610070004_runtime_guards.sql): health RPC xác minh bảng/trigger và guard RPC create/transition.
+3. [Parser 003](services/4.document_parser-service/migrations/202610070003_parser_consistency.sql): thay RPC để fence job stale, health contractVersion 2, backfill generation cho job cùng thế hệ. Nhánh deletion nằm trong định nghĩa RPC; áp dụng migration không gọi nhánh xóa đó.
 
 Các migration 001/002 của từng service là điều kiện trước. Sau khi được duyệt: Workflow 003 → 004; Parser 003. Backup, đối chiếu constraint/trigger và chạy qua Supabase SQL Editor. Không dùng data.sql thay migration. File SQL gộp không được tạo do auto-review từ chối; chưa thực hiện DDL cloud.
 
@@ -63,7 +63,7 @@ Quy trình logic-fix-all thực hiện bằng truy vết code và tests. LogicSc
 
 ## Workflow DB approval update ? 2026-10-07
 
-User approved Workflow DB changes after the initial auto-review rejection. Prepared [Workflow-only atomic SQL bundle](sevices/2.workflow-orchestrator/supabase/workflow-runtime-approved.sql) from migrations 003/004 and [read-only verification](sevices/2.workflow-orchestrator/supabase/verify-runtime-schema.sql). This supersedes the earlier statement that no combined file exists: no Workflow+Parser combined file exists; the new bundle contains Workflow only. SQL syntax passed pglast. No remote DDL was executed: current environment provides Data API credentials, but no SQL management tool or PostgreSQL connection. Apply the entire Workflow bundle in Supabase SQL Editor, then run verification; health must return ready/contractVersion 2. Parser DB changes are not covered by this approval.
+User approved Workflow DB changes after the initial auto-review rejection. Prepared [Workflow-only atomic SQL bundle](services/2.workflow-orchestrator/supabase/workflow-runtime-approved.sql) from migrations 003/004 and [read-only verification](services/2.workflow-orchestrator/supabase/verify-runtime-schema.sql). This supersedes the earlier statement that no combined file exists: no Workflow+Parser combined file exists; the new bundle contains Workflow only. SQL syntax passed pglast. No remote DDL was executed: current environment provides Data API credentials, but no SQL management tool or PostgreSQL connection. Apply the entire Workflow bundle in Supabase SQL Editor, then run verification; health must return ready/contractVersion 2. Parser DB changes are not covered by this approval.
 
 ## Real login/upload/JSON delivery update - 2026-10-07
 

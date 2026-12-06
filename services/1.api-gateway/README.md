@@ -28,7 +28,7 @@ Thêm /api/chat/contexts (GET), /api/chat/sessions (GET/POST),
 /api/chat/sessions/{UUID} (GET/DELETE), /api/chat/sessions/{UUID}/messages (POST)
 đến Advisor8003, host/port cấu hình ADVISOR_SERVICE_HOST/PORT. JWT, Origin,
 64KB body limit và no-store giữ nguyên; không expose internal/RPC/WebSocket.
-Xem sevices/6.advisor_chatbot-service/README.md từ root. Cần SQL Advisor001 trước
+Xem services/6.advisor_chatbot-service/README.md từ root. Cần SQL Advisor001 trước
 khi khởi động dùng thật; các ghi chú chưa có chat phía trên là lịch sử.
 
 

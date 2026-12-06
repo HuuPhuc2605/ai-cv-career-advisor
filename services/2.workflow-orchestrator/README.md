@@ -51,7 +51,7 @@ Không cần `npm install` cho Service 2 vì launcher không có dependency npm.
 Chạy từ root repository:
 
 ```powershell
-Set-Location sevices/2.workflow-orchestrator
+Set-Location services/2.workflow-orchestrator
 if (-not (Test-Path .env)) {
   Copy-Item .env.example .env
 }

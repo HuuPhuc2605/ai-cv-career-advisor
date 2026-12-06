@@ -31,10 +31,10 @@ CREATE TABLE workflow_jd_inputs(task_id text,cv_revision_id text,jd_revision_id 
 CREATE TABLE matcher_jd_runs(task_id text,user_id text,attempt int,state text,result jsonb,error_code text);
 CREATE TABLE matcher_catalog_versions(id text,title text);
 ''')
-runtime = (ROOT/'sevices/5.matching_gap-analysis/migrations/202610140003_runtime.sql').read_text(encoding='utf-8')
+runtime = (ROOT/'services/5.matching_gap-analysis/migrations/202610140003_runtime.sql').read_text(encoding='utf-8')
 sql(runtime[runtime.index('CREATE OR REPLACE FUNCTION public.matcher_jd_read'):runtime.index('CREATE OR REPLACE FUNCTION public.matcher_jd_health')])
-for migration in ['sevices/4.document_parser-service/migrations/202610150007_history.sql',
-                  'sevices/5.matching_gap-analysis/migrations/202610150004_history.sql']:
+for migration in ['services/4.document_parser-service/migrations/202610150007_history.sql',
+                  'services/5.matching_gap-analysis/migrations/202610150004_history.sql']:
     sql((ROOT/migration).read_text(encoding='utf-8'))
     print('Migration PASS:', migration)
 sql('''

@@ -5,8 +5,8 @@ Phạm vi: lịch sử tài liệu, job trích xuất và kết quả matching t
 ## Rollout
 
 1. Review rồi chạy SQL trong Supabase SQL Editor, đúng thứ tự:
-   - `sevices/4.document_parser-service/migrations/202610150007_history.sql`
-   - `sevices/5.matching_gap-analysis/migrations/202610150004_history.sql`
+   - `services/4.document_parser-service/migrations/202610150007_history.sql`
+   - `services/5.matching_gap-analysis/migrations/202610150004_history.sql`
 2. Probe RPC history bằng owner thử nghiệm: trả items rỗng thay vì PGRST202. Không dùng owner thật hoặc in JSON tài liệu.
 3. Chạy `powershell -File scripts/deploy-history.ps1` từ root: probe migrations trước, build/deploy Parser API/worker, Matcher, Gateway rồi frontend. Script dừng nếu schema thiếu. Matcher dùng `Dockerfile.history` overlay trên image cũ, chỉ thêm API/cursor, giữ core model đã deploy. Parser readiness chỉ yêu cầu schema upload cốt lõi. Khi thiếu đúng RPC lịch sử (404/PGRST202), upload vẫn thành công và bỏ qua tên hiển thị kèm cảnh báo không chứa dữ liệu cá nhân; các lỗi DB khác vẫn trả lỗi. API lịch sử trả503 cho đến khi áp migration007. Tên gốc của lượt upload trong giai đoạn này không được khôi phục tự động.
 4. Mở Lịch sử sau đăng nhập; tài liệu cũ có tên thay thế theo loại/ID vì trước đây không lưu tên gốc. Không đổi hoặc suy đoán tên file cũ. Upload mới lưu display filename một lần; cùng hash replay/dedup giữ tên đầu tiên.

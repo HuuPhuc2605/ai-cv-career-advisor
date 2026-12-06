@@ -39,7 +39,7 @@ Mẫu12.071s/2.563s không phải p95/SLO upload. Tất cả dữ liệu/account
 | Cloud matching flow |Hai mode COMPLETED, JWT/owner/replay/history/outbox confirm PASS|
 
 Evidence máy: `.local/matcher/verification.json`, `.local/matcher/cloud-verification.json`.
-Runbook/migration: `sevices/5.matching_gap-analysis/README.md`.
+Runbook/migration: `services/5.matching_gap-analysis/README.md`.
 
 ## Docker và giới hạn
 

@@ -8,12 +8,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DEFAULT_TIMEOUT=120 \
     PIP_RETRIES=8
 
-COPY sevices/4.document_parser-service/requirements.txt .
+COPY services/4.document_parser-service/requirements.txt .
 RUN pip install --no-cache-dir --prefer-binary --timeout 120 --retries 8 -r requirements.txt
 
 COPY packages /opt/packages
 RUN pip install --no-cache-dir --no-deps --timeout 120 --retries 8 /opt/packages
-COPY sevices/4.document_parser-service/app ./app
+COPY services/4.document_parser-service/app ./app
 RUN useradd --create-home parser && chown -R parser:parser /app
 USER parser
 

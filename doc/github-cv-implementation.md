@@ -48,8 +48,8 @@ thêm secret. Chưa chạy GitHub public/private/organization thật, Gemini th�
 tính năng này, human quality evaluation hoặc benchmark10users/2phút. Chưa xác
 minh matching ngữ nghĩa song ngữ ngoài fixture; local coverage chỉ từ khóa.
 
-Để bật thật: áp `sevices/6.advisor_chatbot-service/migrations/202610170002_github.sql`
-sau001, tạo App/cấu hình theo `sevices/6.advisor_chatbot-service/docs/github-setup.md`,
+Để bật thật: áp `services/6.advisor_chatbot-service/migrations/202610170002_github.sql`
+sau001, tạo App/cấu hình theo `services/6.advisor_chatbot-service/docs/github-setup.md`,
 chuẩn bị env Docker lại và recreate Advisor/worker. Không cần chạy lại001.
 
 ## Chẩn đoán persistence GitHub — 2026-10-17

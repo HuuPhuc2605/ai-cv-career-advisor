@@ -431,9 +431,9 @@ Trước buổi báo cáo cần chạy checklist trong `LOCAL_DEMO_README.md`, k
 - [Thiết kế CV/JD và các cập nhật scope/runtime](architecture/cv-jd-agent-design.md).
 - [Runbook demo hiện tại và giới hạn kiểm chứng](LOCAL_DEMO_README.md).
 - [ADR service-based](architecture/ARD/ADR-001-service-based.md), [pipeline](architecture/ARD/ADR-002-pipeline.md), [RabbitMQ](architecture/ARD/ADR-003-rabbitmq.md), [matching](architecture/ARD/ADR-004-bert-matching.md). Đối chiếu ghi chú runtime mới khi ADR cũ lệch implementation.
-- [Workflow README](sevices/2.workflow-orchestrator/README.md) và [ParseEventListener](sevices/2.workflow-orchestrator/src/main/java/com/aicv/workflow/listener/ParseEventListener.java).
-- [Parser pipeline](sevices/4.document_parser-service/app/pipeline.py) và [hướng dẫn runtime](sevices/4.document_parser-service/docs/runtime-implementation.md).
-- [Matcher runtime](sevices/5.matching_gap-analysis/app/main.py), [semantic matcher](sevices/5.matching_gap-analysis/app/services/bert_semantic_matcher.py), [scoring](sevices/5.matching_gap-analysis/app/services/matching_engine.py), [gap](sevices/5.matching_gap-analysis/app/services/gap_analysis.py).
-- [Advisor contract](sevices/6.advisor_chatbot-service/architecture/06-advisor-chatbot-contract.md). Hợp đồng chat cũ cần cập nhật cho phạm vi agent chỉnh sửa đã chốt.
+- [Workflow README](services/2.workflow-orchestrator/README.md) và [ParseEventListener](services/2.workflow-orchestrator/src/main/java/com/aicv/workflow/listener/ParseEventListener.java).
+- [Parser pipeline](services/4.document_parser-service/app/pipeline.py) và [hướng dẫn runtime](services/4.document_parser-service/docs/runtime-implementation.md).
+- [Matcher runtime](services/5.matching_gap-analysis/app/main.py), [semantic matcher](services/5.matching_gap-analysis/app/services/bert_semantic_matcher.py), [scoring](services/5.matching_gap-analysis/app/services/matching_engine.py), [gap](services/5.matching_gap-analysis/app/services/gap_analysis.py).
+- [Advisor contract](services/6.advisor_chatbot-service/architecture/06-advisor-chatbot-contract.md). Hợp đồng chat cũ cần cập nhật cho phạm vi agent chỉnh sửa đã chốt.
 
 Tệp `.agent/learning/cv-jd-agent-context.md` được chỉ định trong hướng dẫn repository không tìm thấy tại thời điểm đọc. Nhiệm vụ này chỉ tạo tài liệu báo cáo và kế hoạch; đã dùng bản thiết kế tổng hợp hiện có để đối chiếu, không sửa code hoặc scope.

@@ -3,9 +3,9 @@
 ## Cấu trúc dự án
 
 - `architecture/`: kiến trúc, giao tiếp, cơ sở dữ liệu, chiến lược kiểm thử; `ARD/` chứa các ADR.
-- `sevices/`: các service đánh số 1–6. Giữ nguyên cách viết đường dẫn này.
-- `sevices/3.user-service/src/`: Node.js/Express, chia thành routes, controllers, services, repositories, middlewares, config và utils. Avatar cục bộ nằm trong `uploads/`.
-- `sevices/4.document_parser-service/app/`: Python/FastAPI, pipeline Celery, schemas, workers và tích hợp lưu trữ; `tests/` chứa kiểm thử.
+- `services/`: các service đánh số 1–6. Giữ nguyên cách viết đường dẫn này.
+- `services/3.user-service/src/`: Node.js/Express, chia thành routes, controllers, services, repositories, middlewares, config và utils. Avatar cục bộ nằm trong `uploads/`.
+- `services/4.document_parser-service/app/`: Python/FastAPI, pipeline Celery, schemas, workers và tích hợp lưu trữ; `tests/` chứa kiểm thử.
 - Các service 1, 2, 5, 6 hiện chủ yếu chứa `instruct/` và hợp đồng trong `architecture/`. `data.sql` là schema khái niệm, cần đối chiếu trước khi áp dụng.
 
 ## Cài đặt và chạy
@@ -15,7 +15,7 @@ Chạy lệnh trong thư mục service tương ứng; dùng Node.js 20+ và Pyth
 User Service:
 
 ```powershell
-Set-Location sevices/3.user-service
+Set-Location services/3.user-service
 npm ci
 npm start
 ```
@@ -25,7 +25,7 @@ npm start
 Document Parser:
 
 ```powershell
-Set-Location sevices/4.document_parser-service
+Set-Location services/4.document_parser-service
 python -m pip install -r requirements.txt
 uvicorn app.main:app --port 8001
 ```

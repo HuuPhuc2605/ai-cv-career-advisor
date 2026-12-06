@@ -1,0 +1,110 @@
+name: cvision-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  source-layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject stale service path
+        shell: bash
+        run: |
+          if git grep -n 'sevices/' -- ':!*.png' ':!*.pdf' ':!*.woff2' ':!*.ttf'; then
+            echo 'Found stale sevices/ path; use services/.' >&2
+            exit 1
+          fi
+      - name: Validate production Compose template
+        shell: bash
+        run: |
+          test -f deploy/gcp/compose.production.yaml
+          test -f deploy/gcp/.env.production.example
+          test -f deploy/gcp/README.md
+
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: frontend
+            path: frontend
+            install: npm ci
+            command: npm test && npm run build
+          - name: api-gateway
+            path: services/1.api-gateway
+            install: npm install --ignore-scripts
+            command: npm test
+          - name: user-service
+            path: services/3.user-service
+            install: npm ci
+            command: npm test
+    name: node-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            services/3.user-service/package-lock.json
+      - name: Install dependencies
+        working-directory: ${{ matrix.path }}
+        run: ${{ matrix.install }}
+      - name: Test and build
+        working-directory: ${{ matrix.path }}
+        run: ${{ matrix.command }}
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: parser
+            path: services/4.document_parser-service
+            requirements: services/4.document_parser-service/requirements.txt
+          - name: matcher
+            path: services/5.matching_gap-analysis
+            requirements: services/5.matching_gap-analysis/requirements-runtime.lock
+          - name: advisor
+            path: services/6.advisor_chatbot-service
+            requirements: services/6.advisor_chatbot-service/requirements.txt
+          - name: cv-builder
+            path: services/7.cv-builder-service
+            requirements: services/7.cv-builder-service/requirements.txt
+    name: python-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ${{ matrix.requirements }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./packages
+          python -m pip install -r "${{ matrix.requirements }}"
+          python -m pip install 'pytest>=8,<9' 'pytest-asyncio>=0.24,<1'
+      - name: Run tests
+        run: python -m pytest -q "${{ matrix.path }}"
+
+  workflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run Workflow tests
+        working-directory: services/2.workflow-orchestrator
+        run: mvn -B test

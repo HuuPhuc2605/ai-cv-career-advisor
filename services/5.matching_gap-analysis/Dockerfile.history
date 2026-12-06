@@ -2,6 +2,6 @@
 ARG BASE_IMAGE=cvision-matcher:pre-history-20261015
 FROM ${BASE_IMAGE}
 USER root
-COPY sevices/5.matching_gap-analysis/app/jd_main.py ./app/jd_main.py
+COPY services/5.matching_gap-analysis/app/jd_main.py ./app/jd_main.py
 COPY packages/cvision_runtime/history.py /usr/local/lib/python3.12/site-packages/cvision_runtime/history.py
 USER matcher

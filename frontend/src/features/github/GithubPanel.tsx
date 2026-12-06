@@ -65,7 +65,7 @@ export function GithubPanel({ callback, onCallbackDone, onChat, active=true }: {
     <div className="page-heading"><div><span className="eyebrow">BẰNG CHỨNG DỰ ÁN</span><h1>Đối chiếu GitHub với CV</h1><p>Tìm phần kinh nghiệm bạn có thể đã bỏ sót. Mọi gợi ý cần bạn kiểm tra và tự sao chép.</p></div></div>
     {error && <p role="alert" className="match-error">{error}</p>}
     {!status && !error && <p role="status">Đang kiểm tra liên kết…</p>}
-    {status && !status.configured && <div className="panel"><h2>Chưa cấu hình GitHub App</h2><p>Tính năng đã có giao diện; cần tạo App, điền cấu hình backend và áp migration GitHub trước khi liên kết thật.</p><p>Hướng dẫn: sevices/6.advisor_chatbot-service/docs/github-setup.md</p></div>}
+    {status && !status.configured && <div className="panel"><h2>Chưa cấu hình GitHub App</h2><p>Tính năng đã có giao diện; cần tạo App, điền cấu hình backend và áp migration GitHub trước khi liên kết thật.</p><p>Hướng dẫn: services/6.advisor_chatbot-service/docs/github-setup.md</p></div>}
     {status?.configured && <>
       <div className="panel github-toolbar"><div><h2>{status.connected?`Đã liên kết ${status.login}`:'Liên kết tài khoản GitHub'}</h2><p>App chỉ đọc repo được cấp quyền. Token tối đa 8 giờ; hết hạn cần liên kết lại.</p></div>
         {status.installationUrl && <a className="button secondary" href={status.installationUrl} target="_blank" rel="noreferrer">Cài App / cấp quyền repo</a>}

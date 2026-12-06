@@ -2,11 +2,11 @@
 
 Phạm vi được người dùng xác nhận ngày 2026-10-07: pipeline C3, CV/JD Việt–Anh, độ tin cậy, quyền dữ liệu và rules/AGENTS. Lượt này hoàn tất tài liệu; các checkbox runtime dưới đây chưa triển khai.
 
-Cập nhật sau yêu cầu code: đã triển khai runtime CV tương thích Workflow, job/outbox/lease/retry, extraction/evidence, file security, API auth/revision/deletion và readiness. [Chi tiết và phần còn mở](sevices/4.document_parser-service/docs/runtime-implementation.md). Checkbox giữ tiêu chí nghiệm thu toàn scope: chưa đánh dấu hoàn tất khi DB/E2E hoặc phần phối hợp JD/xác nhận/Gateway/Matcher chưa đạt.
+Cập nhật sau yêu cầu code: đã triển khai runtime CV tương thích Workflow, job/outbox/lease/retry, extraction/evidence, file security, API auth/revision/deletion và readiness. [Chi tiết và phần còn mở](services/4.document_parser-service/docs/runtime-implementation.md). Checkbox giữ tiêu chí nghiệm thu toàn scope: chưa đánh dấu hoàn tất khi DB/E2E hoặc phần phối hợp JD/xác nhận/Gateway/Matcher chưa đạt.
 
-Persistence mới đã xác nhận/triển khai: Supabase PostgREST/RPC cùng project Service 2/3; [setup](sevices/4.document_parser-service/docs/supabase-setup.md), migration 001+002 chưa áp dụng cloud. Data API metadata đã truy cập được; bảng parser_* chưa có, RPC health 404/PGRST202. 48 tests Parser local đạt; không còn cần DATABASE_URL cho runtime. Việc 2 bao gồm review/ap dụng RPC và kiểm chứng transaction thật, không đánh dấu hoàn tất chỉ bằng mock.
+Persistence mới đã xác nhận/triển khai: Supabase PostgREST/RPC cùng project Service 2/3; [setup](services/4.document_parser-service/docs/supabase-setup.md), migration 001+002 chưa áp dụng cloud. Data API metadata đã truy cập được; bảng parser_* chưa có, RPC health 404/PGRST202. 48 tests Parser local đạt; không còn cần DATABASE_URL cho runtime. Việc 2 bao gồm review/ap dụng RPC và kiểm chứng transaction thật, không đánh dấu hoàn tất chỉ bằng mock.
 
-Thiết kế: [Parser](sevices/4.document_parser-service/architecture/04-document-parser-design.md). Hiện trạng: [audit](sevices/4.document_parser-service/architecture/04-document-parser-audit.md). Kiểm chứng: [testcases](sevices/4.document_parser-service/docs/runtime-verification.md).
+Thiết kế: [Parser](services/4.document_parser-service/architecture/04-document-parser-design.md). Hiện trạng: [audit](services/4.document_parser-service/architecture/04-document-parser-audit.md). Kiểm chứng: [testcases](services/4.document_parser-service/docs/runtime-verification.md).
 
 ## Công việc theo thứ tự
 

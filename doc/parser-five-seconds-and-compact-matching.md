@@ -8,7 +8,7 @@ Người dùng xác nhận mục tiêu CV/JD không quá 5 giây và thu gọn m
 | --- | ---: | ---: | ---: | ---: |
 | Thời gian | 2,609s | 2,281s | 1,766s | 1,609s |
 
-Các ca đạt kiểm tra kỹ năng Python/FastAPI/SQL, exact evidence và các mục CV hoặc requirements JD. Một mẫu mỗi tổ hợp; không phải p95, quality evaluation độc lập hoặc latency upload đến UI. Script `sevices/4.document_parser-service/scripts/benchmark_five_seconds.py` trả mã lỗi nếu quality fail hoặc vượt 5s. Metadata tại `.local/parser-five-seconds.json`, không lưu tài liệu/prompt.
+Các ca đạt kiểm tra kỹ năng Python/FastAPI/SQL, exact evidence và các mục CV hoặc requirements JD. Một mẫu mỗi tổ hợp; không phải p95, quality evaluation độc lập hoặc latency upload đến UI. Script `services/4.document_parser-service/scripts/benchmark_five_seconds.py` trả mã lỗi nếu quality fail hoặc vượt 5s. Metadata tại `.local/parser-five-seconds.json`, không lưu tài liệu/prompt.
 
 Pipeline Docker/cloud thật bằng DOCX synthetic: CV **21,156s**, JD **8,625s** từ upload qua S3/Workflow RPC/outbox/RabbitMQ/worker/Gemini đến JSON persisted. Cả hai COMPLETED, dọn dữ liệu thử nghiệm thành công. **Không đạt mục tiêu 5 giây**; smoke exit1 phản ánh target fail dù extraction thành công. Chưa gồm Gateway/JWT/browser; PDF, CV dài, p95 và 10 phiên chưa đo. Chưa có baseline đối chứng cùng điều kiện để kết luận mức cải thiện latency.
 

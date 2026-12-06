@@ -1,6 +1,6 @@
 # Kế hoạch lịch sử trích xuất và matching
 
-Ngày: 2026-10-15. Người dùng xác nhận bao gồm cả CV/JD đã trích xuất và kết quả matching, sau đó yêu cầu triển khai. Code/API/UI và migrations đã chuẩn bị, SQL local/tests đã qua; rollout cloud chờ áp SQL. Runbook: `sevices/4.document_parser-service/docs/history.md`, UI/audit: `frontend/docs/history.md`.
+Ngày: 2026-10-15. Người dùng xác nhận bao gồm cả CV/JD đã trích xuất và kết quả matching, sau đó yêu cầu triển khai. Code/API/UI và migrations đã chuẩn bị, SQL local/tests đã qua; rollout cloud chờ áp SQL. Runbook: `services/4.document_parser-service/docs/history.md`, UI/audit: `frontend/docs/history.md`.
 
 ## Phạm vi và quyết định kiến trúc
 

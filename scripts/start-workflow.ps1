@@ -1,7 +1,7 @@
 param([switch]$Restart)
 $ErrorActionPreference = 'Stop'
 $repoDir = Split-Path -Parent $PSScriptRoot
-$workflowDir = Join-Path $repoDir 'sevices/2.workflow-orchestrator'
+$workflowDir = Join-Path $repoDir 'services/2.workflow-orchestrator'
 $logDir = Join-Path $repoDir '.local/workflow'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $listener = Get-NetTCPConnection -State Listen -LocalPort 8002 -ErrorAction SilentlyContinue | Select-Object -First 1

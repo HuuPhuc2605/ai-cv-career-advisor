@@ -202,7 +202,7 @@ contract.
 ## 12. Trạng thái triển khai contract
 
 - Phase 1 hoàn tất: chuẩn chung, JSON Schema, OpenAPI/AsyncAPI inventory và compatibility matrix.
-- Phase 2 hoàn tất: route inventory Gateway tại `architecture/api-contract/public/route-inventory.md` và test chống lệch inventory tại `sevices/1.api-gateway/test/contract-inventory.test.js`.
+- Phase 2 hoàn tất: route inventory Gateway tại `architecture/api-contract/public/route-inventory.md` và test chống lệch inventory tại `services/1.api-gateway/test/contract-inventory.test.js`.
 - Gateway runtime tests hiện xác nhận allowlist, owner/auth boundary, internal route blocking, binary PDF forwarding và route forwarding.
 - Chưa bật response-envelope enforcement hoặc tự động thêm `X-Request-Id` vì đây là thay đổi runtime cần rollout riêng.
 - Chưa đổi routing key RabbitMQ; contract ghi rõ command `match.requested` và result `matching.completed/failed` theo runtime hiện tại.

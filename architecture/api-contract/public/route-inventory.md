@@ -1,6 +1,6 @@
 # Gateway Route Inventory — Runtime Baseline
 
-Nguồn kiểm kê: `sevices/1.api-gateway/src/server.js`. Đây là baseline để đối
+Nguồn kiểm kê: `services/1.api-gateway/src/server.js`. Đây là baseline để đối
 chiếu OpenAPI và consumer contract; không tự động mở route mới.
 
 ## Public/auth routes

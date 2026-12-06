@@ -36,7 +36,7 @@ bị xóa trước/sau IO, unlink, generation, quyền từ chối và HEAD đ�
 
 ## Kiểm chứng
 
-- Advisor: `python -m pytest -q -p no:cacheprovider sevices/6.advisor_chatbot-service/tests`
+- Advisor: `python -m pytest -q -p no:cacheprovider services/6.advisor_chatbot-service/tests`
   với PYTHONPATH packages + service6: 38 passed, 2 skipped (integration opt-in).
 - Frontend: 18 unit cũ + 4 điều phối mới passed; TypeScript/Vite build passed.
 - Playwright: 4 luồng CV/approve/PDF desktop/mobile sáng/tối + 2 đọc trước passed.

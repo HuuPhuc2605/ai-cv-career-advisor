@@ -719,7 +719,7 @@ def add_chapter4(doc):
             set_cell_text(cell, text)
 
     add_heading(doc, "4.2. Kết quả kiểm thử Document Parser", 2)
-    add_body(doc, "Lệnh python -m pytest -q được chạy trong sevices/4.document_parser-service và hoàn tất với 166 test passed, 1 warning, exit code 0. Kết quả này xác nhận các ca đã có trong suite hiện tại, bao gồm kiểm tra file, trích xuất, schema, pipeline, repository, event và các route liên quan theo phạm vi test. Warning do tương thích TestClient/httpx được ghi nhận, không làm test thất bại.")
+    add_body(doc, "Lệnh python -m pytest -q được chạy trong services/4.document_parser-service và hoàn tất với 166 test passed, 1 warning, exit code 0. Kết quả này xác nhận các ca đã có trong suite hiện tại, bao gồm kiểm tra file, trích xuất, schema, pipeline, repository, event và các route liên quan theo phạm vi test. Warning do tương thích TestClient/httpx được ghi nhận, không làm test thất bại.")
     add_body(doc, "Kết quả Parser không chứng minh rằng mọi CV thực tế đều được trích xuất đúng. Bộ test cần được bổ sung bằng tập CV PDF/DOCX đã ẩn danh, có nhãn trường và source span; đồng thời cần đo lỗi theo loại tài liệu, ngôn ngữ, bảng, bố cục nhiều cột và văn bản thiếu. Các chỉ số đó hiện để [CẦN BỔ SUNG].")
     add_table_caption(doc, "4.2", "Các hành vi Parser cần tiếp tục đối chiếu với dữ liệu thực tế")
     table = doc.add_table(rows=1, cols=3)
@@ -739,7 +739,7 @@ def add_chapter4(doc):
             set_cell_text(cell, text)
 
     add_heading(doc, "4.3. Kết quả kiểm thử Matcher và Skill Gap", 2)
-    add_body(doc, "Lệnh python -m pytest -q được chạy trong sevices/5.matching_gap-analysis và hoàn tất với 62 test passed, 1 warning, exit code 0. Suite kiểm tra các thành phần chuẩn hóa skill, rule matching, requirement verifier, JD matching, API, runtime job, career catalog, evaluation helper, encoder artifact và parser contract theo các module hiện có.")
+    add_body(doc, "Lệnh python -m pytest -q được chạy trong services/5.matching_gap-analysis và hoàn tất với 62 test passed, 1 warning, exit code 0. Suite kiểm tra các thành phần chuẩn hóa skill, rule matching, requirement verifier, JD matching, API, runtime job, career catalog, evaluation helper, encoder artifact và parser contract theo các module hiện có.")
     add_body(doc, "Kết quả cho thấy các rule đã được kiểm tra theo các trường hợp như alias, AND/OR, phủ định, ý định tương lai, số năm, bằng cấp, mức độ kỹ năng, đa ngôn ngữ và citation. Đây là bằng chứng cho hành vi xác định của code trên input test; không nên chuyển thành tuyên bố rằng model semantic đã đạt một macro-F1 cụ thể, vì model artifact và lần chạy evaluation chưa có trong workspace.")
     add_heading(doc, "4.3.1. Đặc điểm kết quả Skill Gap", 3)
     add_body(doc, "RuleBasedGapAnalysis chỉ tạo gap khi required level tồn tại và current level thấp hơn required level. Essential có priority 1, optional có priority 2; các trường hợp relation type không được hỗ trợ không tự động tạo gap. Cách làm này làm cho kết quả có thể giải thích theo skill id, current level, required level và priority, nhưng chất lượng phụ thuộc vào độ đúng của candidate profile và career catalog.")
@@ -748,7 +748,7 @@ def add_chapter4(doc):
 
     add_heading(doc, "4.4. Tình trạng đánh giá dữ liệu và mô hình", 2)
     add_body(doc, "Repository có development.json phiên bản synthetic-development-v1 gồm 16 case và heldout-candidate.json phiên bản synthetic-heldout-candidate-v1 gồm 10 case. Cả hai đều synthetic; development được đánh dấu humanReviewed=true trong metadata, còn held-out candidate được đánh dấu humanReviewed=false. Script evaluate_matching.py buộc dataset phải có synthetic=true và mô tả scope là development regression, không phải held-out quality estimate.")
-    add_body(doc, "Tại thời điểm kiểm tra, model artifact multilingual-e5-small không tồn tại ở sevices/5.matching_gap-analysis/.local/models/multilingual-e5-small. Vì vậy, không chạy evaluator để lấy macro-F1, false-met, missed-met, invalid citation hoặc latency model. Các ô kết quả định lượng tương ứng phải giữ [CẦN BỔ SUNG] cho đến khi chuẩn bị artifact đúng revision, chạy script, lưu report JSON và kiểm tra hash dataset.")
+    add_body(doc, "Tại thời điểm kiểm tra, model artifact multilingual-e5-small không tồn tại ở services/5.matching_gap-analysis/.local/models/multilingual-e5-small. Vì vậy, không chạy evaluator để lấy macro-F1, false-met, missed-met, invalid citation hoặc latency model. Các ô kết quả định lượng tương ứng phải giữ [CẦN BỔ SUNG] cho đến khi chuẩn bị artifact đúng revision, chạy script, lưu report JSON và kiểm tra hash dataset.")
     add_table_caption(doc, "4.3", "Bộ dữ liệu đánh giá có trong repository")
     table = doc.add_table(rows=1, cols=5)
     table.autofit = True
@@ -857,8 +857,8 @@ def add_appendices(doc):
     add_heading(doc, "PHỤ LỤC A: HƯỚNG DẪN TÁI LẬP KẾT QUẢ", 1)
     add_heading(doc, "A.1. Kiểm thử Parser và Matcher", 2)
     add_body(doc, "Chạy trong PowerShell từ thư mục gốc repository:")
-    add_bullet(doc, "Set-Location sevices/4.document_parser-service; python -m pytest -q")
-    add_bullet(doc, "Set-Location sevices/5.matching_gap-analysis; python -m pytest -q")
+    add_bullet(doc, "Set-Location services/4.document_parser-service; python -m pytest -q")
+    add_bullet(doc, "Set-Location services/5.matching_gap-analysis; python -m pytest -q")
     add_body(doc, "Kết quả được ghi trong Chương 4 là output của hai lệnh trên tại lần lập tài liệu: Parser 166 passed và Matcher 62 passed. Khi code hoặc dependency thay đổi, phải chạy lại và cập nhật số liệu, không dùng lại số cũ.")
     add_heading(doc, "A.2. Đánh giá model matching", 2)
     add_body(doc, "Sau khi chuẩn bị model artifact đúng revision và manifest, chạy evaluate_matching.py với dataset đã khóa hash, ví dụ: python scripts/evaluate_matching.py --dataset tests/evaluation/development.json --model-path .local/models/multilingual-e5-small --output artifacts/evaluation/development.json. Không ghi đè report cũ; mỗi report cần model revision, dataset version, datasetSha256, rubric và cấu hình runtime.")
@@ -913,7 +913,7 @@ def add_appendices(doc):
             set_cell_text(cell, text)
 
     add_heading(doc, "PHỤ LỤC D: DANH MỤC TỆP VÀ MÃ NGUỒN LIÊN QUAN", 1)
-    add_body(doc, "Các tệp chính dùng để đối chiếu khi hoàn thiện luận văn gồm: architecture/system-architecture.md; architecture/test-strategy.md; architecture/e5-matching-design.md; sevices/4.document_parser-service/app/pipeline.py; sevices/4.document_parser-service/app/schemas/extracted_data.py; sevices/5.matching_gap-analysis/app/services/matching_engine.py; sevices/5.matching_gap-analysis/app/services/requirement_verifier.py; sevices/5.matching_gap-analysis/app/services/gap_analysis.py; sevices/5.matching_gap-analysis/scripts/evaluate_matching.py; và các test trong hai service lõi. Đường dẫn này là bằng chứng nội bộ của repository, không thay thế link/DOI của tài liệu học thuật bên ngoài.")
+    add_body(doc, "Các tệp chính dùng để đối chiếu khi hoàn thiện luận văn gồm: architecture/system-architecture.md; architecture/test-strategy.md; architecture/e5-matching-design.md; services/4.document_parser-service/app/pipeline.py; services/4.document_parser-service/app/schemas/extracted_data.py; services/5.matching_gap-analysis/app/services/matching_engine.py; services/5.matching_gap-analysis/app/services/requirement_verifier.py; services/5.matching_gap-analysis/app/services/gap_analysis.py; services/5.matching_gap-analysis/scripts/evaluate_matching.py; và các test trong hai service lõi. Đường dẫn này là bằng chứng nội bộ của repository, không thay thế link/DOI của tài liệu học thuật bên ngoài.")
 def add_temporary_references(doc):
     doc.add_page_break()
     add_heading(doc, "TÀI LIỆU THAM KHẢO DÙNG TRONG BÁO CÁO", 1)

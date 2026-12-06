@@ -1,9 +1,9 @@
 FROM python:3.12-slim
 WORKDIR /srv
 COPY packages /packages
-COPY sevices/7.cv-builder-service/requirements.txt .
+COPY services/7.cv-builder-service/requirements.txt .
 RUN pip install --no-cache-dir --retries 10 --timeout 30 -r requirements.txt /packages
-COPY sevices/7.cv-builder-service/app ./app
+COPY services/7.cv-builder-service/app ./app
 RUN useradd --create-home builder
 USER builder
 EXPOSE 8007

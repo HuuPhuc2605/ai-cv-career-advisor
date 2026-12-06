@@ -1,6 +1,6 @@
 # Tối ưu CV → JSON
 
-Ngày 2026-10-12. Người dùng đã duyệt thiết kế và cho phép triển khai. Thiết kế/kết quả chi tiết: [báo cáo Parser](sevices/4.document_parser-service/docs/latency-optimization.md).
+Ngày 2026-10-12. Người dùng đã duyệt thiết kế và cho phép triển khai. Thiết kế/kết quả chi tiết: [báo cáo Parser](services/4.document_parser-service/docs/latency-optimization.md).
 
 Mục tiêu: upload → JSON CV PDF/DOCX 1–2 trang p50 ≤10 giây, p95 ≤15 giây; đo riêng một phiên và 10 phiên. Giữ Việt/Anh, public JSON, dẫn chứng, owner/revision, retry hữu hạn và result+outbox atomic. Không OCR. Đây là mục tiêu chưa chứng minh đạt E2E.
 

@@ -275,7 +275,7 @@ def main():
                 set_font(run, size=12)
             continue
         if paragraph.style.name == "Normal" and text.strip():
-            if any(marker in text for marker in ("sevices/", "Set-Location", "python -m", "evaluate_matching.py", "architecture/")):
+            if any(marker in text for marker in ("services/", "Set-Location", "python -m", "evaluate_matching.py", "architecture/")):
                 continue
             new_text = normalize_prose(text)
             if new_text != text:

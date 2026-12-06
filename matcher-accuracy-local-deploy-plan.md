@@ -1,6 +1,6 @@
 # Matcher accuracy: local → deploy
 
-Trạng thái: phương án đã được duyệt; lõi/evaluation/local integration đã triển khai. Quality gate nhãn người duyệt, held-out, staging và rollout chưa hoàn tất. Chi tiết: sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md.
+Trạng thái: phương án đã được duyệt; lõi/evaluation/local integration đã triển khai. Quality gate nhãn người duyệt, held-out, staging và rollout chưa hoàn tất. Chi tiết: services/5.matching_gap-analysis/docs/accuracy-local-deploy.md.
 
 ## Phương án khuyến nghị
 

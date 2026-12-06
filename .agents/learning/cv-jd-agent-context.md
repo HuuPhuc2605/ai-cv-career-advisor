@@ -123,7 +123,7 @@ Chi tiết doc/cv-builder-pdf-fix.md. Không coi local PDF/PG tests là cloud E2
 
 ## Phạm vi mới đã xác nhận — CV Builder, 2026-10-20
 
-Người dùng đã duyệt service độc lập `sevices/7.cv-builder-service/`, giữ hai luồng:
+Người dùng đã duyệt service độc lập `services/7.cv-builder-service/`, giữ hai luồng:
 (1) CV + repo → đối chiếu kỹ năng → xác nhận → biên soạn/duyệt → PDF;
 (2) repo không CV → xác nhận kỹ năng/dự án → bổ sung hồ sơ → biên soạn/duyệt → PDF.
 Builder sở hữu đối chiếu/xác nhận, hồ sơ bổ sung, bản nháp, phiên bản CV biên soạn
@@ -202,7 +202,7 @@ Frontend hiển thị chế độ suy ra, backend xác định và kiểm tra l�
 
 ## 4. Kiến trúc và quyền sở hữu
 
-Giữ sáu service trong `sevices/`; `frontend/` cho giao diện, bổ sung `research/` cho dữ liệu, huấn luyện và đánh giá. Chưa cần service agent hoặc huấn luyện riêng.
+Giữ sáu service trong `services/`; `frontend/` cho giao diện, bổ sung `research/` cho dữ liệu, huấn luyện và đánh giá. Chưa cần service agent hoặc huấn luyện riêng.
 
 | Thành phần | Trách nhiệm và dữ liệu sở hữu ghi |
 | --- | --- |
@@ -272,7 +272,7 @@ Baseline và mô hình tinh chỉnh dùng cùng tập test. Kiểm thử thêm q
 - User Service có mã Node.js/MySQL; cần luồng consent và quyền hồ sơ.
 - Parser: ghi chú cũ về `build_pipeline()` là ảnh chụp trước triển khai wiring. Rà soát 2026-10-07 xác nhận đã nối dependency thực tế, chỉ ném RuntimeError khi thiếu config; schema CV vẫn thiếu dự án, ngôn ngữ, dẫn chứng và chưa có JD riêng. Xem cập nhật Service 4 cuối tài liệu.
 - `frontend/` hiện có landing HTML/CSS/JS demo. Thiết kế React + TypeScript + Vite, rule và luồng được chốt tại `frontend/docs/frontend-design.md` và `frontend/AGENTS.md`; chưa chuyển đổi code hoặc tích hợp backend.
-- Tài liệu cũ chủ yếu hướng tới career recommendation; còn đường dẫn `services/` khác thư mục thực tế `sevices/` và giả định PostgreSQL cho auth.
+- Tài liệu cũ chủ yếu hướng tới career recommendation; còn đường dẫn `services/` khác thư mục thực tế `services/` và giả định PostgreSQL cho auth.
 - `database.md` phân hai owner cho `cv_analyses`; cần hòa giải với nguyên tắc một owner và schema thực tế.
 - Chưa có khu vực research. Không xem thiết kế này là bằng chứng hệ thống đã chạy được.
 
@@ -324,9 +324,9 @@ Thiết kế và kế hoạch: [Supabase Auth](../../architecture/supabase-auth-
 
 ## User Service Supabase — triển khai backend ngày 2026-10-02
 
-`sevices/3.user-service` đã chuyển auth và tài khoản sang Supabase Auth/PostgreSQL, bỏ MySQL/Redis/OTP-JWT tự quản lý và AWS avatar. Đã có đăng ký/xác minh/gửi lại, login, recovery, đổi mật khẩu, refresh/session qua cookie HttpOnly, logout local, hồ sơ và consent dùng UUID/RLS. API yêu cầu header chống CSRF và Origin allowlist; refresh token không trả trong JSON. Frontend chưa tích hợp.
+`services/3.user-service` đã chuyển auth và tài khoản sang Supabase Auth/PostgreSQL, bỏ MySQL/Redis/OTP-JWT tự quản lý và AWS avatar. Đã có đăng ký/xác minh/gửi lại, login, recovery, đổi mật khẩu, refresh/session qua cookie HttpOnly, logout local, hồ sơ và consent dùng UUID/RLS. API yêu cầu header chống CSRF và Origin allowlist; refresh token không trả trong JSON. Frontend chưa tích hợp.
 
-Migration và hướng dẫn: [User Service Supabase](../../sevices/3.user-service/docs/supabase-setup.md). 23 kiểm thử backend mock/JWKS ký thật đạt; health 200 và Compose config hợp lệ. JWKS project thực tế là ES256. Kiểm tra chỉ đọc profiles/training_consents trả PGRST205: chưa sẵn sàng trong schema cache. Chưa áp dụng migration, cấu hình email OTP hoặc chạy E2E trên Supabase thật. Docker daemon chưa chạy nên chưa build/run image. Không tự di chuyển hoặc xóa database cũ.
+Migration và hướng dẫn: [User Service Supabase](../../services/3.user-service/docs/supabase-setup.md). 23 kiểm thử backend mock/JWKS ký thật đạt; health 200 và Compose config hợp lệ. JWKS project thực tế là ES256. Kiểm tra chỉ đọc profiles/training_consents trả PGRST205: chưa sẵn sàng trong schema cache. Chưa áp dụng migration, cấu hình email OTP hoặc chạy E2E trên Supabase thật. Docker daemon chưa chạy nên chưa build/run image. Không tự di chuyển hoặc xóa database cũ.
 
 ## Tích hợp demo local ngày 2026-10-03
 
@@ -336,15 +336,15 @@ Hướng dẫn: frontend/docs/local-demo.md; launcher: scripts/start-demo.ps1; U
 
 ## Workflow Supabase PostgreSQL ? 2026-10-06
 
-Ng??i d?ng y?u c?u Service 2 d?ng PostgreSQL tr?n Supabase qua JDBC/JPA. C?u h?nh d?ng SPRING_DATASOURCE_URL/USERNAME/PASSWORD; URL/API publishable key kh?ng thay th?ng tin database. Spring ??c .env nh? Java properties khi ch?y t? th? m?c service. Flyway m?c ??nh t?t, Hibernate validate ?? tr?nh t? s?a schema cloud khi th? k?t n?i. Auth health HTTP 200; REST root HTTP 401; ch?a th? ???c PostgreSQL do thi?u ba bi?n datasource. JWT/JWKS v? ownership kh?ng ??i trong nhi?m v? n?y. H??ng d?n: sevices/2.workflow-orchestrator/architecture/supabase-database-setup.md.
+Ng??i d?ng y?u c?u Service 2 d?ng PostgreSQL tr?n Supabase qua JDBC/JPA. C?u h?nh d?ng SPRING_DATASOURCE_URL/USERNAME/PASSWORD; URL/API publishable key kh?ng thay th?ng tin database. Spring ??c .env nh? Java properties khi ch?y t? th? m?c service. Flyway m?c ??nh t?t, Hibernate validate ?? tr?nh t? s?a schema cloud khi th? k?t n?i. Auth health HTTP 200; REST root HTTP 401; ch?a th? ???c PostgreSQL do thi?u ba bi?n datasource. JWT/JWKS v? ownership kh?ng ??i trong nhi?m v? n?y. H??ng d?n: services/2.workflow-orchestrator/architecture/supabase-database-setup.md.
 
 ## Workflow Supabase Data API update - 2026-10-06
 
-The user requires Supabase Data API with a backend secret key instead of JDBC and authorizes creating four tables mapped from the current JPA entities. Prepared migration: sevices/2.workflow-orchestrator/supabase/migrations/202610060001_create_workflow_tables.sql (atomic fresh install, timestamptz, RLS, service_role grants). NOT applied remotely: Data API returns 401 Invalid API key; no authenticated management connection is available. Java repositories still use JPA; REST/RPC conversion remains outstanding. This supersedes earlier JDBC deployment notes.
+The user requires Supabase Data API with a backend secret key instead of JDBC and authorizes creating four tables mapped from the current JPA entities. Prepared migration: services/2.workflow-orchestrator/supabase/migrations/202610060001_create_workflow_tables.sql (atomic fresh install, timestamptz, RLS, service_role grants). NOT applied remotely: Data API returns 401 Invalid API key; no authenticated management connection is available. Java repositories still use JPA; REST/RPC conversion remains outstanding. This supersedes earlier JDBC deployment notes.
 
 ## Workflow HTTP persistence implemented - 2026-10-06
 
-Service 2 now uses Supabase PostgREST repositories and a Java HttpClient with backend secret key (apikey header). JDBC/JPA runtime and datasource/Flyway configuration were removed. Entity classes are DTOs. workflow_create RPC persists workflow plus INIT history atomically; workflow_transition locks/validates state and writes transition history in one transaction, including matching+gap completion. RPC migration is prepared but not applied to cloud. Independent retry metadata/notification requests do not share a local DB transaction; no outbox is introduced. Java 17 build/tests pass. Live probes still return HTTP 401 Invalid API key. Incoming JWT remains HMAC; API controllers and matching consumer are still missing. This supersedes earlier notes saying REST/RPC persistence was outstanding. Setup: sevices/2.workflow-orchestrator/architecture/supabase-database-setup.md.
+Service 2 now uses Supabase PostgREST repositories and a Java HttpClient with backend secret key (apikey header). JDBC/JPA runtime and datasource/Flyway configuration were removed. Entity classes are DTOs. workflow_create RPC persists workflow plus INIT history atomically; workflow_transition locks/validates state and writes transition history in one transaction, including matching+gap completion. RPC migration is prepared but not applied to cloud. Independent retry metadata/notification requests do not share a local DB transaction; no outbox is introduced. Java 17 build/tests pass. Live probes still return HTTP 401 Invalid API key. Incoming JWT remains HMAC; API controllers and matching consumer are still missing. This supersedes earlier notes saying REST/RPC persistence was outstanding. Setup: services/2.workflow-orchestrator/architecture/supabase-database-setup.md.
 
 ## Workflow primary key update - 2026-10-06
 
@@ -352,7 +352,7 @@ User requested workflows.id instead of workflows.task_id. PostgREST workflow fil
 
 ## Workflow verification documentation — 2026-10-06
 
-Người dùng xác nhận scope bộ testcase Postman, luật agent và README Service2; không bổ sung chức năng Java trong nhiệm vụ này. Tài liệu: `sevices/2.workflow-orchestrator/docs/postman-testcases.md`, README.md, AGENTS.md; kế hoạch root `workflow-service-test-plan.md`. Phân biệt RPC, Java API chưa có controller và event integration. User Service không có README riêng; tham khảo docs/supabase-setup.md.
+Người dùng xác nhận scope bộ testcase Postman, luật agent và README Service2; không bổ sung chức năng Java trong nhiệm vụ này. Tài liệu: `services/2.workflow-orchestrator/docs/postman-testcases.md`, README.md, AGENTS.md; kế hoạch root `workflow-service-test-plan.md`. Phân biệt RPC, Java API chưa có controller và event integration. User Service không có README riêng; tham khảo docs/supabase-setup.md.
 
 Cập nhật thay các ghi chú401 cũ: nguyên nhân đã tìm là biến SUPABASE_SECRET_KEY trùng; người dùng xóa dòng sai và tạo workflow HTTP thành công. Người dùng áp dụng RPC và test transition SQL trong transaction rollback thành công; không chứng minh Java/E2E. Audit trigger legacy từng lỗi search_path/table/column, cần đối chiếu trigger với RPC tránh ghi trùng. Thiếu controllers, matching/DLQ/deletion listeners, JWKS và CV ownership/auth UUID integration; idempotency qua retry và commit→publish là rủi ro cần xử lý. Bộ testcase chưa thực thi trong nhiệm vụ tài liệu này.
 
@@ -371,7 +371,7 @@ Code hiện đã có build_pipeline wiring, SQLAlchemy/PostgreSQL, consumer/Cele
 
 Hướng kế hoạch: hoàn thiện pipeline hiện có; giữ SQLAlchemy adapter Parser, không tự áp dụng quyết định Supabase HTTP của Workflow sang Parser. Đề xuất inbox/job/outbox, lease/late ACK/recovery, cache theo owner+version, giữ unmapped skill, envelope attempt/revision và tombstone cleanup. Event/API/schema v2 phải đồng bộ consumer và schema trước rollout; chi tiết kỹ thuật là bản đích chưa triển khai. Workflow cần chờ xác nhận extraction/revision trước matching; Matcher cần dùng đúng input version, không chỉ profile cũ.
 
-Tài liệu: [kế hoạch](../../document-parser-completion-plan.md), [audit](../../sevices/4.document_parser-service/architecture/04-document-parser-audit.md), [design](../../sevices/4.document_parser-service/architecture/04-document-parser-design.md), [AGENTS](../../sevices/4.document_parser-service/AGENTS.md), [rule](../rules/document-parser.md), [testcases](../../sevices/4.document_parser-service/docs/runtime-verification.md). Thay ghi chú cũ về Parser stub; không coi mock PASS/health là E2E hoặc hoàn chỉnh.
+Tài liệu: [kế hoạch](../../document-parser-completion-plan.md), [audit](../../services/4.document_parser-service/architecture/04-document-parser-audit.md), [design](../../services/4.document_parser-service/architecture/04-document-parser-design.md), [AGENTS](../../services/4.document_parser-service/AGENTS.md), [rule](../rules/document-parser.md), [testcases](../../services/4.document_parser-service/docs/runtime-verification.md). Thay ghi chú cũ về Parser stub; không coi mock PASS/health là E2E hoặc hoàn chỉnh.
 
 ## Service 4 — code runtime ngày 2026-10-07
 
@@ -379,7 +379,7 @@ Theo yêu cầu triển khai, đã bổ sung runtime CV tương thích Workflow:
 
 Có Supabase JWKS JWT cho API tài liệu, internal token fail closed, revision bất biến/xác nhận, deletion tombstone/account lock/cleanup và readiness DB/broker/worker. API retry hiện 409 qua Workflow, thay ghi chú 501. Runtime đọc object đã đăng ký, không upload thêm bản sao. Migration năm bảng Parser chuẩn bị nhưng chưa áp dụng cloud; database probe OperationalError. 34 tests local Parser đạt (SQLite/mock, không phải PostgreSQL concurrency/E2E); Workflow 22 ca, 2 AWS skipped, build đạt; Compose config kiểm tra được. LLM/cloud và 10 phiên chưa đo.
 
-Chưa hoàn tất toàn kế hoạch: JD metadata/Workflow flow riêng, state chờ xác nhận/Gateway/Matcher exact revision, public upload/register và cache theo version. Không coi code CV v1 là scope CV/JD hoàn chỉnh. Hướng dẫn mới: [runtime-implementation](../../sevices/4.document_parser-service/docs/runtime-implementation.md). Không tự chạy migration hoặc đổi secret/schema ngoài nhiệm vụ.
+Chưa hoàn tất toàn kế hoạch: JD metadata/Workflow flow riêng, state chờ xác nhận/Gateway/Matcher exact revision, public upload/register và cache theo version. Không coi code CV v1 là scope CV/JD hoàn chỉnh. Hướng dẫn mới: [runtime-implementation](../../services/4.document_parser-service/docs/runtime-implementation.md). Không tự chạy migration hoặc đổi secret/schema ngoài nhiệm vụ.
 
 ## Service 4 — Supabase Data API đã xác nhận ngày 2026-10-07
 
@@ -387,7 +387,7 @@ Người dùng xác nhận Parser dùng cùng project Supabase và bảng nghi�
 
 Đã probe chỉ đọc Data API metadata thành công, xác minh cvs/cv_analyses/skills/workflows chung. cv_analyses có status default PENDING; skills không có normalized_name; IDs/user IDs/cv IDs hiện varchar. RPC skill lookup theo name; finish giữ status legacy default, parse state ở parser_jobs, không ghi workflow state. Backend sb_secret_* gửi apikey, không Bearer; RPC SECURITY DEFINER search_path cố định, chỉ service_role execute. Không dùng publishable key thay backend secret.
 
-Migration 001 tạo năm bảng Parser, 002 parser_operation atomic accept/claim/retry/finish/outbox/revision/deletion và quyền execute. Chưa áp dụng cloud. Probe cuối: năm bảng parser_* MISSING, RPC health HTTP404/PGRST202. 48 tests local Parser đạt; hai migration PostgreSQL/PLpgSQL syntax đạt. Docker daemon chưa chạy, chưa kiểm chứng RPC transaction/locking hoặc E2E cloud. Setup hiện tại: [Supabase Parser](../../sevices/4.document_parser-service/docs/supabase-setup.md). Cần review/ap dụng 001+002 trước runtime, không tiếp tục yêu cầu sửa DSN. Scope CV/JD/confirmation/Gateway còn mở như ghi chú trên.
+Migration 001 tạo năm bảng Parser, 002 parser_operation atomic accept/claim/retry/finish/outbox/revision/deletion và quyền execute. Chưa áp dụng cloud. Probe cuối: năm bảng parser_* MISSING, RPC health HTTP404/PGRST202. 48 tests local Parser đạt; hai migration PostgreSQL/PLpgSQL syntax đạt. Docker daemon chưa chạy, chưa kiểm chứng RPC transaction/locking hoặc E2E cloud. Setup hiện tại: [Supabase Parser](../../services/4.document_parser-service/docs/supabase-setup.md). Cần review/ap dụng 001+002 trước runtime, không tiếp tục yêu cầu sửa DSN. Scope CV/JD/confirmation/Gateway còn mở như ghi chú trên.
 
 ## Login/upload/JSON implementation update - 2026-10-07
 
@@ -401,7 +401,7 @@ Decision: retain existing auth and React web, add a bounded raw-binary upload AP
 
 ## Parser latency optimization — 2026-10-12
 
-Người dùng đã duyệt phương án 1 và cho phép triển khai: tối ưu pipeline hiện tại, mục tiêu upload-to-JSON CV 1–2 trang p50 ≤10s/p95 ≤15s, đo riêng 1 và 10 phiên, giữ dẫn chứng/quyền/revision/retry và public JSON. Đã thêm stage timing, provider token/finish metadata, compact citation IDs nội bộ, skill batch RPC với fallback khi 404/PGRST202, optional thinking budget và User Timing phía UI. Giữ unknown skills và atomic finish/outbox; không đổi model hoặc .env thật. Migration 005 chuẩn bị, chưa áp dụng cloud; probe RPC hiện 404/PGRST202. Gemini thực tế dùng gemini-2.5-flash-lite; benchmark synthetic DOCX giảm input khoảng 73%, có HTTP429 khi concurrency/PDF nên chưa chứng minh SLO hoặc chất lượng mọi CV. Cache extraction vẫn có điều kiện theo tỷ lệ parse lại, chưa triển khai. Xem sevices/4.document_parser-service/docs/latency-optimization.md và parser-latency-optimization.md; kết quả component/mock không phải cloud workflow E2E.
+Người dùng đã duyệt phương án 1 và cho phép triển khai: tối ưu pipeline hiện tại, mục tiêu upload-to-JSON CV 1–2 trang p50 ≤10s/p95 ≤15s, đo riêng 1 và 10 phiên, giữ dẫn chứng/quyền/revision/retry và public JSON. Đã thêm stage timing, provider token/finish metadata, compact citation IDs nội bộ, skill batch RPC với fallback khi 404/PGRST202, optional thinking budget và User Timing phía UI. Giữ unknown skills và atomic finish/outbox; không đổi model hoặc .env thật. Migration 005 chuẩn bị, chưa áp dụng cloud; probe RPC hiện 404/PGRST202. Gemini thực tế dùng gemini-2.5-flash-lite; benchmark synthetic DOCX giảm input khoảng 73%, có HTTP429 khi concurrency/PDF nên chưa chứng minh SLO hoặc chất lượng mọi CV. Cache extraction vẫn có điều kiện theo tỷ lệ parse lại, chưa triển khai. Xem services/4.document_parser-service/docs/latency-optimization.md và parser-latency-optimization.md; kết quả component/mock không phải cloud workflow E2E.
 ## Parser reliability fix — 2026-10-12
 
 Người dùng xác nhận sửa Parser/Workflow liên quan và yêu cầu JSON hoàn chỉnh dưới15s. Đã dispatch ngay sau durable intake, debounce trong một API process, recovery chỉ lấy active Workflow/attempt/generation với server clock; retry nội bộ commit rồi gửi countdown. GET latest reconcile job cũ khi Workflow terminal có cutoff created_at/updated_at và đọc mới; completed result giữ nguyên. Thiếu RPC005 dùng catalog pagination thay N skill RPC. UI ưu tiên JSON/Parser failure, poll500ms đầu15s, tạo requestId mới sau terminal đã xác nhận, vẫn giữ ID khi lỗi mạng. SDK S3 reuse theo process. Đã chạy lại API/worker và Workflow local.
@@ -462,7 +462,7 @@ anonymous401/signed synthetic-token result200; không routing người dùng th�
 Cloud preflight: matcher_jd_health404/PGRST202; workflow_jd_inputs/matcher_jd_runs404;
 cvs chưa đọc được document_type. Chưa áp migration cloud hoặc claim hệ thống cloud hoàn chỉnh.
 Score evidence-v1.1 là baseline, threshold.82 chưa hiệu chỉnh; điều kiện phức tạp vẫn
-partial nếu thiếu xác minh. Chưa p95/10 phiên/EC2. Runbook: sevices/5.matching_gap-analysis/README.md.
+partial nếu thiếu xác minh. Chưa p95/10 phiên/EC2. Runbook: services/5.matching_gap-analysis/README.md.
 
 ## Service 5 — kiểm chứng cloud cuối ngày 2026-10-14
 
@@ -476,7 +476,7 @@ COMPLETED, retry_count0; owner khác404/anonymous401. Structured extraction là 
 Mẫu specific_jd12.071s/career_reference2.563s không phải p95/SLO. Cleanup test cloud
 PASS; catalog production vẫn cần dữ liệu thật đã duyệt. Local burst10 job tiny warm
 1.491s, không thay benchmark 10 phiên upload. Matcher36 unit/API PASS, Parser111 PASS,
-Workflow33 PASS/3 SKIPPED. Xem sevices/5.matching_gap-analysis/docs/runtime-verification.md.
+Workflow33 PASS/3 SKIPPED. Xem services/5.matching_gap-analysis/docs/runtime-verification.md.
 
 ## Service 5 — Docker đã kiểm chứng ngày 2026-10-14
 
@@ -522,7 +522,7 @@ Người dùng báo tất cả outcome partial nhưng score50. Nguyên nhân rub
 
 ## Matcher accuracy local-first — 2026-10-14
 
-Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
+Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook services/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
 
 ## Trích xuất và matching gọn — 2026-10-15
 
@@ -530,7 +530,7 @@ Người dùng xác nhận mục tiêu CV/JD ≤5s, hiển thị ít mục chín
 
 ## Lịch sử CV/JD và matching — 2026-10-15
 
-Người dùng đã yêu cầu triển khai cả lịch sử trích xuất và matching. Parser sở hữu tên tệp, extraction job/revision; Matcher sở hữu result, Workflow giữ tiến trình. Một mục Lịch sử hai tab, paging20/tối đa50, đọc exact job/revision và scoreVersion đã lưu, không chạy AI khi xem. Superseded chỉ xem, tiếp tục nạp revision hợp lệ, không tự áp score cũ. Bổ sung migration Parser007/Matcher004 service_role RPC và tên tệp display qua header encode; không ghi chéo owner, không service lịch sử riêng, không xóa lẻ trong bản đầu. SQL local/122 Parser/56 Matcher/5 Gateway/15 frontend tests/build và browser đã kiểm chứng; cloud chờ người dùng áp SQL rồi probe trước deploy. Giữ core model Matcher đang deploy, không rollout candidate accuracy-v3 ngoài phạm vi. Kế hoạch document-matching-history-plan.md; runbook sevices/4.document_parser-service/docs/history.md; UI frontend/docs/history.md.
+Người dùng đã yêu cầu triển khai cả lịch sử trích xuất và matching. Parser sở hữu tên tệp, extraction job/revision; Matcher sở hữu result, Workflow giữ tiến trình. Một mục Lịch sử hai tab, paging20/tối đa50, đọc exact job/revision và scoreVersion đã lưu, không chạy AI khi xem. Superseded chỉ xem, tiếp tục nạp revision hợp lệ, không tự áp score cũ. Bổ sung migration Parser007/Matcher004 service_role RPC và tên tệp display qua header encode; không ghi chéo owner, không service lịch sử riêng, không xóa lẻ trong bản đầu. SQL local/122 Parser/56 Matcher/5 Gateway/15 frontend tests/build và browser đã kiểm chứng; cloud chờ người dùng áp SQL rồi probe trước deploy. Giữ core model Matcher đang deploy, không rollout candidate accuracy-v3 ngoài phạm vi. Kế hoạch document-matching-history-plan.md; runbook services/4.document_parser-service/docs/history.md; UI frontend/docs/history.md.
 
 ## Advisor Chatbot — phạm vi đã chốt ngày 2026-10-17
 
@@ -577,7 +577,7 @@ Cloud preflight chỉ đọc: Parser history/Matcher health OK, advisor_operatio
 404/PGRST202. Chưa áp SQL001 hoặc deploy stack đang dùng; cần migration trước.
 .env Advisor local sinh từ cấu hình Parser đang có, secret bị ignore, không đổi
 .env gốc. Báo cáo doc/advisor-implementation.md; runbook
-sevices/6.advisor_chatbot-service/README.md. Chất lượng ngữ nghĩa/retention provider
+services/6.advisor_chatbot-service/README.md. Chất lượng ngữ nghĩa/retention provider
 và authenticated browser cloud toàn luồng còn cần nghiệm thu.
 ## Bong bóng Advisor và Docker — 2026-10-17
 
@@ -687,7 +687,7 @@ Review độc lập tuần tự kết luận APPROVED, nhật ký trong github-c
 Advisor/worker/Gateway/frontend,10service healthy; worker đang disabled vì
 chưaApp. Người dùng yêu cầu chuẩn bị code/hướng dẫn tạo App, không gửi secret.
 Chưa ápSQL002 lên cloud/chưaGitHubApp thật, chưapublic/privateE2E/humanquality/
-benchmark10users. Runbook sevices/6.advisor_chatbot-service/docs/github-setup.md;
+benchmark10users. Runbook services/6.advisor_chatbot-service/docs/github-setup.md;
 báo cáo doc/github-cv-implementation.md. Phần này thay trạng thái chưacode
 của thiết kế trước, không coi heartbeat là integration readiness.
 
@@ -741,7 +741,7 @@ Apply migrations/202610190009_supabase_storage.sql before API/worker rollout.
 145 pytest PASS, cloud private bucket and synthetic upload/download/delete PASS.
 Host downloads: 0.906/0.547/0.516s; not Docker/UI E2E or a latency guarantee.
 Cloud RPC currently lacks Supabase capability; SQL009 and runtime rollout pending.
-Runbook: sevices/4.document_parser-service/docs/supabase-storage.md.
+Runbook: services/4.document_parser-service/docs/supabase-storage.md.
 
 ## Parser latency implementation — 2026-10-19
 
@@ -773,7 +773,7 @@ Mục tiêu trải nghiệm là các thao tác chuyển bước phản hồi tro
 
 GitHub repository listing now pages five repos at a time using an opaque cursor. The first page loads before background prefetch of one following page; a visible ?Xem th?m repo? action reveals each prefetched page and starts the next prefetch. The list endpoint no longer calls `/user` plus a full repository scan twice; create-job permission verification reuses the repository map returned by its verification call. No permission decisions or repository pages are cached, so disconnect/relink and GitHub revocation are not hidden behind a cache TTL.
 
-PDF download now uses one `cv_builder_pdf_metadata` RPC for owner/job/draft/approval/source validation, one live Advisor/GitHub evidence check, private storage download through Builder, then a version/source/owner recheck after IO. Migration `sevices/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql` is a rollout prerequisite and has not been applied to cloud. Advisor and Builder poll compact owner-bound job-status RPCs instead of returning full evidence/drafts every 750 ms; the full result is read once after completion. Advisor and Builder log route-template and stage durations without user IDs or document/provider content; `scripts/cv_performance_report.py` summarizes p50/p95. Live repo p50/p95 still require actual GitHub/Gemini/storage traffic after rollout; no end-to-end 30s guarantee is claimed.
+PDF download now uses one `cv_builder_pdf_metadata` RPC for owner/job/draft/approval/source validation, one live Advisor/GitHub evidence check, private storage download through Builder, then a version/source/owner recheck after IO. Migration `services/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql` is a rollout prerequisite and has not been applied to cloud. Advisor and Builder poll compact owner-bound job-status RPCs instead of returning full evidence/drafts every 750 ms; the full result is read once after completion. Advisor and Builder log route-template and stage durations without user IDs or document/provider content; `scripts/cv_performance_report.py` summarizes p50/p95. Live repo p50/p95 still require actual GitHub/Gemini/storage traffic after rollout; no end-to-end 30s guarantee is claimed.
 
 
 ## SLO audit: GitHub → completed PDF under 30 seconds (2026-10-21)

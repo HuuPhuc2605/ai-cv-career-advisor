@@ -1,7 +1,10 @@
 .local/
+deploy/gcp/.env.production
+deploy/gcp/env/*.env
 .env
 .env.*
 !.env.example
+!deploy/gcp/.env.production.example
 **/__pycache__/
 **/.pytest_cache/
 **/target/

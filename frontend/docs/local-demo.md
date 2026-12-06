@@ -11,10 +11,10 @@ Ngày kiểm tra: 2026-10-03. Frontend/auth/account đã tích hợp. CV, AI, ch
 
 Mở project của bạn trong Supabase Dashboard.
 
-1. SQL Editor → New query: sao chép toàn bộ `sevices/3.user-service/supabase/migrations/202610020001_profiles_consents.sql`, chạy một lần. Migration tạo `profiles`, `training_consents` và RLS. Nếu bảng đã tồn tại, đối chiếu trước; không chạy lại mù quáng.
+1. SQL Editor → New query: sao chép toàn bộ `services/3.user-service/supabase/migrations/202610020001_profiles_consents.sql`, chạy một lần. Migration tạo `profiles`, `training_consents` và RLS. Nếu bảng đã tồn tại, đối chiếu trước; không chạy lại mù quáng.
 2. Authentication → cấu hình Email: bật Email/password và Confirm email. Giữ signing key ES256 của project.
-3. Authentication → Email Templates → Confirm signup: dán nội dung `sevices/3.user-service/supabase/email-templates/confirm-signup.html`.
-4. Reset password: dán `sevices/3.user-service/supabase/email-templates/reset-password.html`. Các mẫu dùng `{{ .Token }}`, tương thích màn hình nhập OTP 6–10 chữ số.
+3. Authentication → Email Templates → Confirm signup: dán nội dung `services/3.user-service/supabase/email-templates/confirm-signup.html`.
+4. Reset password: dán `services/3.user-service/supabase/email-templates/reset-password.html`. Các mẫu dùng `{{ .Token }}`, tương thích màn hình nhập OTP 6–10 chữ số.
 5. Cấu hình SMTP cho địa chỉ thử nghiệm của bạn và kiểm tra gửi thư. Cấu hình Site URL theo `http://127.0.0.1:5173`; bản demo này dùng OTP, không callback qua URL.
 
 Secret key không thể thay database password hoặc Supabase management access token để chạy SQL/cấu hình Auth. Không đưa các credential quản trị vào frontend. Runtime chỉ dùng URL và publishable key trong `.env` User Service.
@@ -22,7 +22,7 @@ Secret key không thể thay database password hoặc Supabase management access
 ## 2. Kiểm tra cấu hình
 
 ```powershell
-Set-Location sevices/3.user-service
+Set-Location services/3.user-service
 npm run doctor
 ```
 
@@ -46,7 +46,7 @@ Chạy thủ công trong hai terminal cũng được:
 
 ```powershell
 # Terminal 1
-Set-Location sevices/3.user-service
+Set-Location services/3.user-service
 npm start
 ```
 

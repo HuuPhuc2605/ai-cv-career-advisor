@@ -2,7 +2,7 @@
 
 Dockerfile dùng build context gốc repository để cài shared `cvision-runtime`.
 Chạy toàn stack theo [DOCKER_README](../../DOCKER_README.md), hoặc
-`docker compose -f sevices/4.document_parser-service/compose.yaml up -d --build`
+`docker compose -f services/4.document_parser-service/compose.yaml up -d --build`
 từ root để chạy riêng Parser API/worker với cấu hình cloud hiện có.
 
 ## Real upload/JSON flow (2026-10-07)

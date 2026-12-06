@@ -65,7 +65,7 @@ báº­t. KhÃ´ng tá»± Ã¡p migration lÃªn production trong lÃºc cháº
 Cháº¡y tá»« thÆ° má»¥c tÆ°Æ¡ng á»©ng:
 
 ```powershell
-Set-Location sevices/1.api-gateway; npm ci; npm test
+Set-Location services/1.api-gateway; npm ci; npm test
 Set-Location ../2.workflow-orchestrator; npm ci; npm test
 Set-Location ../4.document_parser-service; python -m pip install -r requirements.txt; python -m pytest -q
 Set-Location ../5.matching_gap-analysis; python -m pip install -r requirements.txt; python -m pytest -q

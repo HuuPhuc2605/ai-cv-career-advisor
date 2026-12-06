@@ -119,7 +119,7 @@ def inspect(config):
 
 
 if __name__ == '__main__':
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'sevices/6.advisor_chatbot-service/.env'
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'services/6.advisor_chatbot-service/.env'
     result = inspect(dotenv_values(path))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     raise SystemExit(0 if result and all(c['ready'] for c in result.values()) else 1)

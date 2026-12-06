@@ -58,7 +58,7 @@ Parser /ready200. Docker env đặt **STORAGE_PROVIDER=s3** để giữ backend 
 cloud `parser_upload_health` vẫn thiếu storageSchemes supabase. Chuyển Supabase
 trước migration009 sẽ làm upload lỗi, nên chưa chuyển. Không thay .env gốc.
 
-Cần áp `sevices/4.document_parser-service/migrations/202610190009_supabase_storage.sql`
+Cần áp `services/4.document_parser-service/migrations/202610190009_supabase_storage.sql`
 vào đúng project Supabase. Agent chưa có kết nối quản trị SQL; backend secret
 không tự cho phép thực thi SQL. Sau đó đổi STORAGE_PROVIDER=supabase trong
 `.local/docker/env/parser.env`, chạy setup smoke theo `docs/supabase-storage.md`,

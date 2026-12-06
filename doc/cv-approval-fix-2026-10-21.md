@@ -7,7 +7,7 @@ Logic Fix All, phạm vi luồng biên soạn → duyệt → PDF; không audit 
 | Mức | Vị trí | Lỗi và cách sửa |
 | --- | --- | --- |
 | Warning | `frontend/src/features/cv-builder/CvBuilderPanel.tsx` | Polling ghi trạng thái terminal trước khi đọc draft mới. React cleanup effect khi `working` đổi thành false, đặt `cancelled=true` và bỏ kết quả đọc. Phiên bản cũ gây approve 409. Chỉ adopt đồng thời nội dung/version/jobs sau read thành công; read lỗi vẫn tiếp tục polling. |
-| Warning | `sevices/7.cv-builder-service/app/main.py` | Approve không dùng cùng tùy chọn validation với save: chữ số trong tên/URL repo-project hợp lệ bị chặn 422. Đồng bộ tùy chọn cho nội dung dự án do owner duyệt; validation citation và kiểm số của mục do AI tạo vẫn giữ. |
+| Warning | `services/7.cv-builder-service/app/main.py` | Approve không dùng cùng tùy chọn validation với save: chữ số trong tên/URL repo-project hợp lệ bị chặn 422. Đồng bộ tùy chọn cho nội dung dự án do owner duyệt; validation citation và kiểm số của mục do AI tạo vẫn giữ. |
 
 Log Docker xác nhận hai lỗi `action=approve status=400 code=22023`.
 Không đọc/sửa dữ liệu CV người dùng, không chạy migration cloud, không tự duyệt CV.

@@ -14,8 +14,8 @@ Từ root, chuẩn bị model pin revision và SHA-256:
 
 ```powershell
 python -m pip install -e ./packages
-python -m pip install -r ./sevices/5.matching_gap-analysis/requirements-runtime.lock
-python ./sevices/5.matching_gap-analysis/scripts/prepare_model.py --output .local/models/multilingual-e5-small
+python -m pip install -r ./services/5.matching_gap-analysis/requirements-runtime.lock
+python ./services/5.matching_gap-analysis/scripts/prepare_model.py --output .local/models/multilingual-e5-small
 ./scripts/start-matcher.ps1
 ```
 
@@ -29,8 +29,8 @@ Model chỉ được tải ở bước chuẩn bị, runtime dùng artifact offl
 Docker Linux amd64 dùng cùng artifact:
 
 ```powershell
-docker compose -f sevices/5.matching_gap-analysis/compose.yaml build
-docker compose -f sevices/5.matching_gap-analysis/compose.yaml up -d
+docker compose -f services/5.matching_gap-analysis/compose.yaml build
+docker compose -f services/5.matching_gap-analysis/compose.yaml up -d
 ```
 
 Lưu image digest sau build và dùng cùng image trên EC2. Docker port 8005 bind loopback;
@@ -97,7 +97,7 @@ thời lượng và kỹ năng; chứng chỉ/mức độ phức tạp giữ par
 Chạy unit tests riêng theo service để tránh xung đột tên package `app`:
 
 ```powershell
-Set-Location sevices/5.matching_gap-analysis
+Set-Location services/5.matching_gap-analysis
 python -m pytest -q -p no:cacheprovider
 ```
 
@@ -106,8 +106,8 @@ Integration từ root, chỉ dùng database/broker Docker riêng, cổng loopbac
 upload/Gateway/auth Supabase cloud E2E:
 
 ```powershell
-docker compose -f sevices/5.matching_gap-analysis/compose.integration.yaml up -d --wait
-python sevices/5.matching_gap-analysis/tests/integration/verify_v2.py
+docker compose -f services/5.matching_gap-analysis/compose.integration.yaml up -d --wait
+python services/5.matching_gap-analysis/tests/integration/verify_v2.py
 ```
 
 Kết quả trong `.local/matcher/verification.json`. Bộ fixture PostgreSQL tối thiểu tái
@@ -115,7 +115,7 @@ hiện contract upstream, không thay thế preflight schema cloud. Nếu đổi
 khi đã tạo database test, dùng database test mới. Không tự reset database dùng chung.
 
 API kiểm chứng local riêng (không phải JWT Supabase thật): chạy `python
-sevices/5.matching_gap-analysis/tests/integration/fixture_api.py` từ root để tạo
+services/5.matching_gap-analysis/tests/integration/fixture_api.py` từ root để tạo
 fixture/token ký riêng, rồi từ service chạy `python -m uvicorn fixture_api:app
 --app-dir tests/integration --host 127.0.0.1 --port 18005`. Token giả lập và taskId
 trong `.local/matcher/fixture/`; không đưa API này vào Gateway hoặc triển khai public.
@@ -140,7 +140,7 @@ Người dùng xác nhận ánh xạ careers → career_skills → skills: ESSEN
 
 ## Matcher accuracy local-first — 2026-10-14
 
-Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
+Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook services/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
 
 
 ## Admin — 2026-10-19

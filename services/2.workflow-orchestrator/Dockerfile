@@ -1,7 +1,7 @@
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /build
-COPY sevices/2.workflow-orchestrator/pom.xml ./
-COPY sevices/2.workflow-orchestrator/src ./src
+COPY services/2.workflow-orchestrator/pom.xml ./
+COPY services/2.workflow-orchestrator/src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package
 
 FROM eclipse-temurin:17-jre-alpine

@@ -1,7 +1,7 @@
-﻿-- REVIEW BEFORE RUNNING. New Matcher deployment only; upstream Parser001-004/Workflow001-004 required.
+-- REVIEW BEFORE RUNNING. New Matcher deployment only; upstream Parser001-004/Workflow001-004 required.
 -- Each source migration retains its own transaction. Do not rerun completed sections.
 
--- Source: sevices/4.document_parser-service/migrations/202610120006_document_roles.sql
+-- Source: services/4.document_parser-service/migrations/202610120006_document_roles.sql
 
 -- Additive. Apply after Parser004. Review before executing on the shared project.
 BEGIN;
@@ -28,7 +28,7 @@ GRANT EXECUTE ON FUNCTION public.parser_register_document(text,text,text,text,te
 NOTIFY pgrst,'reload schema';
 COMMIT;
 
--- Source: sevices/2.workflow-orchestrator/supabase/migrations/202610120005_jd_matching.sql
+-- Source: services/2.workflow-orchestrator/supabase/migrations/202610120005_jd_matching.sql
 
 -- Apply after Workflow004 and Parser006. Workflow owns routing and overall states.
 BEGIN;
@@ -97,7 +97,7 @@ GRANT EXECUTE ON FUNCTION public.workflow_jd_create(text,text,text,text) TO serv
 NOTIFY pgrst,'reload schema';
 COMMIT;
 
--- Source: sevices/5.matching_gap-analysis/migrations/202610120001_jd_matching.sql
+-- Source: services/5.matching_gap-analysis/migrations/202610120001_jd_matching.sql
 
 -- Apply after Workflow005. Matcher owns results/leases/outbox, never workflow state.
 BEGIN;
@@ -213,7 +213,7 @@ END $$;
 NOTIFY pgrst,'reload schema';
 COMMIT;
 
--- Source: sevices/5.matching_gap-analysis/migrations/202610140002_catalog.sql
+-- Source: services/5.matching_gap-analysis/migrations/202610140002_catalog.sql
 
 -- Matcher owns approved immutable career criteria. No production data is seeded.
 BEGIN;
@@ -256,7 +256,7 @@ GRANT EXECUTE ON FUNCTION public.matcher_catalog_list() TO service_role;
 NOTIFY pgrst,'reload schema';
 COMMIT;
 
--- Source: sevices/2.workflow-orchestrator/supabase/migrations/202610140006_matching_modes.sql
+-- Source: services/2.workflow-orchestrator/supabase/migrations/202610140006_matching_modes.sql
 
 -- After Workflow005 and Matcher002; Workflow owns inputs and request dispatch.
 BEGIN;
@@ -358,7 +358,7 @@ GRANT EXECUTE ON FUNCTION public.workflow_reference_create(text,text,text,text) 
 NOTIFY pgrst,'reload schema';
 COMMIT;
 
--- Source: sevices/5.matching_gap-analysis/migrations/202610140003_runtime.sql
+-- Source: services/5.matching_gap-analysis/migrations/202610140003_runtime.sql
 
 -- After Matcher001/002 and Workflow006. Additive runtime contract v2.
 BEGIN;

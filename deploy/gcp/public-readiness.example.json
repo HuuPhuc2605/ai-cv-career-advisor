@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "checkedAtUtc": "2026-01-01T00:00:00Z",
+  "migrationsApplied": false,
+  "e2eSyntheticPassed": false,
+  "tenantIsolationPassed": false,
+  "backupRestoreTested": false,
+  "monitoringConfigured": false,
+  "tlsVerified": false,
+  "notes": "Copy to .local/gcp/public-readiness.json only after each check is performed against the target cloud environment."
+}

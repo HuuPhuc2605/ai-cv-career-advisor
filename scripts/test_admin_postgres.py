@@ -1,4 +1,4 @@
-﻿"""Real PostgreSQL integration. Only the dedicated loopback admin-test container is used."""
+"""Real PostgreSQL integration. Only the dedicated loopback admin-test container is used."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
@@ -33,21 +33,21 @@ def database():
         CREATE TABLE public.advisor_sessions(id uuid PRIMARY KEY);
         CREATE TABLE public.advisor_turns(id bigint PRIMARY KEY,state text);
         """)
-        prereq = (ROOT/'sevices/5.matching_gap-analysis/tests/integration/prerequisites.sql').read_text(encoding='utf-8-sig')
+        prereq = (ROOT/'services/5.matching_gap-analysis/tests/integration/prerequisites.sql').read_text(encoding='utf-8-sig')
         prereq = '\n'.join(line for line in prereq.splitlines() if not line.startswith(('CREATE ROLE ', 'GRANT service_role TO')))
         c.execute(prereq)
         paths = [
-            'sevices/3.user-service/supabase/migrations/202610020001_profiles_consents.sql',
-            'sevices/3.user-service/supabase/migrations/202610190002_admin.sql',
-            'sevices/2.workflow-orchestrator/supabase/migrations/202610120005_jd_matching.sql',
-            'sevices/5.matching_gap-analysis/migrations/202610120001_jd_matching.sql',
-            'sevices/5.matching_gap-analysis/migrations/202610140002_catalog.sql',
-            'sevices/2.workflow-orchestrator/supabase/migrations/202610140006_matching_modes.sql',
-            'sevices/5.matching_gap-analysis/migrations/202610140003_runtime.sql',
-            'sevices/5.matching_gap-analysis/migrations/202610190005_admin.sql',
-            'sevices/2.workflow-orchestrator/supabase/migrations/202610190008_admin.sql',
-            'sevices/4.document_parser-service/migrations/202610190008_admin.sql',
-            'sevices/6.advisor_chatbot-service/migrations/202610190003_admin.sql',
+            'services/3.user-service/supabase/migrations/202610020001_profiles_consents.sql',
+            'services/3.user-service/supabase/migrations/202610190002_admin.sql',
+            'services/2.workflow-orchestrator/supabase/migrations/202610120005_jd_matching.sql',
+            'services/5.matching_gap-analysis/migrations/202610120001_jd_matching.sql',
+            'services/5.matching_gap-analysis/migrations/202610140002_catalog.sql',
+            'services/2.workflow-orchestrator/supabase/migrations/202610140006_matching_modes.sql',
+            'services/5.matching_gap-analysis/migrations/202610140003_runtime.sql',
+            'services/5.matching_gap-analysis/migrations/202610190005_admin.sql',
+            'services/2.workflow-orchestrator/supabase/migrations/202610190008_admin.sql',
+            'services/4.document_parser-service/migrations/202610190008_admin.sql',
+            'services/6.advisor_chatbot-service/migrations/202610190003_admin.sql',
         ]
         for path in paths:
             c.execute((ROOT/path).read_text(encoding='utf-8-sig'))

@@ -6,21 +6,16 @@ Tại thư mục gốc repository:
 ./scripts/start-docker.ps1
 ```
 
-Hoặc dùng launcher (launcher tự bỏ qua build Matcher khi máy đã có image
-`cvision-matcher:local` nhưng chưa có model artifact):
-
-```powershell
-./scripts/start-docker.ps1
-```
+Lệnh trên khởi động toàn bộ stack, bao gồm Matcher và worker của Parser. Không
+cần chạy `scripts/start-matcher.ps1` riêng khi dùng Docker Compose.
 
 Chỉ dùng `docker compose build` trực tiếp sau khi đã chuẩn bị đầy đủ
 `.local/models/multilingual-e5-small` và `.local/wheels`; Dockerfile Matcher
 cần hai thư mục này trong build context.
 
 Mở **http://127.0.0.1:8080**. Docker chạy frontend tĩnh qua Nginx, Gateway,
-User Service, Workflow, Parser API, Parser worker, Matcher E5 CPU và Redis.
-Service6 hiện chỉ có tài liệu, chưa có runtime nên chưa thể chạy bằng Docker.
-Frontend thật hiện hỗ trợ đăng nhập/upload/JSON; matching/advisor chưa được nối vào UI.
+User Service, Workflow, Parser API, Parser worker, Matcher E5 CPU, Advisor và
+Redis. Gateway chờ Matcher healthy trước khi nhận traffic.
 
 ## Chuẩn bị lần đầu
 
@@ -34,7 +29,7 @@ Frontend thật hiện hỗ trợ đăng nhập/upload/JSON; matching/advisor ch
   Compose không tạo lại tài khoản, database cloud hoặc tự chạy SQL migration.
   Broker/vhost của Workflow, Parser, Matcher phải giống nhau.
 - E5 cần artifact đã chuẩn bị tại `.local/models/multilingual-e5-small`:
-  `python sevices/5.matching_gap-analysis/scripts/prepare_model.py --output .local/models/multilingual-e5-small` nếu chưa có.
+  `python services/5.matching_gap-analysis/scripts/prepare_model.py --output .local/models/multilingual-e5-small` nếu chưa có.
   Build Matcher dùng wheelhouse CPU sẵn có hoặc tải dependencies chính thức.
   Launcher dùng image `cvision-matcher:local` sẵn có nếu thiếu model local và in cảnh
   báo; thay đổi source Matcher chỉ được đưa vào image sau khi chuẩn bị model và build
@@ -95,7 +90,7 @@ lại bằng lệnh trên, các tiến trình local có sẵn được giữ.
 
 ## Thiếu migration lịch sử
 
-Nếu mục Lịch sử báo chưa sẵn sàng và RPC trả PGRST202, áp lần lượt Parser202610150007_history.sql và Matcher202610150004_history.sql theo sevices/4.document_parser-service/docs/history.md. Thiếu hai RPC này không chặn readiness/upload cốt lõi. Tên gốc của upload trong thời gian thiếu RPC không được lưu; API lịch sử chỉ hoạt động sau migration. Script start-docker in trạng thái container và log Parser khi startup thất bại.
+Nếu mục Lịch sử báo chưa sẵn sàng và RPC trả PGRST202, áp lần lượt Parser202610150007_history.sql và Matcher202610150004_history.sql theo services/4.document_parser-service/docs/history.md. Thiếu hai RPC này không chặn readiness/upload cốt lõi. Tên gốc của upload trong thời gian thiếu RPC không được lưu; API lịch sử chỉ hoạt động sau migration. Script start-docker in trạng thái container và log Parser khi startup thất bại.
 
 ## Advisor — 2026-10-17
 
@@ -103,11 +98,11 @@ Compose bổ sung service advisor (FastAPI8003, non-root, healthcheck /ready),
 Gateway dùng ADVISOR_SERVICE_HOST=advisor,PORT=8003. Chuẩn bị .env service6 rồi
 chạy scripts/prepare-docker-env.ps1. Review/áp SQL Advisor001 trước deploy;
 không tự migration cloud. Chạy docker compose up -d --build advisor gateway frontend.
-Xem sevices/6.advisor_chatbot-service/README.md. Ghi chú Service6 chưa có code
+Xem services/6.advisor_chatbot-service/README.md. Ghi chú Service6 chưa có code
 ở các mục lịch sử không còn mô tả source hiện tại.
 
 ## GitHub worker
 
 Compose thêm advisor-worker dùng cùng image Advisor, env Advisor, concurrency1.
 Khi thiếu GitHub App thì chờ; healthy heartbeat không có nghĩa GitHub đã cấu hình.
-Tạo App và áp SQL002 theo sevices/6.advisor_chatbot-service/docs/github-setup.md.
+Tạo App và áp SQL002 theo services/6.advisor_chatbot-service/docs/github-setup.md.

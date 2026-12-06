@@ -41,22 +41,22 @@ def store():
           CREATE TABLE parser_jobs(id text,user_id text,cv_id text,task_id text,attempt int,state text,created_at timestamptz,result jsonb);
           CREATE FUNCTION parser_lock_account(text) RETURNS void LANGUAGE sql AS $$ SELECT pg_advisory_xact_lock(hashtextextended($1,0)) $$;
           CREATE FUNCTION matcher_history(text,jsonb) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;''')
-        for path in ('sevices/4.document_parser-service/migrations/202610150007_history.sql',
-            'sevices/6.advisor_chatbot-service/migrations/202610170001_advisor.sql',
-            'sevices/6.advisor_chatbot-service/migrations/202610170002_github.sql',
-            'sevices/6.advisor_chatbot-service/migrations/202610200004_builder_evidence.sql',
-            'sevices/6.advisor_chatbot-service/migrations/202610210002_github_job_status.sql',
-            'sevices/6.advisor_chatbot-service/migrations/202610210003_queue_age.sql',
-            'sevices/7.cv-builder-service/migrations/202610200001_builder.sql',
-            'sevices/7.cv-builder-service/migrations/202610280001_appearance_only_save.sql',
-            'sevices/7.cv-builder-service/migrations/202610280002_approve_saved_snapshot.sql',
-            'sevices/7.cv-builder-service/migrations/202610280003_claim_export_snapshot.sql',
-            'sevices/7.cv-builder-service/migrations/202610280004_export_snapshot_lifecycle.sql',
-            'sevices/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql',
-            'sevices/7.cv-builder-service/migrations/202610210002_queue_age.sql',
-            'sevices/7.cv-builder-service/migrations/202610210004_hard_delete_drafts.sql',
-            'sevices/7.cv-builder-service/migrations/202610270001_export_approved_snapshot.sql',
-            'sevices/6.advisor_chatbot-service/migrations/202610210004_github_bulk_delete.sql'):
+        for path in ('services/4.document_parser-service/migrations/202610150007_history.sql',
+            'services/6.advisor_chatbot-service/migrations/202610170001_advisor.sql',
+            'services/6.advisor_chatbot-service/migrations/202610170002_github.sql',
+            'services/6.advisor_chatbot-service/migrations/202610200004_builder_evidence.sql',
+            'services/6.advisor_chatbot-service/migrations/202610210002_github_job_status.sql',
+            'services/6.advisor_chatbot-service/migrations/202610210003_queue_age.sql',
+            'services/7.cv-builder-service/migrations/202610200001_builder.sql',
+            'services/7.cv-builder-service/migrations/202610280001_appearance_only_save.sql',
+            'services/7.cv-builder-service/migrations/202610280002_approve_saved_snapshot.sql',
+            'services/7.cv-builder-service/migrations/202610280003_claim_export_snapshot.sql',
+            'services/7.cv-builder-service/migrations/202610280004_export_snapshot_lifecycle.sql',
+            'services/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql',
+            'services/7.cv-builder-service/migrations/202610210002_queue_age.sql',
+            'services/7.cv-builder-service/migrations/202610210004_hard_delete_drafts.sql',
+            'services/7.cv-builder-service/migrations/202610270001_export_approved_snapshot.sql',
+            'services/6.advisor_chatbot-service/migrations/202610210004_github_bulk_delete.sql'):
             db.execute((ROOT/path).read_text(encoding='utf-8'))
         db.execute("INSERT INTO cvs VALUES('cv',%s,NULL,'cv','Synthetic.pdf',now())",(A,))
         db.execute("INSERT INTO parser_revisions(id,user_id,cv_id,confirmed,data) VALUES('rev',%s,'cv',true,%s)",

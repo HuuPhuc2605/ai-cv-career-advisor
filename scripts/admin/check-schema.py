@@ -4,7 +4,7 @@ from dotenv import dotenv_values
 from cvision_runtime.backend import Backend, PersistenceError
 
 root = Path(__file__).resolve().parents[2]
-env = dotenv_values(root/'sevices/4.document_parser-service/.env')
+env = dotenv_values(root/'services/4.document_parser-service/.env')
 store = Backend(env['SUPABASE_URL'], env['SUPABASE_SECRET_KEY'])
 checks = {
  'skills':'id,name,category,description',

@@ -39,7 +39,7 @@ chưa có implementation hoặc migration.
 
 | Quyết định | Phương án khác | Lý do |
 | --- | --- | --- |
-| Tạo `sevices/7.cv-builder-service/` | Mở rộng Advisor; tạo CV trong chat | Phát triển, triển khai và bảo trì nghiệp vụ CV độc lập |
+| Tạo `services/7.cv-builder-service/` | Mở rộng Advisor; tạo CV trong chat | Phát triển, triển khai và bảo trì nghiệp vụ CV độc lập |
 | Giữ bộ đọc GitHub tại Advisor giai đoạn đầu | Di chuyển connector cùng lúc | Tận dụng code hiện có, giới hạn phạm vi thay đổi |
 | Builder sở hữu đối chiếu, xác nhận, bản nháp, phiên bản và PDF | Advisor tiếp tục sở hữu phiên bản/tệp xuất | Ranh giới nghiệp vụ rõ; Parser giữ tài liệu gốc và revision trích xuất |
 | Hai đầu vào có/không có CV, cùng bộ biên soạn | Hai pipeline tạo CV riêng | Dùng chung quy tắc sự thật, duyệt và xuất |

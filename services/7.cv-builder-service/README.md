@@ -19,7 +19,7 @@ Bundle SQL: `./scripts/build-cv-builder-migrations.ps1`, kết quả tại
 `.local/cv-builder/cv-builder-reviewed.sql`. Sau khi áp SQL, chạy
 `./scripts/start-cv-builder.ps1` để bật đúng profile API/worker và các điểm tích hợp.
 
-1. Review và áp `sevices/6.advisor_chatbot-service/migrations/202610200004_builder_evidence.sql`
+1. Review và áp `services/6.advisor_chatbot-service/migrations/202610200004_builder_evidence.sql`
    sau Advisor001/002; tiếp theo `migrations/202610200001_builder.sql`. Không sửa
    migration cũ đã phát hành. Chưa có tự động áp SQL cloud.
 2. Tạo bucket **private** `cv-builder-exports`, chỉ PDF, giới hạn6MB; không cấp
@@ -93,7 +93,7 @@ Thư viện/font không yêu cầu dịch vụ trả phí; việc gọi Gemini t
 
 ## Performance update (2026-10-21)
 
-Apply `migrations/202610210001_pdf_fast_path.sql` after the existing Builder migration and before deploying the API. It adds the owner-scoped PDF metadata/recheck and compact Builder job-status RPCs. Apply Advisor migration `sevices/6.advisor_chatbot-service/migrations/202610210002_github_job_status.sql` after `202610200004_builder_evidence.sql` for compact GitHub status polling. Repository listing now returns five entries and an opaque continuation cursor; the UI prefetches one next page after the initial page renders and reveals it through ?Xem th?m repo?. No permission result is cached. The PDF remains streamed through the Builder from private storage, with a source check before download and an owner/version/source recheck after download.
+Apply `migrations/202610210001_pdf_fast_path.sql` after the existing Builder migration and before deploying the API. It adds the owner-scoped PDF metadata/recheck and compact Builder job-status RPCs. Apply Advisor migration `services/6.advisor_chatbot-service/migrations/202610210002_github_job_status.sql` after `202610200004_builder_evidence.sql` for compact GitHub status polling. Repository listing now returns five entries and an opaque continuation cursor; the UI prefetches one next page after the initial page renders and reveals it through ?Xem th?m repo?. No permission result is cached. The PDF remains streamed through the Builder from private storage, with a source check before download and an owner/version/source recheck after download.
 
 Advisor and Builder emit privacy-safe `request_timing` and `stage_timing` records (route templates, stage names and elapsed milliseconds only). To compute nearest-rank p50/p95 from observed Docker traffic:
 

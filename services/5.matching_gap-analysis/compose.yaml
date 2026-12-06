@@ -3,7 +3,7 @@ services:
     platform: linux/amd64
     build:
       context: ../..
-      dockerfile: sevices/5.matching_gap-analysis/Dockerfile
+      dockerfile: services/5.matching_gap-analysis/Dockerfile
     env_file: .env
     environment:
       MODEL_PATH: /opt/model

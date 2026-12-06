@@ -20,7 +20,7 @@ try {
   $global:cvisionTestHasImage = $true; $global:cvisionTestFailBuild = $false; $global:cvisionTestCalls = @()
   & (Join-Path $testRoot 'scripts/start-docker.ps1')
   $build = @($global:cvisionTestCalls | Where-Object { $_ -contains 'build' })
-  Assert-True ($build.Count -eq 1 -and $build[0] -notcontains 'matcher') 'Missing model must reuse the image.'
+  Assert-True ($build.Count -eq 1 -and $build[0] -notcontains 'matcher') 'Missing model must reuse the existing Matcher image.'
   Assert-True (@($global:cvisionTestCalls | Where-Object { $_ -contains '--no-build' }).Count -eq 1) 'Compose up must not rebuild skipped services.'
 
   $global:cvisionTestHasImage = $false; $global:cvisionTestCalls = @(); $failure = ''

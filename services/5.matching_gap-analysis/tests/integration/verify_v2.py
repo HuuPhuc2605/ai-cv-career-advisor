@@ -56,10 +56,10 @@ def setup_database():
     exists=subprocess.check_output(command+["-Atc","select to_regclass('public.matcher_jd_runs')"],text=True).strip()
     if not exists:
         migrations=[SERVICE/"tests/integration/prerequisites.sql",
-            ROOT/"sevices/2.workflow-orchestrator/supabase/migrations/202610120005_jd_matching.sql",
+            ROOT/"services/2.workflow-orchestrator/supabase/migrations/202610120005_jd_matching.sql",
             SERVICE/"migrations/202610120001_jd_matching.sql",
             SERVICE/"migrations/202610140002_catalog.sql",
-            ROOT/"sevices/2.workflow-orchestrator/supabase/migrations/202610140006_matching_modes.sql",
+            ROOT/"services/2.workflow-orchestrator/supabase/migrations/202610140006_matching_modes.sql",
             SERVICE/"migrations/202610140003_runtime.sql"]
         for path in migrations:
             result=subprocess.run(command,input=path.read_text(encoding="utf-8"),text=True,capture_output=True)
