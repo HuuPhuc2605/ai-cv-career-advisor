@@ -1,3 +1,5 @@
+name: CVision CI/CD Pipeline
+
 on:
   push:
     branches:
@@ -14,7 +16,7 @@ jobs:
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: '22'
 
       - name: Test API Gateway
         working-directory: services/1.api-gateway
@@ -56,13 +58,13 @@ jobs:
             workflow:
               - 'services/2.workflow-orchestrator/**'
             parser:
-              - 'services/4.document-parser/**'
+              - 'services/4.document_parser-service/**'
             matcher:
-              - 'services/5.matching-engine/**'
+              - 'services/5.matching_gap-analysis/**'
             advisor:
               - 'services/6.advisor_chatbot-service/**'
             cv_builder:
-              - 'services/7.cv-builder/**'
+              - 'services/7.cv-builder-service/**'
 
       - name: Deploy changed services via SSH
         if: |
@@ -110,12 +112,12 @@ jobs:
             fi
 
             if [ "${{ steps.filter.outputs.parser }}" == "true" ]; then
-              docker build -f services/4.document-parser/Dockerfile -t ${REGISTRY}/cvision-parser:${TAG} .
+              docker build -f services/4.document_parser-service/Dockerfile -t ${REGISTRY}/cvision-parser:${TAG} .
               SERVICES="$SERVICES parser parser-worker"
             fi
 
             if [ "${{ steps.filter.outputs.matcher }}" == "true" ]; then
-              docker build -f services/5.matching-engine/Dockerfile -t ${REGISTRY}/cvision-matcher:${TAG} .
+              docker build -f services/5.matching_gap-analysis/Dockerfile -t ${REGISTRY}/cvision-matcher:${TAG} .
               SERVICES="$SERVICES matcher"
             fi
 
@@ -125,12 +127,11 @@ jobs:
             fi
 
             if [ "${{ steps.filter.outputs.cv_builder }}" == "true" ]; then
-              docker build -f services/7.cv-builder/Dockerfile -t ${REGISTRY}/cvision-cv-builder:${TAG} .
+              docker build -f services/7.cv-builder-service/Dockerfile -t ${REGISTRY}/cvision-cv-builder:${TAG} .
               SERVICES="$SERVICES cv-builder cv-builder-worker"
             fi
 
             if [ -n "$SERVICES" ]; then
-              docker compose --env-file deploy/gcp/.env.production \
-                -f deploy/gcp/compose.production.yaml up -d --force-recreate $SERVICES
+              docker compose --env-file deploy/gcp/.env.production                 -f deploy/gcp/compose.production.yaml up -d --force-recreate $SERVICES
               docker image prune -f
             fi
