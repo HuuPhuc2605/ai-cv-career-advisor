@@ -44,13 +44,13 @@ jobs:
       - name: Test Advisor Chatbot
         working-directory: services/6.advisor_chatbot-service
         run: |
-          python -m pip install -r requirements.txt
+          python -m pip install -r requirements.txt ../../packages
           python -m pytest -q
 
       - name: Test CV Builder
         working-directory: services/7.cv-builder-service
         run: |
-          python -m pip install -r requirements.txt
+          python -m pip install -r requirements.txt ../../packages "pytest>=8,<9" pypdf "psycopg[binary]"
           python -m pytest -q
 
   cd:
