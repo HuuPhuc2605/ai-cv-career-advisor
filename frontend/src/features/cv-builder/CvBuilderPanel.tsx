@@ -7,7 +7,8 @@ import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
 import { RepoPreparation } from './repoPreparation';
 import { isCvProjectSection } from './projectIdentity';
-import { hasNewUses, isRepoUses, repoUseLines, usesHeading } from './repoUses';
+import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, repoUseLines, resourceSentence, usesHeading } from './repoUses';
+import type { RepoEvidence } from './repoUses';
 import { isActiveJobState, jobStateLabel } from '../../shared/job-status';
 import './wizard.css';
 
@@ -110,7 +111,7 @@ function splitLegacySections(profile:Profile,sections:Section[]):Section[]{
   }
   return result.map(section=>localizedSection(section,profile.language));
 }
-function repoProjectSections(items:Evidence[],choices:Record<string,string>,language:Profile['language'],existing:Section[]=[],sources:RepoProjectSource[]=[]):Section[]{
+function repoProjectSections(items:Evidence[],choices:Record<string,string>,language:Profile['language'],existing:Section[]=[],sources:RepoProjectSource[]=[],evidence:RepoEvidence[]=[]):Section[]{
   const groups=new Map<number,Evidence[]>();
   for(const fact of items){if(!['mine','partial'].includes(choices[fact.id])||!['technology','implementation','contribution'].includes(fact.level))continue;const group=groups.get(fact.repositoryId)||[];group.push(fact);groups.set(fact.repositoryId,group);}
   return [...groups].flatMap(([id,facts])=>{
@@ -121,20 +122,24 @@ function repoProjectSections(items:Evidence[],choices:Record<string,string>,lang
     const title=en?'Featured projects':'Dự án nổi bật';
     const skills=[...new Set(facts.map(f=>f.skill))];
     const features:Record<string,string>=en?{api:'API endpoints',testing:'automated tests',database:'database operations',authentication:'authentication',caching:'caching'}:{api:'các API',testing:'kiểm thử tự động',database:'thao tác cơ sở dữ liệu',authentication:'xác thực',caching:'bộ nhớ đệm'};
-    const description=project?.description||
-      (en?'README content was unavailable. Add a factual description of the project and its main functions.':'Chưa đọc được mô tả đủ căn cứ từ README. Hãy bổ sung dự án làm gì và các chức năng chính.');
+    // Functional areas come from route/controller evidence; a README that only repeats the title is dropped.
+    const readme=meaningfulDescription(project?.description,name);
+    const bullets=repoUseLines(id,existing,saved);
+    const resources=bullets.length?'':resourceSentence(evidence.find(item=>item.repositoryId===id),facts.map(f=>({...f,role:choices[f.id]})),language);
+    const description=readme||(resources?'':
+      (en?'README content was unavailable. Add a factual description of the project and its main functions.':'Chưa đọc được mô tả đủ căn cứ từ README. Hãy bổ sung dự án làm gì và các chức năng chính.'));
     const technologies=skills.filter(skill=>!features[skill]);
     const languages=technologies.filter(skill=>skillCategory(skill)==='programming_language');
     const other=technologies.filter(skill=>skillCategory(skill)!=='programming_language');
-    const bullets=repoUseLines(id,existing,saved);
-    const content=[name,description,
+    const content=[name,...(description?[description]:[]),...(resources?[resources]:[]),
       ...(bullets.length?[usesHeading(language),...bullets]:[]),
-      ...(project?[`${en?'Source':'Nguồn'}: ${project.path} · ${project.sha} · ${project.url}`]:[]),
       ...(languages.length?[`${en?'Languages':'Ngôn ngữ'}: ${languages.join(', ')}`]:[]),
       ...(other.length?[`${en?'Technologies / tools':'Công nghệ / công cụ'}: ${other.join(', ')}`]:[]),
       ...(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(name)?[`GitHub: https://github.com/${name}`]:[])].join('\n');
-    const unchanged=Boolean(saved&&!hasNewUses(id,existing,saved)&&saved.title===title&&JSON.stringify(saved.citations)===JSON.stringify(citations)&&
-      (!project||(saved.content.includes(project.sha)&&saved.content.includes(project.path))));
+    // Keep the user's edited text unless new bullets arrived, the evidence selection changed, or it
+    // still has the old README source line (evidence now lives in the review panel instead).
+    const unchanged=Boolean(saved&&!hasNewUses(id,existing,saved)&&!hasLegacySourceLine(saved.content)&&saved.title===title&&
+      JSON.stringify(saved.citations)===JSON.stringify(citations)&&(!resources||saved.content.includes(resources)));
     return [unchanged?saved!:{id:sectionId,title,content,citations}];
   });
 }
@@ -278,7 +283,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
     const skillsChanged=JSON.stringify(migratedProfile.skills)!==JSON.stringify(d.profile.skills);
     setDraft(d);setProfile(migratedProfile);setChoices(selected);
     const hasGeneratedDraft=Boolean(d.projectSources.length)||d.comparison.some(f=>f.coverage==='not_applicable')||d.jobs.some(job=>job.kind==='generate'&&job.state==='COMPLETED')||d.sections.some(section=>section.id.startsWith('repo-project-'));
-    const repoCandidates=hasGeneratedDraft?repoProjectSections(d.comparison,selected,d.profile.language,d.sections,d.projectSources):[];
+    const repoCandidates=hasGeneratedDraft?repoProjectSections(d.comparison,selected,d.profile.language,d.sections,d.projectSources,d.repoEvidence):[];
     const savedRepoIds=new Set(d.sections.filter(section=>section.id.startsWith('repo-project-')).map(section=>section.id));
     // A new CV starts with repo summaries selected. An existing CV keeps its
     // projects as the source of truth and shows repo summaries as opt-in.
@@ -429,7 +434,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
       const rest=previous.filter(s=>!['confirmed-github-selection','restored-github-selection'].includes(s.id)&&!s.id.startsWith('repo-project-')&&!isRepoUses(s));
       const previousRepoIds=new Set(previous.filter(section=>section.id.startsWith('repo-project-')).map(section=>section.id));
       const generated=Boolean(draft?.projectSources.length)||draft?.comparison.some(f=>f.coverage==='not_applicable')||draft?.jobs.some(job=>job.kind==='generate'&&job.state==='COMPLETED')||previousRepoIds.size>0;
-      const candidates=draft&&generated?repoProjectSections(draft.comparison,next,profile.language,previous,draft.projectSources):[];
+      const candidates=draft&&generated?repoProjectSections(draft.comparison,next,profile.language,previous,draft.projectSources,draft.repoEvidence):[];
       const projects=candidates.filter(section=>previousRepoIds.has(section.id)||
         Boolean(draft&&!draft.hasCv&&!excludedNewCvProjects.current.ids.has(section.id)));
       return [...rest,...(eligible.length?[{id:'confirmed-github-selection',title:profile.language==='en'?'Project skills':'Kỹ năng từ dự án',content:[...new Set(eligible.map(f=>f.skill))].join(', '),citations:eligible.map(f=>'github:'+f.id)}]:[]),...projects];
@@ -442,7 +447,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
       const base=previous.filter(section=>!section.id.startsWith('repo-project-')&&!isRepoUses(section))
         .map(section=>localizedSection(section,language));
       const previousRepoIds=new Set(previous.filter(section=>section.id.startsWith('repo-project-')).map(section=>section.id));
-      const candidates=draft?repoProjectSections(draft.comparison,choices,language,previous,draft.projectSources):[];
+      const candidates=draft?repoProjectSections(draft.comparison,choices,language,previous,draft.projectSources,draft.repoEvidence):[];
       const projects=candidates.filter(section=>previousRepoIds.has(section.id));
       return [...base,...projects];
     });
@@ -481,7 +486,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
   };
   const legacyProfileLabel=draft?.hasCv?'Đã điền từ CV cũ · có thể bổ sung':'Chưa có CV cũ · nhập mới hoặc bổ sung từ repo';
   const repoProfileLabel=draft?.comparison.length?'Có dữ liệu mới từ repo · có thể bổ sung':'Chưa có dữ liệu repo cho nhóm này';
-  const repoProjectCandidates=draft?repoProjectSections(draft.comparison,choices,profile.language,sections,draft.projectSources):[];
+  const repoProjectCandidates=draft?repoProjectSections(draft.comparison,choices,profile.language,sections,draft.projectSources,draft.repoEvidence):[];
   const renderSectionEditor=(kind:'projects'|'skills')=>{
     const visible=sections.filter(section=>kind==='projects'?isCvProjectSection(section):(section.id==='profile-skills'||section.id==='confirmed-github-selection'||section.id==='restored-github-selection'));
     return <section className="cv-section-editor cv-section-editor--inline" aria-labelledby={`cv-section-editor-${kind}`}>
@@ -492,7 +497,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
             <label>Tên mục<input value={section.title} maxLength={150} onChange={e=>{setSections(old=>old.map(item=>item.id===section.id?{...item,title:e.target.value}:item));changed();}}/></label>
             <label>Nội dung<textarea rows={kind==='projects'?7:4} maxLength={10000} value={section.content} onChange={e=>{setSections(old=>old.map(item=>item.id===section.id?{...item,content:e.target.value}:item));changed();}}/></label>
             <small>Nguồn: {section.citations.join(', ')}</small>
-            {section.id.startsWith('repo-project-')&&(draft?.projectSources||[]).filter(source=>section.content.includes(source.sha)&&section.content.includes(source.path)).map(source=><p key={source.repositoryId}><a href={source.url} target="_blank" rel="noreferrer">Mở {source.name} tại README đã đọc ({source.sha.slice(0,7)})</a></p>)}
+            {section.id.startsWith('repo-project-')&&(draft?.projectSources||[]).filter(source=>section.id===`repo-project-${source.repositoryId}`).map(source=><p key={source.repositoryId}><a href={source.url} target="_blank" rel="noreferrer">Mở {source.name} tại README đã đọc ({source.sha.slice(0,7)})</a></p>)}
             <button className="link-button" type="button" onClick={()=>{setSections(old=>old.filter(item=>item.id!==section.id));changed();}}>Bỏ mục này</button>
           </article>)}
           {!visible.length&&<p className="cv-section-editor-empty">Chưa có dữ liệu nhóm này. Hãy xác nhận kỹ năng hoặc bổ sung nội dung ở phía trên.</p>}
@@ -523,7 +528,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
           const included=includedIds.has(candidate.id);
           const current=sections.find(section=>section.id===candidate.id)||candidate;
           const projectName=current.content.split('\n')[0]||'Dự án từ repo';
-          const source=(draft?.projectSources||[]).find(item=>current.content.includes(item.sha)&&current.content.includes(item.path));
+          const source=(draft?.projectSources||[]).find(item=>candidate.id===`repo-project-${item.repositoryId}`);
           return <article className={`cv-repo-project-item${included?' is-included':''}`} key={candidate.id}>
             <div className="cv-repo-project-item-heading">
               <label className="cv-repo-project-choice"><input type="checkbox" checked={included} onChange={event=>toggleProject(candidate,event.target.checked)} /><span><strong>{projectName}</strong><small>{included?'Sẽ được lưu vào dữ liệu CV':'Chỉ hiển thị để tham khảo'}</small></span></label>

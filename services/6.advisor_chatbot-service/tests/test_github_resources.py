@@ -39,3 +39,10 @@ def test_extract_resources_keeps_route_evidence_and_http_flag():
     assert {'kind': 'route', 'path': 'src/TourController.java', 'route': '/api/tours'} in tour['evidence']
     assert all(len(item['evidence']) <= 3 for item in value['items'])
     assert extract_resources(['README.md'], {'README.md': 'Book tours and flights'})['items'] == []
+
+
+def test_demo_endpoints_are_not_functional_areas():
+    for route in ('/api/hello', '/call-b', '/ping', '/demo/items'):
+        assert route_resources(route) in ([], ['item'])
+    assert route_resources('/demo/items') == ['item']
+    assert file_resource('service-b/src/main/java/x/HelloController.java') is None

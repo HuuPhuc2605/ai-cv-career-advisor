@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasNewUses, isRepoUses, parseRepoEvidence, repoUseLines, usesHeading } from './repoUses.ts';
+import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, parseRepoEvidence, repoUseLines, resourceSentence, usesHeading } from './repoUses.ts';
 
 const uses={id:'repo-uses-8',content:'• FastAPI: dùng cho các API — app/routes/orders.py\n• Redis: được sử dụng trong dự án — requirements.txt'};
 
@@ -38,4 +38,28 @@ test('repository evidence links point at the pinned commit and drop unsafe entri
   assert.deepEqual(repo.resources,[{name:'tour',evidence:[{path:'src/Tour Controller.java',route:'/api/tours',
     url:`https://github.com/org/tour-api/blob/${sha}/src/Tour%20Controller.java`}]}]);
   assert.deepEqual(repo.usages.map(u=>[u.skill,u.evidence[0].path]),[['spring','src/TourController.java'],['redis','pom.xml']]);
+});
+
+const sha='b'.repeat(40);
+const labRepo=parseRepoEvidence([{repositoryId:1,name:'Tisjn/KienTrucVaThietKePM',sha,resources:{httpRoutes:true,items:[
+  {name:'user',evidence:[{path:'UserController.java'}]},{name:'booking',evidence:[{path:'bookings.controller.ts'}]},
+  {name:'call b',evidence:[{path:'ServiceAController.java'}]},{name:'hello',evidence:[{path:'ServiceBController.java'}]},
+  {name:'admin',evidence:[{path:'admin/AdminController.java'}]}]},findings:[]}])[0];
+
+test('the functional-area sentence lists only real resources and needs an implemented API framework',()=>{
+  assert.deepEqual(labRepo.resources.map(r=>r.name),['user','booking','admin']);
+  assert.equal(resourceSentence(labRepo,[{skill:'spring',level:'contribution',role:'mine'},{skill:'express',level:'implementation',role:'mine'}],'vi'),
+    'Xây dựng RESTful API cho user, booking và quản trị bằng Spring và Express');
+  assert.equal(resourceSentence(labRepo,[{skill:'spring',level:'implementation',role:'partial'}],'en'),
+    'Contributed to building RESTful APIs for user, booking and administration with Spring');
+  assert.equal(resourceSentence(labRepo,[{skill:'spring',level:'technology',role:'mine'}],'vi'),'');
+  assert.equal(resourceSentence({...labRepo,httpRoutes:false},[{skill:'spring',level:'implementation',role:'mine'}],'vi'),
+    'Xây dựng các API cho user, booking và quản trị bằng Spring');
+});
+
+test('a README that only repeats the title is dropped and old source lines are detected',()=>{
+  assert.equal(meaningfulDescription('"# KienTrucVaThietKePM"','Tisjn/KienTrucVaThietKePM'),'');
+  assert.equal(meaningfulDescription('A web app for booking tours.','org/tour'),'A web app for booking tours.');
+  assert.equal(hasLegacySourceLine(`x\nNguồn: README.md · ${sha} · https://github.com/a/b/blob/${sha}/README.md`),true);
+  assert.equal(hasLegacySourceLine('x\nGitHub: https://github.com/a/b'),false);
 });

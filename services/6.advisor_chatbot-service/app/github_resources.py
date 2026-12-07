@@ -15,6 +15,9 @@ GENERIC = {
     'resource', 'resources', 'rest', 'web', 'http', 'health', 'healthz', 'ready', 'status', 'docs', 'swagger',
     'openapi', 'static', 'public', 'assets', 'test', 'tests', 'spec', 'mock', 'mocks', 'config', 'error',
     'errors', 'abstract', 'default', 'generic', 'crud', 'internal', 'urls', 'url', 'init', 'module', 'modules',
+    # Demo/sample endpoints from labs and tutorials are not functional areas of a product.
+    'hello', 'hi', 'ping', 'pong', 'demo', 'sample', 'samples', 'example', 'examples', 'greeting', 'greetings',
+    'welcome', 'call', 'foo', 'bar', 'baz', 'info', 'echo', 'dummy', 'temp', 'tmp', 'playground',
 }
 ADMIN = {'admin', 'admins', 'administrator', 'dashboard', 'backoffice', 'management', 'manage'}
 # CamelCase suffix (TourController.java) or an explicit separator (booking.controller.ts, payment-routes.js);
