@@ -93,12 +93,21 @@ export async function contextOptions(kind: 'cv' | 'matching', before?: ContextOp
       label: `${text(item.filename)}${kind === 'matching' ? ` · ${text(item.target)}` : ''}${item.superseded ? ' · bản cũ' : ''}` };
   });
 }
-/** Finished GitHub analyses the agent may read; the chat feature reads the Gateway itself instead of importing the GitHub feature. */
-export async function agentGithubOptions(): Promise<ContextOption[]> {
+/**
+ * GitHub analyses the agent may read. Only runs whose status is usable (connection live, not expired, same
+ * generation) are offered, matching the binding check; the chat feature reads the Gateway itself.
+ */
+export async function agentGithubOptions(): Promise<{ items: ContextOption[]; unusable: number }> {
   const r = record(await apiClient.request('/github/jobs', options));
-  return list(r.items).flatMap(value => {
+  const candidates = list(r.items).flatMap(value => {
     const item = record(value), state = text(item.state);
-    if (!['REVIEW', 'COMPLETED'].includes(state)) return [];
-    return [{ id: text(item.id), time: text(item.created_at), label: `Phân tích GitHub${state === 'REVIEW' ? ' · chờ duyệt' : ''}` }];
-  });
+    return ['REVIEW', 'COMPLETED'].includes(state) ? [{ id: text(item.id), time: text(item.created_at), state }] : [];
+  }).slice(0, 10);
+  const checked = await Promise.all(candidates.map(async job => {
+    const status = record(await apiClient.request(`/github/jobs/${encodeURIComponent(job.id)}/status`, options));
+    return status.usable === true;
+  }));
+  const items = candidates.filter((_, index) => checked[index])
+    .map(job => ({ id: job.id, time: job.time, label: `Phân tích GitHub${job.state === 'REVIEW' ? ' · chờ duyệt' : ''}` }));
+  return { items, unusable: candidates.length - items.length };
 }

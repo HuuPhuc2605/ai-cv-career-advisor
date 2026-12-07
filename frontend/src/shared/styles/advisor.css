@@ -63,7 +63,8 @@
 .advisor-agent-sources { display: grid; gap: 12px; }
 .advisor-agent-sources fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0; display: grid; gap: 6px; }
 .advisor-agent-sources legend { font-weight: 600; font-size: .8125rem; padding: 0 4px; }
-.advisor-agent-option { display: flex; gap: 8px; align-items: flex-start; font-size: .875rem; overflow-wrap: anywhere; }
+.advisor-agent-option { display: flex; gap: 8px; align-items: flex-start; font-size: .875rem; overflow-wrap: anywhere; cursor: pointer; }
+.advisor-form .advisor-agent-option input[type=checkbox] { width: 18px; height: 18px; min-height: 0; flex: 0 0 18px; padding: 0; margin: 2px 0 0; accent-color: var(--primary, currentColor); }
 .advisor-agent-steps { color: var(--muted); font-size: .8125rem; margin: 0 0 10px; }
 .advisor-agent-steps summary { cursor: pointer; }
 .advisor-agent-steps ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }

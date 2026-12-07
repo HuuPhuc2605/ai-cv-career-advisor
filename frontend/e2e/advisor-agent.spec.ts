@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 const cvItems = [{ revisionId: 'rev-1', filename: 'cv-backend.pdf', createdAt: '2026-12-01T00:00:00Z' }];
 const taskItems = [{ taskId: 'task-1', filename: 'cv-backend.pdf', target: 'Backend Intern', createdAt: '2026-12-02T00:00:00Z' }];
 const jobItems = [{ id: 'job-1', state: 'COMPLETED', created_at: '2026-12-03T00:00:00Z', cv_revision_id: 'rev-1' },
-  { id: 'job-2', state: 'RUNNING', created_at: '2026-12-04T00:00:00Z', cv_revision_id: 'rev-1' }];
+  { id: 'job-2', state: 'RUNNING', created_at: '2026-12-04T00:00:00Z', cv_revision_id: 'rev-1' },
+  { id: 'job-3', state: 'REVIEW', created_at: '2026-12-05T00:00:00Z', cv_revision_id: 'rev-1' }];
 
 for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
   test(`agent session uses only the chosen sources and shows its steps ${width} ${theme}`, async ({ page }) => {
@@ -19,6 +20,9 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
       if (path === '/api/admin/access') return route.fulfill({ json: { role: 'user', blocked: false } });
       if (path === '/api/chat/contexts') return route.fulfill({ json: { items: url.searchParams.get('kind') === 'cv' ? cvItems : taskItems } });
       if (path === '/api/github/jobs') return route.fulfill({ json: { items: jobItems } });
+      // job-3 belongs to an expired/replaced GitHub connection, so the binding would refuse it.
+      const status = path.match(/^\/api\/github\/jobs\/([^/]+)\/status$/);
+      if (status) return route.fulfill({ json: { id: status[1], state: 'COMPLETED', usable: status[1] === 'job-1', repos: [] } });
       if (path === '/api/chat/sessions' && req.method() === 'POST') {
         created = { ...req.postDataJSON(), created_at: '2026-12-07T00:00:00Z' };
         return route.fulfill({ status: 201, json: { ...created, context: { ...(created.context as object), consentVersion: 1 } } });
@@ -48,8 +52,11 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await question.fill('Tôi còn thiếu gì cho Backend và repo nào chứng minh được?');
     const send = page.getByRole('button', { name: 'Gửi câu hỏi', exact: true });
     await expect(send).toBeDisabled(); // no source chosen yet
-    // Only finished GitHub analyses can be chosen.
+    // Only finished analyses on the live GitHub connection can be chosen.
     await expect(page.getByRole('checkbox')).toHaveCount(3);
+    await expect(page.getByText('1 phân tích GitHub bị ẩn', { exact: false })).toBeVisible();
+    const box = await page.getByRole('checkbox').first().boundingBox();
+    expect(box && box.width <= 24 && box.height <= 24).toBeTruthy();
     await page.getByRole('checkbox', { name: /Backend Intern/ }).check();
     await page.getByRole('checkbox', { name: /Phân tích GitHub/ }).check();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

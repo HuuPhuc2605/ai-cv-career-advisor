@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, CheckCircle2, Copy, PanelLeft, Plus, Sparkles, Trash2, XCircle } from 'lucide-react';
 import { createSession, listSessions, readSession, deleteSession, sendMessage, contextOptions, agentGithubOptions } from './api';
+import { ApiError } from '../../shared/api/client';
 import type { AgentStep, ChatContext, ChatSession, ChatTurn, ContextOption } from './api';
 
 const kinds = { general: 'Tư vấn chung', cv: 'Theo CV đã xác nhận', matching: 'Theo kết quả đối chiếu', github:'Theo GitHub đã duyệt', agent: 'Agent tự tra dữ liệu' };
@@ -23,6 +24,7 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [kind, setKind] = useState<'general'|'cv'|'matching'|'agent'>('general');
   const [agentChoices, setAgentChoices] = useState<Record<PickKind, ContextOption[]>>({ cv: [], matching: [], github: [] });
+  const [githubUnusable, setGithubUnusable] = useState(0);
   const [picked, setPicked] = useState<Record<PickKind, string[]>>({ cv: [], matching: [], github: [] });
   const [choices, setChoices] = useState<ContextOption[]>([]);
   const [source, setSource] = useState('');
@@ -59,12 +61,14 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
   useEffect(() => {
     const generation = ++sourceGeneration.current;
     setChoices([]); setSource(''); setMoreChoices(false); creation.current = null;
-    setAgentChoices({ cv: [], matching: [], github: [] }); setPicked({ cv: [], matching: [], github: [] });
+    setAgentChoices({ cv: [], matching: [], github: [] }); setPicked({ cv: [], matching: [], github: [] }); setGithubUnusable(0);
     if (kind === 'general') return;
     if (kind === 'agent') {
       // GitHub may be unconfigured or disconnected; CV and matching sources still work without it.
-      void Promise.all([contextOptions('cv'), contextOptions('matching'), agentGithubOptions().catch(() => [])])
-        .then(([cv, matching, github]) => { if (alive.current && generation === sourceGeneration.current) setAgentChoices({ cv, matching, github }); })
+      void Promise.all([contextOptions('cv'), contextOptions('matching'), agentGithubOptions().catch(() => ({ items: [], unusable: 0 }))])
+        .then(([cv, matching, github]) => { if (alive.current && generation === sourceGeneration.current) {
+          setAgentChoices({ cv, matching, github: github.items }); setGithubUnusable(github.unusable);
+        } })
         .catch(e => { if (alive.current && generation === sourceGeneration.current) setError(String(e.message)); });
       return;
     }
@@ -96,7 +100,13 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
         creation.current ||= crypto.randomUUID();
         const context: ChatContext = kind === 'cv' ? { kind, cvRevisionId: source } : kind === 'matching' ? { kind, taskId: source }
           : kind === 'agent' ? { kind, sources: { cvRevisionIds: picked.cv, taskIds: picked.matching, githubJobIds: picked.github } } : { kind };
-        current = await createSession({ id: creation.current, title: title.trim() || body.question.slice(0, 80), context });
+        try {
+          current = await createSession({ id: creation.current, title: title.trim() || body.question.slice(0, 80), context });
+        } catch (e) {
+          if (kind === 'agent' && e instanceof ApiError && e.status === 404) throw new ApiError(
+            'Một nguồn đã chọn không còn dùng được: CV/kết quả đã bị xóa hoặc kết nối GitHub đã hết hạn. Hãy kết nối lại GitHub hoặc bỏ chọn nguồn đó.');
+          throw e;
+        }
         if (!alive.current) return;
         const created = current;
         setSelected(created); setSessions(old => [created, ...old.filter(s => s.id !== created.id)]);
@@ -168,6 +178,7 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
             {kind === 'agent' && <div className="advisor-agent-sources">
               {agentGroups.map(group => <fieldset key={group.kind}><legend>{group.title} (tối đa {agentLimits[group.kind]})</legend>
                 {!agentChoices[group.kind].length && <p className="caption">{group.empty}</p>}
+                {group.kind === 'github' && githubUnusable > 0 && <p className="caption">{githubUnusable} phân tích GitHub bị ẩn vì kết nối GitHub đã hết hạn hoặc đã kết nối lại. Kết nối lại GitHub và phân tích lại để agent đọc được repo.</p>}
                 {agentChoices[group.kind].map(item => {
                   const checked = picked[group.kind].includes(item.id);
                   return <label key={item.id} className="advisor-agent-option"><input type="checkbox" checked={checked}
