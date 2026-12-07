@@ -141,3 +141,13 @@ def test_generate_job_saves_technology_bullets_without_failing_on_a_bad_bullet()
     uses = {s['id']: s for s in saved['sections'] if s['id'].startswith('repo-uses-')}
     assert set(uses) == {'repo-uses-3', 'repo-uses-8'}
     assert uses['repo-uses-8']['content'].startswith('• Xây dựng RESTful API cho tour, booking, flight')
+
+
+def test_auth_area_is_written_as_authentication():
+    project = json.loads(json.dumps(PROJECT))
+    project['repos'][1]['resources']['items'] = [{'name': 'user', 'evidence': []}, {'name': 'auth', 'evidence': []}]
+    for language, expected in (('vi', '• Xây dựng RESTful API cho user và xác thực bằng Spring'),
+                               ('en', '• Built RESTful APIs for user and authentication with Spring')):
+        payload = prepare(draft(language), 'm', project)
+        line = repo_use_sections([], payload, project)[1]['content'].splitlines()[0]
+        assert line == expected

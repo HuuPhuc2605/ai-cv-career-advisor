@@ -37,6 +37,7 @@ HTTP_ROUTE = re.compile(
     r'|\b(?:app|router)\.use\s*\(\s*'
     r'|\b(?:path|re_path)\s*\(\s*r?)'
     r'["\'](?P<route>/?[A-Za-z0-9_\-/{}<>:.$]*)["\']')
+CLASS_PREFIX = re.compile(r'@RequestMapping\s*\(\s*(?:value\s*=\s*|path\s*=\s*)?\{?\s*["\'](?P<route>/?[A-Za-z0-9_\-/{}]*)["\']')
 HTTP_METHOD = re.compile(r'@(?:Get|Post|Put|Patch|Delete)Mapping|@\w+\.(?:get|post|put|patch|delete)\s*\('
                          r'|\b(?:router|app)\.(?:get|post|put|patch|delete)\s*\(')
 
@@ -61,6 +62,16 @@ def singular(word: str) -> str:
     return word
 
 
+# Endpoint actions of the sign-in flow belong to one functional area: authentication.
+AUTH_ACTIONS = {'auth', 'authentication', 'authenticate', 'login', 'logout', 'signin', 'signout', 'signup', 'register',
+                'registration', 'refresh', 'token', 'tokens', 'verify', 'verification', 'password', 'forgot', 'reset',
+                'otp', 'oauth', 'session', 'sessions', 'me'}
+# Verbs and views of an endpoint, not the resource it serves.
+ACTIONS = {'ask', 'confirm', 'summary', 'history', 'upload', 'download', 'search', 'list', 'detail', 'details', 'create',
+           'update', 'delete', 'remove', 'add', 'edit', 'export', 'import', 'get', 'find', 'all', 'count', 'stats',
+           'check', 'send', 'submit', 'callback', 'webhook', 'new', 'save', 'by', 'id', 'current', 'my'}
+
+
 def resource_name(segment: str) -> str | None:
     """A business resource from one path/route/file segment, or None for structure and parameters."""
     if not segment or re.search(r'[{}<>:$*]', segment) or re.fullmatch(r'v\d+', segment, re.I):
@@ -68,7 +79,9 @@ def resource_name(segment: str) -> str | None:
     words = _words(segment).split()
     if not words or len(words) > 3:
         return None
-    words = [w for w in words if w not in GENERIC]
+    if any(w in AUTH_ACTIONS for w in words):
+        return 'auth'
+    words = [w for w in words if w not in GENERIC and w not in ACTIONS and len(w) > 2]
     if not words:
         return None
     if words[0] in ADMIN:
@@ -120,11 +133,21 @@ def extract_resources(paths: list[str], texts: dict[str, str]) -> dict:
     http = False
     for path, text in texts.items():
         http = http or bool(HTTP_METHOD.search(text))
+        # Spring: method mappings are relative to the class-level @RequestMapping prefix.
+        body = re.search(r'\bclass\s+\w+', text)
+        prefix = ''
+        if path.endswith('.java') and body:
+            head = CLASS_PREFIX.search(text[:body.start()])
+            prefix = head.group('route').rstrip('/') if head else ''
         for match in HTTP_ROUTE.finditer(text):
             route = match.group('route')
+            if prefix and body and match.start() > body.start():
+                route = prefix + '/' + route.lstrip('/')
             for name in route_resources(route):
                 add(name, {'kind': 'route', 'path': path, 'route': route[:120]})
-    ranked = sorted(evidence.items(), key=lambda item: (-sum(e['kind'] == 'route' for e in item[1]), -len(item[1]), item[0]))
+    # Areas confirmed by both a controller/router file and a route come first.
+    ranked = sorted(evidence.items(), key=lambda item: (-len({e['kind'] for e in item[1]}),
+                                                         -sum(e['kind'] == 'route' for e in item[1]), -len(item[1]), item[0]))
     return {'httpRoutes': http, 'items': [{'name': name, 'evidence': items} for name, items in ranked[:MAX_RESOURCES]]}
 
 

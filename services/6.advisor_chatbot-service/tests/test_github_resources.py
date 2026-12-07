@@ -46,3 +46,22 @@ def test_demo_endpoints_are_not_functional_areas():
         assert route_resources(route) in ([], ['item'])
     assert route_resources('/demo/items') == ['item']
     assert file_resource('service-b/src/main/java/x/HelloController.java') is None
+
+
+def test_sign_in_actions_group_into_auth_and_endpoint_verbs_are_dropped():
+    for route in ('/api/auth/login', '/login', '/register', '/refresh-token', '/verify', '/password/forgot'):
+        assert route_resources(route) == ['auth'], route
+    for action in ('ask', 'confirm', 'summary', 'history', 'upload'):
+        assert resource_name(action) is None, action
+    assert route_resources('/api/ai/ask') == []
+    assert resource_name('upload-avatar') == 'avatar'
+    assert route_resources('/api/orders/{id}/confirm') == ['order']
+
+
+def test_spring_method_routes_are_relative_to_the_class_prefix():
+    text = ('@RestController\n@RequestMapping("/api")\npublic class ProductController {\n'
+            '  @GetMapping("/products") List<Product> all() {}\n  @PostMapping("/carts/{id}") void add() {}\n}')
+    value = extract_resources([], {'src/ProductController.java': text})
+    routes = {e['route'] for item in value['items'] for e in item['evidence']}
+    assert '/api/products' in routes and '/api/carts/{id}' in routes
+    assert [item['name'] for item in value['items']] == ['cart', 'product']

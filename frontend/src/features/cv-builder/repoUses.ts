@@ -71,6 +71,10 @@ function joinList(values:string[],language:'vi'|'en'){
   return `${values.slice(0,-1).join(', ')}${language==='en'?' and ':' và '}${values[values.length-1]}`;
 }
 
+const AREA_LABELS:Record<string,{vi:string;en:string}>={admin:{vi:'quản trị',en:'administration'},auth:{vi:'xác thực',en:'authentication'}};
+/** Display name of a functional area; 'admin' and 'auth' are grouped areas, not route words. */
+export function resourceLabel(name:string,language:'vi'|'en'){return AREA_LABELS[name]?.[language]??name;}
+
 /**
  * "Xây dựng RESTful API cho tour, booking và quản trị bằng Spring" from route/controller evidence.
  * Only for a confirmed API framework with implementation evidence; resource names are exactly
@@ -81,7 +85,7 @@ export function resourceSentence(evidence:RepoEvidence|undefined,facts:FactLike[
   const frameworks=[...new Set(facts.filter(f=>API_FRAMEWORKS[f.skill]&&['implementation','contribution'].includes(f.level)).map(f=>API_FRAMEWORKS[f.skill]))];
   if(!frameworks.length)return '';
   const partial=facts.filter(f=>API_FRAMEWORKS[f.skill]).every(f=>f.role==='partial');
-  const names=evidence.resources.slice(0,MAX_SENTENCE_RESOURCES).map(r=>r.name==='admin'?(language==='en'?'administration':'quản trị'):r.name);
+  const names=evidence.resources.slice(0,MAX_SENTENCE_RESOURCES).map(r=>resourceLabel(r.name,language));
   const api=evidence.httpRoutes?(language==='en'?'RESTful APIs':'RESTful API'):(language==='en'?'APIs':'các API');
   return language==='en'
     ? `${partial?'Contributed to building':'Built'} ${api} for ${joinList(names,language)} with ${joinList(frameworks,language)}`

@@ -524,6 +524,18 @@ def test_collect_reads_route_files_first_and_stores_resource_evidence():
     value=collect(Client(),{'repositoryId':8,'sha':sha},7,None)
     resources=value['resources']
     assert resources['httpRoutes'] is True
-    assert [item['name'] for item in resources['items']]==['booking','tour']
+    assert [item['name'] for item in resources['items']]==['tour','booking']
     tour=next(item for item in resources['items'] if item['name']=='tour')
     assert {'kind':'route','path':'src/main/java/x/TourController.java','route':'/api/tours'} in tour['evidence']
+
+
+def test_framework_annotations_and_routers_count_as_implementation():
+    from app.github_evidence import extract
+    spring = ('import org.springframework.web.bind.annotation.*;\n@RestController\n'
+              'public class OrderController { @GetMapping("/orders") List<Order> all() { return null; } }')
+    express = "const express = require('express');\nconst router = express.Router();\nrouter.get('/books', list);"
+    imported_only = 'import org.springframework.util.StringUtils;\nclass A {}'
+    level = lambda path, text, skill: {f['skill']: f['level'] for f in extract(path, text, False)}[skill]
+    assert level('src/OrderController.java', spring, 'spring') == 'implementation'
+    assert level('routes/book.js', express, 'express') == 'implementation'
+    assert level('src/A.java', imported_only, 'spring') == 'technology'

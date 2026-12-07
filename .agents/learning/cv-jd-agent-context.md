@@ -1,5 +1,16 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## Nhận diện framework và chuẩn hóa chức năng — 2026-12-07 (sửa)
+
+Repo Spring/Express trước đây chỉ đạt mức `technology` vì chỉ tìm lời gọi `alias(`, nên câu
+"Xây dựng RESTful API cho …" không được tạo. Advisor giờ coi annotation Spring (`@RestController`,
+`@*Mapping`, `@Service`…), `express()`/`Router()`/`router.get(…)`, React hook, mongoose/Redis client,
+`@Test`/`describe(` là bằng chứng implementation (import đơn thuần vẫn là technology). Tên chức năng:
+các route login/register/refresh/verify/password… gộp thành `auth` (hiển thị "xác thực"/
+"authentication"); động từ endpoint (ask, confirm, summary, history, upload…) bị bỏ; route phương
+thức Spring được ghép với tiền tố `@RequestMapping` của lớp; xếp hạng ưu tiên mục có cả tệp
+controller lẫn route. Repo đã đọc trước bản sửa cần đọc lại để có fact/resource mới.
+
 ## CV Builder: chức năng có bằng chứng từ route/controller — 2026-12-07 (bổ sung)
 
 Người dùng mở rộng scope: bullet được nêu chức năng cụ thể (vd. "Xây dựng RESTful API cho

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, parseRepoEvidence, repoUseLines, resourceSentence, usesHeading } from './repoUses.ts';
+import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, parseRepoEvidence, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses.ts';
 
 const uses={id:'repo-uses-8',content:'• FastAPI: dùng cho các API — app/routes/orders.py\n• Redis: được sử dụng trong dự án — requirements.txt'};
 
@@ -55,6 +55,10 @@ test('the functional-area sentence lists only real resources and needs an implem
   assert.equal(resourceSentence(labRepo,[{skill:'spring',level:'technology',role:'mine'}],'vi'),'');
   assert.equal(resourceSentence({...labRepo,httpRoutes:false},[{skill:'spring',level:'implementation',role:'mine'}],'vi'),
     'Xây dựng các API cho user, booking và quản trị bằng Spring');
+  const withAuth={...labRepo,resources:[...labRepo.resources,{name:'auth',evidence:[{path:'AuthController.java',url:'x'}]}]};
+  assert.equal(resourceSentence(withAuth,[{skill:'express',level:'implementation',role:'mine'}],'vi'),
+    'Xây dựng RESTful API cho user, booking, quản trị và xác thực bằng Express');
+  assert.equal(resourceLabel('auth','en'),'authentication');
 });
 
 test('a README that only repeats the title is dropped and old source lines are detected',()=>{

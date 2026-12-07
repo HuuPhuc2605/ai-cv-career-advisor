@@ -20,6 +20,20 @@ FEATURES = {'api': r'@(GetMapping|PostMapping|RequestMapping)|\.(get|post|put|de
             'authentication': r'\b(jwt\.verify|verify_token|SecurityFilterChain|passport\.authenticate)\b',
             'caching': r'\b(redis|cache)\.(get|set|setex)\s*\('}
 ROLES = {'mine', 'partial', 'unsure', 'notmine'}
+# Framework code is used through annotations, routers and hooks rather than a call named after the
+# package; these patterns mark real use (implementation). An import alone stays technology.
+USAGE = {
+    'spring': re.compile(r'@(?:RestController|Controller|Service|Repository|Component|Entity|Autowired|Configuration|'
+                         r'SpringBootApplication|(?:Get|Post|Put|Patch|Delete|Request)Mapping)\b'),
+    'express': re.compile(r'\bexpress\s*\(\s*\)|\bexpress\.Router\s*\(|\bRouter\s*\(\s*\)|'
+                          r'\b(?:router|app)\.(?:get|post|put|patch|delete|use)\s*\('),
+    'react': re.compile(r'\buse(?:State|Effect|Memo|Callback|Ref|Context|Reducer)\s*\(|\bcreateRoot\s*\(|ReactDOM\.render\s*\('),
+    'mongodb': re.compile(r'\bmongoose\.(?:connect|model|Schema)\b|new\s+Schema\s*\('),
+    'redis': re.compile(r'\bcreateClient\s*\(|new\s+Redis\s*\(|\bRedisTemplate\b'),
+    'junit': re.compile(r'@Test\b'),
+    'jest': re.compile(r'\b(?:describe|it|test)\s*\(\s*[\'"`]'),
+    'vitest': re.compile(r'\b(?:describe|it|test)\s*\(\s*[\'"`]'),
+}
 # Closed purpose vocabulary: labels, never source text, are what a model may see.
 PURPOSES = ('api', 'testing', 'database', 'authentication', 'caching', 'ui', 'containerization',
             'application_logic', 'dependency_declared')
@@ -113,7 +127,8 @@ def extract(path: str, text: str, contributed: bool, fork=False):
             if any(re.search(r'(?:from\s*[\"\x27]|require\([\"\x27]|import\s+)[^\n;]*\b' + re.escape(alias) + r'\b', text) for alias in aliases):
                 # Import alone is only technology presence. Detect a referenced call
                 # conservatively; alias-heavy/bundled code may need human clarification.
-                call = any(re.search(r'\b'+re.escape(alias)+r'\s*\(', text) for alias in aliases)
+                call = any(re.search(r'\b'+re.escape(alias)+r'\s*\(', text) for alias in aliases) or \
+                    bool(key in USAGE and USAGE[key].search(text))
                 found.add((key, 'implementation' if call else 'technology'))
     if ext in ('py', 'js', 'jsx', 'ts', 'tsx', 'java'):
         found.add(({'py': 'python', 'java': 'java', 'ts': 'typescript', 'tsx': 'typescript'}.get(ext, 'javascript'), 'implementation'))

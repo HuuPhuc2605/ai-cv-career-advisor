@@ -7,7 +7,7 @@ import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
 import { RepoPreparation } from './repoPreparation';
 import { isCvProjectSection } from './projectIdentity';
-import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, repoUseLines, resourceSentence, usesHeading } from './repoUses';
+import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses';
 import type { RepoEvidence } from './repoUses';
 import { isActiveJobState, jobStateLabel } from '../../shared/job-status';
 import './wizard.css';
@@ -544,7 +544,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
               return <details className="cv-repo-project-evidence">
                 <summary>Bằng chứng trong repo tại commit {evidence.sha.slice(0,7)}</summary>
                 <p>Mỗi chức năng và công nghệ trong mô tả đều lấy từ các tệp dưới đây. Không có mục nào được suy đoán ngoài repo.</p>
-                {evidence.resources.length>0&&<><h4>Chức năng (route / controller)</h4><ul>{evidence.resources.map(item=><li key={item.name}><strong>{item.name==='admin'?'quản trị':item.name}</strong>{links(item.evidence)}</li>)}</ul></>}
+                {evidence.resources.length>0&&<><h4>Chức năng (route / controller)</h4><ul>{evidence.resources.map(item=><li key={item.name}><strong>{resourceLabel(item.name,'vi')}</strong>{links(item.evidence)}</li>)}</ul></>}
                 {evidence.usages.length>0&&<><h4>Công nghệ được dùng ở đâu</h4><ul>{evidence.usages.map(item=><li key={item.skill}><strong>{item.skill}</strong>{links(item.evidence)}</li>)}</ul></>}
               </details>;
             })()}

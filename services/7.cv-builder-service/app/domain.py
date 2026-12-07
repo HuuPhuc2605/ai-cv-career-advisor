@@ -1035,6 +1035,8 @@ def project_groups(facts, repo_of):
 
 MAX_RESOURCES_IN_BULLET = 12
 ADMIN_TEXT = {'vi': 'quản trị', 'en': 'administration'}
+# Advisor groups login/register/refresh/... routes into one 'auth' area.
+AUTH_TEXT = {'vi': 'xác thực', 'en': 'authentication'}
 # Words that may surround a resource list without naming a resource themselves.
 LIST_FILLER = {'cac', 'chuc', 'nang', 'module', 'phan', 'he', 'thong', 'quan', 'ly', 'api', 'apis', 'restful', 'rest',
                'the', 'of', 'and', 'va', 'management', 'features', 'feature', 'modules', 'endpoints', 'endpoint'}
@@ -1081,7 +1083,7 @@ def _join(values, language):
 
 
 def _resource_text(name, language):
-    return ADMIN_TEXT[language] if name == 'admin' else name
+    return ADMIN_TEXT[language] if name == 'admin' else AUTH_TEXT[language] if name == 'auth' else name
 
 
 def _use_template(item, language, use=None):
