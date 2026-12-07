@@ -19,25 +19,29 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.route('**/auth/session', (route) => route.fulfill({ json: { accessToken: 'test', expiresIn: 3600,
       user: { id: 'synthetic-user', email: 'sample@example.com', fullName: 'Minh Anh' } } }));
+    const text = 'Python, FastAPI, SQL, Docker';
     await page.route('**/api/**', async (route) => {
-    if(new URL(route.request().url()).pathname === '/api/admin/access') return route.fulfill({json:{role:'user',blocked:false}});
       const pathname = new URL(route.request().url()).pathname;
-      if (pathname === '/api/documents') await route.fulfill({ status: 201, json: { cvId: 'cv_ui' } });
-      else if (pathname === '/api/workflows') await route.fulfill({ status: 201, json: { data: { taskId: 'task_ui' } } });
-      else if (pathname === '/api/documents/cv_ui') {
+      if (pathname === '/api/admin/access') return route.fulfill({ json: { role: 'user', blocked: false } });
+      if (pathname === '/api/careers') return route.fulfill({ json: [] });
+      if (pathname === '/api/documents') return route.fulfill({ status: 201, json: { cvId: 'cv_ui' } });
+      if (pathname === '/api/workflows') return route.fulfill({ status: 201, json: { data: { taskId: 'task_ui' } } });
+      if (pathname === '/api/documents/cv_ui') {
         await new Promise((done) => setTimeout(done, 900));
-        await route.fulfill({ json: { taskId: 'task_ui', state: 'COMPLETED',
-        result: { extractedData: { skills: ['Python', 'FastAPI', 'SQL', 'Docker'],
-          education: [{ school: 'Đại học Ví dụ', degree: 'Công nghệ thông tin', year: 2025 }],
-          experience: [{ company: 'Example Labs', role: 'Backend Intern', description: 'Xây dựng API quản lý công việc.' }],
-          projects: [{ name: 'Task Board', description: 'Ứng dụng quản lý công việc.', technologies: ['Python', 'SQL'] }],
-          language: 'vi', evidence: [{ sourceId: 'page-1', quote: 'Python, FastAPI, SQL, Docker' }] } } } });
+        return route.fulfill({ json: { taskId: 'task_ui', jobId: 'job_ui', state: 'COMPLETED',
+          result: { extractedData: { documentType: 'cv', language: 'vi', schemaVersion: '2.0', skills: ['Python', 'FastAPI', 'SQL', 'Docker'],
+            education: [{ school: 'Đại học Ví dụ', degree: 'Công nghệ thông tin', year: 2025 }],
+            experience: [{ company: 'Example Labs', role: 'Backend Intern', description: 'Xây dựng API quản lý công việc.' }],
+            projects: [{ name: 'Task Board', description: 'Ứng dụng quản lý công việc.', technologies: ['Python', 'SQL'] }],
+            warnings: [], evidence: [], responsibilities: [], requirements: [], sourceSegments: [{ sourceId: 'page-1', text }] } } } });
       }
-      else await route.fulfill({ json: { data: { currentState: 'MATCHING' } } });
+      return route.fulfill({ json: { data: { currentState: 'MATCHING' } } });
     });
     const directory = resolve('..', '.local', 'ui-review', process.env.UI_REVIEW_LABEL || 'after');
+    const cv = page.getByRole('region', { name: 'CV của bạn', exact: true });
+    const extract = cv.getByRole('button', { name: 'Trích xuất CV', exact: true });
     await page.goto('/');
-    await expect(page.locator('.live-parser-panel')).toBeVisible();
+    await expect(cv).toBeVisible();
     expect(await page.locator('.skip-link').evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThan(0);
     await page.locator('.skip-link').focus();
     await expect(page.locator('.skip-link')).toBeFocused();
@@ -45,28 +49,24 @@ for (const width of [1440, 390]) {
     await page.locator('.skip-link').evaluate((element) => (element as HTMLElement).blur());
     await expect.poll(() => page.locator('.skip-link').evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThan(0);
     await page.screenshot({ path: `${directory}/${width}-initial.png`, fullPage: true });
-    await page.getByLabel('Chọn CV', { exact: true }).setInputFiles({ name: 'CV_Backend.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
+    await cv.getByLabel('Chọn CV để đối chiếu', { exact: true }).setInputFiles({ name: 'CV_Backend.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
     await page.screenshot({ path: `${directory}/${width}-selected.png`, fullPage: true });
-    await page.getByRole('button', { name: 'Tải lên và trích xuất' }).click();
+    await extract.click();
     if (process.env.UI_REVIEW_LABEL !== 'before') await page.screenshot({ path: `${directory}/${width}-processing.png`, fullPage: true });
-    await expect(page.getByRole('status')).toContainText('Trích xuất hoàn tất');
+    await expect(cv.getByRole('status')).toContainText('Trích xuất hoàn tất');
+    const review = page.getByRole('region', { name: 'Kiểm tra CV', exact: true });
+    await expect(review.getByRole('textbox', { name: 'Kỹ năng trong CV' })).toHaveValue(/Python[\s\S]*Docker/);
     await page.screenshot({ path: `${directory}/${width}-result.png`, fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.locator('.cv-json-details summary').click();
-    await expect(page.getByLabel('Dữ liệu JSON trích xuất')).toBeVisible();
-    await page.locator('.cv-json-details summary').click();
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Tải JSON', exact: true }).click();
-    expect((await downloadPromise).suggestedFilename()).toBe('CV_Backend-du-lieu.json');
     await page.getByRole('button', { name: 'Chế độ tối' }).click();
-    await expect.poll(() => page.locator('.parser-upload-card').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(27, 29, 35)');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.screenshot({ path: `${directory}/${width}-dark.png`, fullPage: true });
-    await page.getByRole('button', { name: 'Bỏ tệp đã chọn' }).click();
-    await expect(page.locator('.cv-summary')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Tải lên và trích xuất' })).toBeDisabled();
-    await page.getByLabel('Chọn CV', { exact: true }).setInputFiles({ name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
-    await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Tải lên và trích xuất' })).toBeDisabled();
+    await cv.getByRole('button', { name: 'Bỏ CV', exact: true }).click();
+    await expect(review).toHaveCount(0);
+    await expect(extract).toHaveCount(0);
+    await cv.getByLabel('Chọn CV để đối chiếu', { exact: true }).setInputFiles({ name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
+    await expect(cv.getByRole('alert')).toBeVisible();
+    await expect(extract).toHaveCount(0);
     await page.screenshot({ path: `${directory}/${width}-invalid.png`, fullPage: true });
   });
 }

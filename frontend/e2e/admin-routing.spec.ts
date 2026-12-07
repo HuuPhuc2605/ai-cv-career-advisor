@@ -43,7 +43,7 @@ test('normal login routes Admin directly into the console', async ({ page }) => 
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole('heading', { name: 'Tổng quan hệ thống', level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Trích xuất CV', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'CV, Đối chiếu & Bằng chứng', exact: true })).toHaveCount(0);
 });
 
 test('mobile Admin menu restores focus on Escape and closes after navigation', async ({page}) => {
@@ -65,7 +65,7 @@ test('user is denied on Admin routes and can return to their workspace', async (
   await expect(page.getByRole('heading', { name: 'Không có quyền quản trị' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Điều hướng quản trị' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Về không gian CV' }).click();
-  await expect(page.getByRole('button', { name: 'Trích xuất CV', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'CV, Đối chiếu & Bằng chứng', exact: true })).toBeVisible();
 });
 
 test('role lookup outage never renders a user workspace and offers retry', async ({ page }) => {

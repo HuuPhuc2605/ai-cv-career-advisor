@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 
 for(const width of [1440,390])for(const theme of ['light','dark'])test(`builder live preview split ${width} ${theme}`,async({page})=>{
+  test.setTimeout(60_000);
   await page.setViewportSize({width,height:950});
   await page.addInitScript(t=>localStorage.setItem('cviva-theme',t),theme);
   const gid='11111111-1111-4111-8111-111111111111',fid='22222222-2222-4222-8222-222222222222';

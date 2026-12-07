@@ -10,6 +10,7 @@ const result = { score: 100, scoreVersion: 'condition-evidence-v3', categoryScor
   requirements: [{ id: 'r1', description: 'Python', evidence: [{ sourceId: 'p1', quote: source }], jdEvidence: [], outcome: 'met', category: 'skills', points: 1, mandatory: true, reason: 'Có bằng chứng Python trong CV.' }] };
 
 for (const width of [1440, 390]) test(`saved history opens exact results without AI and resumes confirmed CV at ${width}px`, async ({ page }) => {
+  test.setTimeout(60_000); // several full-page screenshots
   await page.setViewportSize({ width, height: 1000 });
   const writes: string[] = [];
   let superseded = false;

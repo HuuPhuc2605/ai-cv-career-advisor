@@ -51,7 +51,7 @@ for (const width of [1440, 390]) test(`workspace design and primary task at ${wi
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   await page.goto('/');
-  await expect(page.locator('.live-parser-panel')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'CV của bạn', exact: true })).toBeVisible();
   await capture('home');
   expect(await page.evaluate(() => Array.from(document.fonts).some(font => font.family === 'Noto Serif' && font.status === 'loaded'))).toBe(true);
   const menu = page.getByRole('button', { name: 'Mở menu', exact: true });
@@ -69,9 +69,9 @@ for (const width of [1440, 390]) test(`workspace design and primary task at ${wi
     await expect(menu).toBeFocused();
     await menu.click();
   }
-  await page.getByRole('button', { name: 'Đối chiếu CV', exact: true }).click();
+  await page.getByRole('button', { name: 'CV, Đối chiếu & Bằng chứng', exact: true }).click();
   await capture('initial');
-  await page.getByLabel('Chọn CV để đối chiếu', { exact: true }).setInputFiles({ name: 'CV_Minh_Anh.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
+  await page.getByRole('region', { name: 'CV của bạn', exact: true }).getByLabel('Chọn CV để đối chiếu', { exact: true }).setInputFiles({ name: 'CV_Minh_Anh.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
   await capture('selected');
   await page.getByRole('region', { name: 'CV của bạn', exact: true }).getByRole('button', { name: 'Trích xuất CV', exact: true }).click();
   await expect.poll(() => extracting).toBe(true);
@@ -81,7 +81,7 @@ for (const width of [1440, 390]) test(`workspace design and primary task at ${wi
   await capture('review');
   await page.getByRole('button', { name: 'Xác nhận nội dung CV', exact: true }).click();
   await expect(page.getByRole('button', { name: 'CV đã xác nhận', exact: true })).toBeDisabled();
-  await page.getByLabel('Chọn JD để đối chiếu', { exact: true }).setInputFiles({ name: 'JD_Backend.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
+  await page.getByRole('region', { name: 'JD tuyển dụng', exact: true }).getByLabel('Chọn JD để đối chiếu', { exact: true }).setInputFiles({ name: 'JD_Backend.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-synthetic') });
   await page.getByRole('button', { name: 'Trích xuất JD', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận nội dung JD', exact: true }).click();
   await expect(page.getByRole('button', { name: 'JD đã xác nhận', exact: true })).toBeDisabled();
@@ -96,7 +96,7 @@ for (const width of [1440, 390]) test(`workspace design and primary task at ${wi
   if (await page.getByRole('button', { name: 'Xem và chỉnh sửa tài liệu', exact: true }).isVisible()) await page.getByRole('button', { name: 'Xem và chỉnh sửa tài liệu', exact: true }).click();
   await page.getByRole('button', { name: 'Bỏ JD', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Kết quả đối chiếu', exact: true })).toHaveCount(0);
-  await page.getByLabel('Chọn JD để đối chiếu', { exact: true }).setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
+  await page.getByRole('region', { name: 'JD tuyển dụng', exact: true }).getByLabel('Chọn JD để đối chiếu', { exact: true }).setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
   await expect(page.getByRole('button', { name: 'Chạy đối chiếu CV', exact: true })).toBeDisabled();
   await expect(page.locator('.match-selected-target')).not.toContainText('trong JD đã xác nhận');
   await capture('error-dark');
