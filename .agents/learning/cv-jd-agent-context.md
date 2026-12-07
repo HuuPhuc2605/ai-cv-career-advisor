@@ -1040,5 +1040,6 @@ bằng chứng; đã chọn PDF thật từ server, 50/50 cột phải dính, lu
 `CvLivePreview` gọi `POST /cv-builder/drafts/{id}/pdf-preview` (không đổi backend, không lưu nội dung)
 với debounce 900 ms, giữ trang cũ tới khi bản mới xong, chỉ gọi khi đã có họ tên + vị trí mục tiêu.
 Bước 2 ghi chú nội dung chưa qua Gemini. `CvAppearance` bỏ nút "Xem trước thiết kế". ≤1100px xếp 1 cột,
-preview nằm dưới. E2E mới `e2e/cv-builder-preview.spec.ts` 4/4; `cv-builder.spec.ts` cũ hỏng sẵn (nav
-"Tạo CV & PDF" không còn), đã đổi nhãn preview trong spec đó nhưng chưa sửa toàn bộ luồng.
+preview nằm dưới. E2E mới `e2e/cv-builder-preview.spec.ts` 4/4. `cv-builder.spec.ts` (hỏng sẵn vì nav
+"Tạo CV & PDF" không còn) đã viết lại theo wizard 3 bước: nav "GitHub, CV & Tạo PDF", "Mô tả dự án",
+"Lưu thông tin" → bước 3, đồng ý Gemini tự hiện sau khi lưu, "Lưu và tạo PDF A4" (duyệt + xuất); 4/4.
