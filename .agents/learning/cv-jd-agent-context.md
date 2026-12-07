@@ -1,5 +1,14 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## Câu có bằng chứng — đợt 2 (Redis, JWT/Spring Security, React), 2026-12-08
+
+Người dùng yêu cầu thực hiện đợt 2. `applications` thêm vai trò caching (tên cache/tiền tố key Redis),
+authentication (route/controller được bảo vệ; gán cho JWT, nếu không có thì Spring Security; bỏ khu vực
+`auth`) và ui (trang React, path react-router). Thêm skill `jwt`, `spring-security`. Chỉ messaging/
+database/caching được nâng mức khai báo lên implementation. Câu mẫu "Sử dụng Redis để lưu đệm dữ liệu
+cho …", "Áp dụng JWT để xác thực truy cập cho …", "Xây dựng giao diện React cho …". Không migration mới,
+`promptVersion` giữ 5; repo cần đọc lại. Đợt 3 (testing, Compose, Socket.IO) chưa làm.
+
 ## Câu có bằng chứng cho broker/CSDL — đợt 1, 2026-12-08
 
 Người dùng duyệt kế hoạch mở rộng câu "Xây dựng RESTful API cho …" sang công nghệ khác và chốt đợt 1:

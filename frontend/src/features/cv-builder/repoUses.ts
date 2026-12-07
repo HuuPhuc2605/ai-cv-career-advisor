@@ -25,7 +25,7 @@ export function hasNewUses(repositoryId:number, existing:SectionLike[], saved?:S
 }
 
 export type EvidenceLink = {path:string;route?:string;detail?:string;url:string};
-export type ApplicationRole = 'messaging'|'database';
+export type ApplicationRole = 'messaging'|'database'|'caching'|'authentication'|'ui';
 export type RepoApplication = {skill:string;role:ApplicationRole;areas:{name:string;evidence:EvidenceLink[]}[]};
 /** What the reviewer can check in the repository: functional areas, where brokers/databases are applied, and where each skill is used. */
 export type RepoEvidence = {repositoryId:number;name:string;sha:string;httpRoutes?:boolean;resources:{name:string;evidence:EvidenceLink[]}[];applications:RepoApplication[];usages:{skill:string;evidence:EvidenceLink[]}[]};
@@ -58,14 +58,14 @@ export function parseRepoEvidence(repos:unknown[]):RepoEvidence[]{
     const applications=Object.entries(rawApplications).flatMap(([skill,value]):RepoApplication[]=>{
       const entry=value&&typeof value==='object'?value as Record<string,unknown>:{};
       const role=entry.role;
-      if(!APPLICATION_SKILLS[skill]||(role!=='messaging'&&role!=='database'))return [];
+      if(!APPLICATION_SKILLS[skill]||APPLICATION_ROLES[skill]!==role)return [];
       const areas=(Array.isArray(entry.areas)?entry.areas:[]).slice(0,8).flatMap(item=>{
         const area=item&&typeof item==='object'?item as Record<string,unknown>:{};
         if(typeof area.name!=='string'||!/^[a-z][a-z0-9 ]{1,30}$/.test(area.name))return [];
         const evidence=(Array.isArray(area.evidence)?area.evidence:[]).slice(0,3).flatMap(e=>evidenceLink(name,sha,e)??[]);
         return evidence.length?[{name:area.name,evidence}]:[];
       });
-      return areas.length?[{skill,role,areas}]:[];
+      return areas.length?[{skill,role:APPLICATION_ROLES[skill],areas}]:[];
     });
     const usages=(Array.isArray(repo.findings)?repo.findings:[]).flatMap(item=>{
       const finding=item&&typeof item==='object'?item as Record<string,unknown>:{};
@@ -108,15 +108,27 @@ export function resourceSentence(evidence:RepoEvidence|undefined,facts:FactLike[
     : `${partial?'Tham gia xây dựng':'Xây dựng'} ${api} cho ${joinList(names,language)} bằng ${joinList(frameworks,language)}`;
 }
 
-const APPLICATION_SKILLS:Record<string,string>={rabbitmq:'RabbitMQ',kafka:'Kafka',mysql:'MySQL',postgresql:'PostgreSQL',mongodb:'MongoDB'};
+const APPLICATION_SKILLS:Record<string,string>={rabbitmq:'RabbitMQ',kafka:'Kafka',mysql:'MySQL',postgresql:'PostgreSQL',mongodb:'MongoDB',
+  redis:'Redis',jwt:'JWT','spring-security':'Spring Security',react:'React'};
+// Mirrors the Advisor's skill → role table; any other pairing is dropped.
+const APPLICATION_ROLES:Record<string,ApplicationRole>={rabbitmq:'messaging',kafka:'messaging',mysql:'database',postgresql:'database',
+  mongodb:'database',redis:'caching',jwt:'authentication','spring-security':'authentication',react:'ui'};
 const APPLICATION_TEXT:Record<ApplicationRole,Record<'vi'|'en',[string,string]>>={
   messaging:{vi:['Áp dụng {skill} để xử lý bất đồng bộ cho {areas}','Tham gia áp dụng {skill} để xử lý bất đồng bộ cho {areas}'],
     en:['Applied {skill} for asynchronous messaging in {areas}','Contributed to applying {skill} for asynchronous messaging in {areas}']},
   database:{vi:['Thiết kế lưu trữ dữ liệu {skill} cho {areas}','Tham gia thiết kế lưu trữ dữ liệu {skill} cho {areas}'],
     en:['Designed {skill} data storage for {areas}','Contributed to designing {skill} data storage for {areas}']},
+  caching:{vi:['Sử dụng {skill} để lưu đệm dữ liệu cho {areas}','Tham gia sử dụng {skill} để lưu đệm dữ liệu cho {areas}'],
+    en:['Used {skill} to cache data for {areas}','Contributed to caching data for {areas} with {skill}']},
+  authentication:{vi:['Áp dụng {skill} để xác thực truy cập cho {areas}','Tham gia áp dụng {skill} để xác thực truy cập cho {areas}'],
+    en:['Applied {skill} for authentication in {areas}','Contributed to applying {skill} for authentication in {areas}']},
+  ui:{vi:['Xây dựng giao diện {skill} cho {areas}','Tham gia xây dựng giao diện {skill} cho {areas}'],
+    en:['Built the {skill} interface for {areas}','Contributed to building the {skill} interface for {areas}']},
 };
+const ROLE_LABELS:Record<ApplicationRole,string>={messaging:'hàng đợi / topic',database:'entity / bảng dữ liệu',
+  caching:'cache / key',authentication:'route / chức năng được bảo vệ',ui:'trang / route giao diện'};
 /** Display label of an application role on the review screen. */
-export function applicationRoleLabel(role:ApplicationRole){return role==='messaging'?'hàng đợi / topic':'entity / bảng dữ liệu';}
+export function applicationRoleLabel(role:ApplicationRole){return ROLE_LABELS[role];}
 export function applicationSkillName(skill:string){return APPLICATION_SKILLS[skill]??skill;}
 
 /**

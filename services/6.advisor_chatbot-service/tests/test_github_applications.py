@@ -67,7 +67,7 @@ def test_area_names_skip_plumbing_words():
     assert area_name('NOTIFICATION_EXCHANGE') == 'notification'
     assert area_name('dlq.retry') is None and area_name('RabbitMQ') is None
     assert is_application_file('src/main/java/x/OrderConsumer.java') and is_application_file('db/V1__init.sql')
-    assert is_application_file('src/models/order.model.ts') and not is_application_file('src/App.tsx')
+    assert is_application_file('src/models/order.model.ts') and not is_application_file('src/components/Button.tsx')
 
 
 def test_broker_use_in_code_is_implementation():
@@ -77,3 +77,66 @@ def test_broker_use_in_code_is_implementation():
     assert levels['kafka'] == 'implementation'
     manifest = {f['skill']: f['level'] for f in extract('pom.xml', '<artifactId>spring-boot-starter-amqp</artifactId>', False)}
     assert manifest['rabbitmq'] == 'technology'
+
+
+CACHE_SERVICE = '''import org.springframework.data.redis.core.RedisTemplate;
+@Service
+public class ProductService {
+  @Cacheable(value = "products") public List<Product> all() { return repo.findAll(); }
+  @CacheEvict(cacheNames = {"categories"}) public void reset() {}
+  void keep(String id) { redisTemplate.opsForValue().set("session:" + id, "x"); }
+}'''
+REDIS_JS = "const redis = require('redis');\nconst client = redis.createClient();\nawait client.setEx(`cart:${userId}`, 60, body);\nawait client.get('otp:' + email);"
+EXPRESS_ROUTES = '''const router = require('express').Router();
+router.get('/orders', verifyToken, list);
+router.post('/admin/coupons', [authMiddleware, isAdmin], create);
+router.post('/auth/login', login);
+router.get('/tours', list);'''
+SECURITY = '''@EnableWebSecurity
+public class SecurityConfig {
+  SecurityFilterChain chain(HttpSecurity http) {
+    http.authorizeHttpRequests(a -> a.requestMatchers("/api/auth/**").permitAll()
+        .requestMatchers("/api/bookings/**", "/api/payments/**").authenticated()
+        .requestMatchers("/api/admin/**").hasRole("ADMIN"));
+  }
+}'''
+APP_TSX = '''import { BrowserRouter, Route } from 'react-router-dom';
+export default () => <BrowserRouter><Route path="/tours" element={<Tours/>} /><Route path="/checkout/:id" element={<Checkout/>} />
+<Route path="*" element={<NotFound/>} /></BrowserRouter>;'''
+
+
+def test_redis_areas_come_from_cache_names_and_key_prefixes():
+    value = extract_applications({'src/ProductService.java': CACHE_SERVICE, 'src/cart.js': REDIS_JS}, {'redis'})
+    assert value['redis']['role'] == 'caching'
+    assert {a['name'] for a in value['redis']['areas']} == {'product', 'category', 'auth', 'cart'}  # session/otp keys are the sign-in area
+    # Key prefixes need a Redis client in the same file.
+    assert extract_applications({'src/map.js': "cache.get('cart:' + id)"}, {'redis'}) == {}
+
+
+def test_protected_routes_belong_to_jwt_first_and_exclude_the_sign_in_area():
+    value = extract_applications({'routes/index.js': EXPRESS_ROUTES}, {'jwt', 'express'})
+    assert value['jwt']['role'] == 'authentication'
+    assert {a['name'] for a in value['jwt']['areas']} == {'order', 'admin', 'coupon'}
+    spring = extract_applications({'src/SecurityConfig.java': SECURITY}, {'spring-security'})
+    assert {a['name'] for a in spring['spring-security']['areas']} == {'booking', 'payment', 'admin'}
+    both = extract_applications({'src/SecurityConfig.java': SECURITY}, {'spring-security', 'jwt'})
+    assert set(both) == {'jwt'}
+
+
+def test_react_areas_come_from_pages_and_router_paths():
+    paths = ['src/pages/TourList.tsx', 'src/pages/booking/index.tsx', 'src/pages/Home.tsx', 'src/pages/NotFound.tsx',
+             'src/pages/admin/Dashboard.tsx', 'src/components/Button.tsx']
+    value = extract_applications({'src/App.tsx': APP_TSX}, {'react'}, paths)
+    names = {a['name'] for a in value['react']['areas']}
+    assert names == {'tour', 'booking', 'admin', 'checkout'}
+    assert extract_applications({}, {'react'}, ['src/components/Button.tsx']) == {}
+    assert is_application_file('src/App.tsx') and is_application_file('src/middleware/auth.js')
+
+
+def test_jwt_and_spring_security_use_is_implementation():
+    levels = {f['skill']: f['level'] for f in extract('src/auth.js', "const jwt = require('jsonwebtoken');\njwt.sign(p, k);", False)}
+    assert levels['jwt'] == 'implementation'
+    levels = {f['skill']: f['level'] for f in extract('src/SecurityConfig.java', 'import org.springframework.security.config.annotation.web.builders.HttpSecurity;\n' + SECURITY, False)}
+    assert levels['spring-security'] == 'implementation'
+    manifest = {f['skill']: f['level'] for f in extract('pom.xml', '<artifactId>spring-boot-starter-security</artifactId>', False)}
+    assert manifest['spring-security'] == 'technology'

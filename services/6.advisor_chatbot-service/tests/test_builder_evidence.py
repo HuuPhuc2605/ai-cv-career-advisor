@@ -67,7 +67,8 @@ def test_project_evidence_returns_locations_and_rule_purposes_without_live_githu
                 {'repositoryId':8,'name':'org/shop','sha':'a'*40,'state':'COMPLETED','project':{'description':'Shop'},
                  'applications':{'rabbitmq':{'role':'messaging','areas':[{'name':'order','evidence':[{'kind':'broker','path':'a.java','detail':'order.q'}]},
                                                                        {'name':'Not A Name','evidence':[]}]},
-                                 'redis':{'role':'caching','areas':[{'name':'cart','evidence':[]}]}},'findings':[
+                                 'redis':{'role':'database','areas':[{'name':'cart','evidence':[]}]},
+                                 'docker':{'role':'ui','areas':[{'name':'x','evidence':[]}]}},'findings':[
                     {'id':'f1','skill':'fastapi','level':'contribution','path':'app/routes.py',
                      'locations':[{'path':'app/routes.py','level':'contribution','features':['api','database']}]},
                     # Older job: one path per skill, no locations; features come from co-located findings.
@@ -94,5 +95,5 @@ def test_project_evidence_returns_locations_and_rule_purposes_without_live_githu
     assert found['redis']['purposes']==['caching']
     assert found['pytest']['purposes']==['dependency_declared']
     assert found['caching']['purposes']==['caching']
-    # Only wave-1 roles and normalized names pass through to the Builder.
+    # Only known skill/role pairs and normalized names pass through to the Builder.
     assert repo['applications']=={'rabbitmq':{'role':'messaging','areas':[{'name':'order','evidence':[{'kind':'broker','path':'a.java','detail':'order.q'}]}]}}

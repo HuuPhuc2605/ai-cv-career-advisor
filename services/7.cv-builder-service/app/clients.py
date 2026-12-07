@@ -102,7 +102,10 @@ class Generator:
                 'use only listed resources of that repo, never add or rename one, and write RESTful only when restful is true. '
                 'When a fact has areas and application, its line says where the skill is applied, naming only its own areas in [[ ]]: '
                 'application messaging e.g. "Áp dụng RabbitMQ để xử lý bất đồng bộ cho [[order]] và [[notification]]"; '
-                'application database e.g. "Thiết kế lưu trữ dữ liệu MySQL cho [[user]], [[booking]] và [[payment]]". '
+                'application database e.g. "Thiết kế lưu trữ dữ liệu MySQL cho [[user]], [[booking]] và [[payment]]"; '
+                'application caching e.g. "Sử dụng Redis để lưu đệm dữ liệu cho [[product]] và [[cart]]"; '
+                'application authentication e.g. "Áp dụng JWT để xác thực truy cập cho [[order]] và [[admin]]"; '
+                'application ui e.g. "Xây dựng giao diện React cho [[tour]], [[booking]] và [[checkout]]". '
                 'Never use another fact\'s areas or the repo resources in that line, and never call broker or database work an API. '
                 'Order lines with areas or resources first; at most five lines per repo. '
                 'preserve supported edits. Output no HTML. Each section must cite its factual sources.'}]},

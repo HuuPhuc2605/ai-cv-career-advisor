@@ -205,3 +205,43 @@ def test_area_lines_from_the_model_are_checked_against_their_own_fact():
                 'Applied RabbitMQ for asynchronous messaging in order, payment and shipping',  # unmarked, invented
                 'Built RESTful APIs for [[order]] with RabbitMQ'):                          # broker work called an API
         assert first(bad) == template, bad
+
+
+WAVE2_FINDINGS = [{'id': 'g-redis', 'skill': 'redis', 'level': 'implementation'},
+                  {'id': 'g-jwt', 'skill': 'jwt', 'level': 'implementation'},
+                  {'id': 'g-react', 'skill': 'react', 'level': 'contribution'}]
+WAVE2_PROJECT = {'jobId': 'job', 'repos': [{'repositoryId': 6, 'name': 'org/web', 'resources': {'httpRoutes': True, 'items': []},
+    'applications': {'redis': {'role': 'caching', 'areas': [{'name': 'product', 'evidence': []}, {'name': 'cart', 'evidence': []}]},
+                     'jwt': {'role': 'authentication', 'areas': [{'name': 'order', 'evidence': []}, {'name': 'admin', 'evidence': []}]},
+                     'react': {'role': 'ui', 'areas': [{'name': 'tour', 'evidence': []}, {'name': 'checkout', 'evidence': []}]}},
+    'findings': [{'id': 'g-redis', 'skill': 'redis', 'purposes': ['caching']}, {'id': 'g-jwt', 'skill': 'jwt', 'purposes': ['authentication']},
+                 {'id': 'g-react', 'skill': 'react', 'purposes': ['ui']}]}]}
+
+
+def wave2_draft(language):
+    value = draft(language)
+    value['source'] = {'repos': [{'repositoryId': 6, 'sha': 'c' * 40, 'state': 'COMPLETED', 'findings': WAVE2_FINDINGS}]}
+    value['selections'] = [{'id': 'g-redis', 'role': 'mine'}, {'id': 'g-jwt', 'role': 'mine'}, {'id': 'g-react', 'role': 'partial'}]
+    return value
+
+
+def test_caching_authentication_and_ui_templates():
+    for language, expected in (('vi', ['• Áp dụng JWT để xác thực truy cập cho order và quản trị',
+                                       '• Tham gia xây dựng giao diện React cho tour và checkout',
+                                       '• Sử dụng Redis để lưu đệm dữ liệu cho product và cart']),
+                               ('en', ['• Applied JWT for authentication in order and administration',
+                                       '• Contributed to building the React interface for tour and checkout',
+                                       '• Used Redis to cache data for product and cart'])):
+        payload = prepare(wave2_draft(language), 'm', WAVE2_PROJECT)
+        assert repo_use_sections([], payload, WAVE2_PROJECT)[0]['content'].splitlines() == expected
+
+
+def test_a_ui_line_may_not_borrow_cache_areas():
+    payload = prepare(wave2_draft('vi'), 'm', WAVE2_PROJECT)
+    def react(content):
+        generated = [{'id': 'repo-uses-1', 'title': 'x', 'citations': ['github:g-react'], 'content': content}]
+        return next(l for l in repo_use_sections(generated, payload, WAVE2_PROJECT)[0]['content'].splitlines() if 'React' in l)
+    assert react('Tham gia phát triển giao diện React cho [[tour]] và [[checkout]]') == \
+        '• Tham gia phát triển giao diện React cho tour và checkout'
+    assert react('Tham gia xây dựng giao diện React cho [[tour]] và [[cart]]') == \
+        '• Tham gia xây dựng giao diện React cho tour và checkout'

@@ -16,6 +16,10 @@ TECH = {
     'rabbitmq': ('rabbitmq', 'amqp', 'amqplib', 'amqp-connection-manager', 'spring-boot-starter-amqp', 'spring-rabbit',
                  'pika', 'aio_pika', 'aio-pika'),
     'kafka': ('kafka', 'kafkajs', 'spring-kafka', 'kafka-python', 'confluent_kafka', 'confluent-kafka', 'aiokafka'),
+    'jwt': ('jwt', 'jsonwebtoken', 'jjwt', 'jjwt-api', 'pyjwt', 'python-jose', 'jose', 'flask-jwt-extended',
+            'flask_jwt_extended', 'djangorestframework-simplejwt', 'rest_framework_simplejwt'),
+    'spring-security': ('spring-boot-starter-security', 'spring-security-core', 'spring-security-config',
+                        'springframework.security'),
 }
 FEATURES = {'api': r'@(GetMapping|PostMapping|RequestMapping)|\.(get|post|put|delete)\s*\(|@\w+\.(get|post)\(',
             'testing': r'\b(describe|it|test)\s*\(|\bdef test_|@Test\b',
@@ -42,6 +46,10 @@ USAGE = {
                            r'|\b(?:basic_publish|basic_consume|queue_declare|exchange_declare|declare_queue|declare_exchange)\s*\('),
     'kafka': re.compile(r'@KafkaListener\b|\bKafkaTemplate\b|\bnew\s+Kafka\s*\(|\bkafka\.(?:producer|consumer)\s*\('
                         r'|\bKafka(?:Producer|Consumer)\s*\(|\bTopicBuilder\.name\s*\('),
+    'jwt': re.compile(r'\bjwt\.(?:sign|verify|decode|encode)\s*\(|\bJwts\.(?:builder|parser|parserBuilder)\s*\('
+                      r'|\bcreate_access_token\s*\(|@jwt_required\b|\bget_jwt_identity\s*\(|\bJwtUtils?\b|\bJwtService\b'),
+    'spring-security': re.compile(r'\bSecurityFilterChain\b|@EnableWebSecurity\b|\bOncePerRequestFilter\b|\bHttpSecurity\b'
+                                  r'|@PreAuthorize\b|\bPasswordEncoder\b|\bUserDetailsService\b'),
 }
 # Closed purpose vocabulary: labels, never source text, are what a model may see.
 PURPOSES = ('api', 'testing', 'database', 'authentication', 'caching', 'ui', 'containerization', 'messaging',
@@ -52,7 +60,7 @@ DEFAULT_PURPOSE = {
     'mongodb': 'database', 'redis': 'caching', 'express': 'api', 'fastapi': 'api',
     'django': 'api', 'flask': 'api', 'spring': 'api', 'python': 'application_logic',
     'java': 'application_logic', 'javascript': 'application_logic', 'typescript': 'application_logic',
-    'rabbitmq': 'messaging', 'kafka': 'messaging',
+    'rabbitmq': 'messaging', 'kafka': 'messaging', 'jwt': 'authentication', 'spring-security': 'authentication',
 }
 MAX_LOCATIONS = 5
 

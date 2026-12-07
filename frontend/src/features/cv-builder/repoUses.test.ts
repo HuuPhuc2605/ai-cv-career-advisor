@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applicationSentences, hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, parseRepoEvidence, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses.ts';
+import { applicationRoleLabel, applicationSentences, hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, parseRepoEvidence, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses.ts';
 
 const uses={id:'repo-uses-8',content:'• FastAPI: dùng cho các API — app/routes/orders.py\n• Redis: được sử dụng trong dự án — requirements.txt'};
 
@@ -74,7 +74,7 @@ test('broker and database areas are parsed with their evidence and become senten
                                       {name:'notification',evidence:[{kind:'file',path:'src/NotificationListener.java'}]},
                                       {name:'Bad Name',evidence:[{path:'x.java'}]}]},
     mysql:{role:'database',areas:[{name:'user',evidence:[{kind:'entity',path:'src/entity/User.java',detail:'User'}]}]},
-    redis:{role:'caching',areas:[{name:'cart',evidence:[{path:'a.js'}]}]},
+    redis:{role:'database',areas:[{name:'cart',evidence:[{path:'a.js'}]}]},
     kafka:{role:'messaging',areas:[{name:'stock',evidence:[{path:'../escape.js'}]}]}}}]);
   assert.deepEqual(repo.applications.map(a=>[a.skill,a.areas.map(x=>x.name)]),[['rabbitmq',['order','notification']],['mysql',['user']]]);
   assert.equal(repo.applications[0].areas[0].evidence[0].detail,'order.created');
@@ -83,4 +83,17 @@ test('broker and database areas are parsed with their evidence and become senten
   assert.deepEqual(applicationSentences(repo,[{skill:'mysql',level:'contribution',role:'partial'}],'en'),
     ['Contributed to designing MySQL data storage for user']);
   assert.deepEqual(parseRepoEvidence([{repositoryId:6,name:'org/old',sha,findings:[]}])[0].applications,[]);
+});
+
+test('wave 2: cache, protected and page areas become sentences with their own labels',()=>{
+  const [repo]=parseRepoEvidence([{repositoryId:7,name:'org/web',sha,findings:[],applications:{
+    redis:{role:'caching',areas:[{name:'product',evidence:[{kind:'cache',path:'src/ProductService.java',detail:'products'}]}]},
+    jwt:{role:'authentication',areas:[{name:'order',evidence:[{kind:'route',path:'routes/index.js',route:'/orders'}]},
+                                      {name:'admin',evidence:[{kind:'route',path:'routes/index.js',route:'/admin/coupons'}]}]},
+    react:{role:'ui',areas:[{name:'tour',evidence:[{kind:'page',path:'src/pages/TourList.tsx'}]}]}}}]);
+  assert.deepEqual(repo.applications.map(a=>a.role),['caching','authentication','ui']);
+  const facts=[{skill:'redis',level:'implementation',role:'mine'},{skill:'jwt',level:'implementation',role:'mine'},{skill:'react',level:'contribution',role:'partial'}];
+  assert.deepEqual(applicationSentences(repo,facts,'vi'),['Sử dụng Redis để lưu đệm dữ liệu cho product',
+    'Áp dụng JWT để xác thực truy cập cho order và quản trị','Tham gia xây dựng giao diện React cho tour']);
+  assert.equal(applicationRoleLabel('authentication'),'route / chức năng được bảo vệ');
 });

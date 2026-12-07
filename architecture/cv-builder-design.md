@@ -199,3 +199,22 @@ Người dùng duyệt: sau khi xác nhận công nghệ (mine/partial), mỗi "
 - Repo cần đọc lại để có `applications`; đợt 2 (Redis, JWT/Security, React) và đợt 3 (testing,
   Compose, Socket.IO) chưa làm.
 
+### Bổ sung: đợt 2 — Redis, JWT/Spring Security, React (2026-12-08)
+- Danh mục thêm `jwt` (jsonwebtoken, jjwt, PyJWT, python-jose, flask-jwt-extended, simplejwt) và
+  `spring-security`; lời gọi `jwt.sign/verify`, `Jwts.builder`, `SecurityFilterChain`,
+  `@EnableWebSecurity`, `@PreAuthorize`… là implementation; mục đích mặc định `authentication`.
+- `applications` thêm vai trò:
+  - `caching` (Redis): tên cache `@Cacheable/@CacheEvict/@CachePut` và tiền tố key (`cart:`, `product:`)
+    trong tệp có client Redis. Key `session:`/`otp:` gộp vào khu vực `auth` ("xác thực").
+  - `authentication` (JWT, nếu không có thì Spring Security): route Express có middleware xác thực,
+    `requestMatchers(...).authenticated()/hasRole(...)`, controller có `@PreAuthorize`/`@Secured`/
+    `Depends(get_current_user)`/`@UseGuards`; bỏ khu vực `auth` (chính là phần đăng nhập).
+  - `ui` (React): tệp trong `pages|views|screens/`, `app/<seg>/page.tsx` và `path` của react-router;
+    bỏ từ giao diện chung (page, list, detail, home, not found…).
+- Chỉ `messaging`, `database`, `caching` được nâng mức khai báo lên implementation; route được bảo
+  vệ và tên trang không nâng mức. Ngân sách đọc 70 tệp, ưu tiên thêm middleware/auth, cấu hình
+  Security/Cache, `App.tsx`/router.
+- Câu mẫu: "Sử dụng Redis để lưu đệm dữ liệu cho …", "Áp dụng JWT để xác thực truy cập cho …",
+  "Xây dựng giao diện React cho …" (VI/EN, có biến thể "Tham gia"). Hình dạng payload không đổi nên
+  `promptVersion` giữ 5; không cần migration mới. Đợt 3 (testing, Compose, Socket.IO) chưa làm.
+

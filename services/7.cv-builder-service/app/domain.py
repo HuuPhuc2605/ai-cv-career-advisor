@@ -108,7 +108,8 @@ class Document(Strict):
 ALIASES = {'typescript': ['typescript', 'type script'], 'javascript': ['javascript', 'java script'],
            'postgresql': ['postgresql', 'postgres', 'postgre sql'], 'api': ['api', 'rest api'],
            'testing': ['testing', 'unit test', 'kiem thu'], 'authentication': ['authentication', 'xac thuc'],
-           'caching': ['caching', 'bo nho dem'], 'rabbitmq': ['rabbitmq', 'rabbit mq'], 'kafka': ['kafka', 'apache kafka']}
+           'caching': ['caching', 'bo nho dem'], 'rabbitmq': ['rabbitmq', 'rabbit mq'], 'kafka': ['kafka', 'apache kafka'],
+           'jwt': ['jwt', 'json web token'], 'spring-security': ['spring security']}
 
 
 def normalize(text):
@@ -1012,6 +1013,14 @@ APPLICATION_TEXT = {
                          'Contributed to applying {skill} for asynchronous messaging in {areas}')},
     'database': {'vi': ('Thiết kế lưu trữ dữ liệu {skill} cho {areas}', 'Tham gia thiết kế lưu trữ dữ liệu {skill} cho {areas}'),
                  'en': ('Designed {skill} data storage for {areas}', 'Contributed to designing {skill} data storage for {areas}')},
+    'caching': {'vi': ('Sử dụng {skill} để lưu đệm dữ liệu cho {areas}', 'Tham gia sử dụng {skill} để lưu đệm dữ liệu cho {areas}'),
+                'en': ('Used {skill} to cache data for {areas}', 'Contributed to caching data for {areas} with {skill}')},
+    'authentication': {'vi': ('Áp dụng {skill} để xác thực truy cập cho {areas}',
+                              'Tham gia áp dụng {skill} để xác thực truy cập cho {areas}'),
+                       'en': ('Applied {skill} for authentication in {areas}',
+                              'Contributed to applying {skill} for authentication in {areas}')},
+    'ui': {'vi': ('Xây dựng giao diện {skill} cho {areas}', 'Tham gia xây dựng giao diện {skill} cho {areas}'),
+           'en': ('Built the {skill} interface for {areas}', 'Contributed to building the {skill} interface for {areas}')},
 }
 MAX_AREAS_IN_BULLET = 8
 # Bullets per repository project; facts with named areas come first, the skill list keeps the rest.
@@ -1021,7 +1030,7 @@ SKILL_NAMES = {'react': 'React', 'typescript': 'TypeScript', 'express': 'Express
     'redis': 'Redis', 'mongodb': 'MongoDB', 'pytest': 'pytest', 'jest': 'Jest', 'vitest': 'Vitest',
     'junit': 'JUnit', 'docker': 'Docker', 'python': 'Python', 'java': 'Java', 'javascript': 'JavaScript',
     'api': 'API', 'testing': 'Testing', 'database': 'Database', 'authentication': 'Authentication', 'caching': 'Caching',
-    'rabbitmq': 'RabbitMQ', 'kafka': 'Kafka'}
+    'rabbitmq': 'RabbitMQ', 'kafka': 'Kafka', 'jwt': 'JWT', 'spring-security': 'Spring Security'}
 # A declared dependency proves presence only; these verbs would claim implementation work.
 IMPLEMENTATION_VERBS = re.compile(r'\b(xay dung|trien khai|phat trien|lap trinh|thiet ke|tao ra|viet|implement\w*|built|build\w*|'
                                   r'develop\w*|creat\w*|design\w*|wrote|written|engineer\w*)\b')

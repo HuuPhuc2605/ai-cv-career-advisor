@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from cvision_runtime.backend import Backend, PersistenceError
 from app.github_client import GithubConfig, GithubError, token_client
 from app.github_evidence import SKIP, TECH, extract, locations
-from app.github_applications import extract_applications, is_application_file
+from app.github_applications import CODE_ROLES, extract_applications, is_application_file
 from app.github_resources import extract_resources, is_route_file
 
 logger = logging.getLogger('advisor.github_worker')
@@ -24,7 +24,7 @@ logger = logging.getLogger('advisor.github_worker')
 MAX_COMMIT_DETAILS = 8
 MAX_RELATED_PRS = 3
 # Route/controller files are read so functional areas have evidence; 6 parallel reads keep this bounded.
-MAX_SOURCE_FILES = 60
+MAX_SOURCE_FILES = 70
 SOURCE_READ_BATCH_SIZE = 6
 SOURCE_READ_WORKERS = 6
 
@@ -207,13 +207,14 @@ def collect(client, repo, github_id, cv):
         item['locations'] = used.get(skill, [])
     blob_paths = [f['path'] for f in tree.get('tree', []) if f.get('type') == 'blob' and not SKIP.search(f['path'])]
     resources = extract_resources(blob_paths, texts)
-    applications = extract_applications(texts, set(best))
+    applications = extract_applications(texts, set(best), blob_paths)
     for skill, value in applications.items():
-        # Broker calls or entity/model/table code applying a declared technology is implementation
-        # evidence; the files that name the areas become the skill's locations.
+        # Broker calls, entity/model/table code or cache annotations/keys applying a declared technology
+        # are implementation evidence; the files that name the areas become the skill's locations.
+        # Protected routes and page file names alone never raise the level.
         item = best[skill]
         paths = list(dict.fromkeys(e['path'] for area in value['areas'] for e in area['evidence']))
-        if item['level'] == 'technology':
+        if item['level'] == 'technology' and value['role'] in CODE_ROLES:
             item['level'] = 'contribution' if not repo['fork'] and any(p in changed for p in paths) else 'implementation'
             item['locations'] = [{'path': p, 'level': item['level'], 'features': []} for p in paths[:5]]
     return {**repo, 'state': 'COMPLETED', 'findings': list(best.values()),'project':project,'resources':resources,
