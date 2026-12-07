@@ -427,3 +427,78 @@ def test_github_sql_owner_consent_revoke_delete_and_account_fences(monkeypatch):
         db.execute("INSERT INTO parser_deletions VALUES('a')")
         assert db.execute('SELECT count(*) FROM advisor_github_jobs').fetchone()[0]==0
         assert db.execute('SELECT count(*) FROM advisor_github_connections').fetchone()[0]==0
+
+
+def test_collect_keeps_where_each_skill_is_used_with_same_file_features():
+    import base64
+    sha='a'*40
+    files={'app/routes.py':b'from fastapi import FastAPI\napp=FastAPI()\n@app.get("/x")\ndef x(): db.execute("q")\n',
+           'app/main.py':b'import fastapi\n',
+           'tests/test_x.py':b'import pytest\ndef test_ok(): pytest.raises(ValueError)\n'}
+    blobs={f'{i:040x}':(path,content) for i,(path,content) in enumerate(files.items(),1)}
+    class Client:
+        def get(self,path,params=None):
+            if path=='/repositories/8':return {'full_name':'org/shop','fork':False}
+            if path.endswith('/commits') or path.endswith('/pulls'):return []
+            if '/git/trees/' in path:return {'tree':[{'path':p,'type':'blob','mode':'100644','sha':s,'size':len(c)} for s,(p,c) in blobs.items()]}
+            blob=path.rsplit('/',1)[-1]
+            if blob in blobs:return {'encoding':'base64','size':len(blobs[blob][1]),'content':base64.b64encode(blobs[blob][1]).decode()}
+            raise AssertionError(path)
+    value=collect(Client(),{'repositoryId':8,'sha':sha},7,None)
+    found={f['skill']:f for f in value['findings']}
+    places=found['fastapi']['locations']
+    assert places[0]=={'path':'app/routes.py','level':'implementation','features':['api','database']}
+    assert {p['path'] for p in places}=={'app/routes.py','app/main.py'}
+    assert found['pytest']['locations'][0]['path']=='tests/test_x.py' and 'testing' in found['pytest']['locations'][0]['features']
+
+
+def test_purposes_do_not_claim_use_from_a_declared_dependency():
+    from app.github_evidence import purposes
+    assert purposes('redis',[{'path':'requirements.txt','level':'technology','features':[]}])==['dependency_declared']
+    assert purposes('react',[{'path':'src/App.tsx','level':'implementation','features':[]}])==['ui']
+    assert purposes('fastapi',[{'path':'a.py','level':'implementation','features':['authentication','api']}])==['authentication','api']
+
+
+@pytest.mark.skipif(not os.getenv('ADVISOR_TEST_DSN'),reason='isolated PostgreSQL required')
+def test_builder_project_evidence_sql_is_owner_scoped_and_leaves_the_fence_unchanged():
+    import psycopg
+    from psycopg.types.json import Jsonb
+    from urllib.parse import urlparse
+    target=urlparse(os.environ['ADVISOR_TEST_DSN'])
+    assert target.hostname in ('localhost','127.0.0.1') and target.path=='/advisor_test'
+    root=Path(__file__).resolve().parents[1]
+    with psycopg.connect(os.environ['ADVISOR_TEST_DSN'],autocommit=True) as db:
+        db.execute('DROP SCHEMA public CASCADE; CREATE SCHEMA public')
+        for role in ('anon','authenticated','service_role'):
+            if not db.execute('SELECT 1 FROM pg_roles WHERE rolname=%s',(role,)).fetchone():db.execute(f'CREATE ROLE {role}')
+        db.execute('''CREATE TABLE parser_deletions(user_id text PRIMARY KEY);
+          CREATE TABLE cvs(id text,user_id text,deleted_at timestamptz,document_type text,original_filename text);
+          CREATE TABLE parser_revisions(id text,user_id text,cv_id text,created_at timestamptz,parent_id text,confirmed bool);
+          CREATE FUNCTION parser_lock_account(text) RETURNS void LANGUAGE sql AS $$ SELECT pg_advisory_xact_lock(hashtextextended($1,0)) $$;
+          CREATE FUNCTION parser_history(text,jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$ BEGIN
+           RETURN '{"revisionId":"rev","confirmed":true,"data":{"documentType":"cv","sourceSegments":[]}}'; END $$;
+          CREATE FUNCTION matcher_history(text,jsonb) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;''')
+        for name in ('202610170001_advisor.sql','202610170002_github.sql','202610200004_builder_evidence.sql',
+                     '202612070001_builder_project_evidence.sql'):
+            db.execute((root/'migrations'/name).read_text(encoding='utf-8'))
+        def op(action,user='a',**args):return db.execute('SELECT advisor_github(%s,%s,%s)',(user,action,Jsonb(args))).fetchone()[0]
+        gen,jid,token=map(str,(uuid4(),uuid4(),uuid4()))
+        op('connect',generation=gen,githubId=7,login='x',credential='cipher',expiresAt='2099-01-01T00:00:00Z')
+        op('create',id=jid,connectionGeneration=gen,cvRevisionId='rev',repos=[{'repositoryId':8,'state':'QUEUED'}],generation=str(uuid4()))
+        op('claim',id=jid,token=token)
+        locations=[{'path':'app/routes.py','level':'contribution','features':['api']}]
+        op('progress',id=jid,token=token,repos=[{'repositoryId':8,'state':'COMPLETED','name':'org/shop','sha':'a'*40,
+          'project':{'description':'Shop API','path':'README.md','sha':'a'*40,'url':'https://github.com/org/shop'},
+          'findings':[{'id':'f1','skill':'fastapi','level':'contribution','path':'app/routes.py','locations':locations},
+                      {'id':'f2','skill':'redis','level':'technology','path':'requirements.txt'}]}],done=True)
+        value=db.execute('SELECT advisor_builder_project_evidence(%s,%s)',('a',jid)).fetchone()[0]
+        [repo]=value['repos']
+        assert repo['name']=='org/shop' and repo['project']['description']=='Shop API'
+        assert repo['findings'][0]['locations']==locations and repo['findings'][1]['locations']==[]
+        with pytest.raises(psycopg.errors.NoDataFound):
+            db.execute('SELECT advisor_builder_project_evidence(%s,%s)',('b',jid))
+        fence=db.execute('SELECT advisor_builder_evidence(%s,%s)',('a',jid)).fetchone()[0]
+        assert 'locations' not in str(fence) and 'org/shop' not in str(fence)
+        grants=db.execute("SELECT has_function_privilege('anon','advisor_builder_project_evidence(text,uuid)','EXECUTE'),"
+                          "has_function_privilege('service_role','advisor_builder_project_evidence(text,uuid)','EXECUTE')").fetchone()
+        assert grants==(False,True)

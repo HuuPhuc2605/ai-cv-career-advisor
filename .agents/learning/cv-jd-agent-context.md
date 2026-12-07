@@ -1,5 +1,17 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## CV Builder: kinh nghiệm công nghệ theo repo — 2026-12-07
+
+Người dùng chọn: Gemini viết câu từ nhãn, đặt trong từng "Dự án nổi bật". Advisor lưu
+`locations` (≤5 path + feature cùng tệp) cho mỗi finding và RPC/endpoint mới
+`advisor_builder_project_evidence` / `/internal/cv-builder/project-evidence` (migration
+`202612070001`); fence `advisor_builder_evidence` không đổi để draft cũ không bị "Source
+changed". Payload Builder `promptVersion` 3 thêm `projectUses` theo khóa mờ `repo-N`, chỉ có
+skill/level/role/verification/purposes, vẫn không gửi code/diff/path/tên repo. Builder kiểm
+từng bullet, dùng câu mẫu khi dòng không hợp lệ, gắn path cục bộ; frontend gộp vào mục dự án.
+Chi tiết: `architecture/cv-builder-design.md`, `architecture/cv-builder-api-contract.md`.
+Migration Advisor phải áp lên Supabase trước khi deploy; job thu thập cũ chỉ có một path/skill.
+
 ## CV Builder: nhãn CV, mô tả repo có nguồn và cache menu — 2026-10-22
 
 Yêu cầu thiết kế mới: CV lưu/hiển thị theo tên và vị trí mục tiêu; dùng

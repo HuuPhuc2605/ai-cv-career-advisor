@@ -7,6 +7,7 @@ import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
 import { RepoPreparation } from './repoPreparation';
 import { isCvProjectSection } from './projectIdentity';
+import { hasNewUses, isRepoUses, repoUseLines, usesHeading } from './repoUses';
 import { isActiveJobState, jobStateLabel } from '../../shared/job-status';
 import './wizard.css';
 
@@ -125,12 +126,14 @@ function repoProjectSections(items:Evidence[],choices:Record<string,string>,lang
     const technologies=skills.filter(skill=>!features[skill]);
     const languages=technologies.filter(skill=>skillCategory(skill)==='programming_language');
     const other=technologies.filter(skill=>skillCategory(skill)!=='programming_language');
+    const bullets=repoUseLines(id,existing,saved);
     const content=[name,description,
+      ...(bullets.length?[usesHeading(language),...bullets]:[]),
       ...(project?[`${en?'Source':'Nguồn'}: ${project.path} · ${project.sha} · ${project.url}`]:[]),
       ...(languages.length?[`${en?'Languages':'Ngôn ngữ'}: ${languages.join(', ')}`]:[]),
       ...(other.length?[`${en?'Technologies / tools':'Công nghệ / công cụ'}: ${other.join(', ')}`]:[]),
       ...(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(name)?[`GitHub: https://github.com/${name}`]:[])].join('\n');
-    const unchanged=Boolean(saved&&saved.title===title&&JSON.stringify(saved.citations)===JSON.stringify(citations)&&
+    const unchanged=Boolean(saved&&!hasNewUses(id,existing,saved)&&saved.title===title&&JSON.stringify(saved.citations)===JSON.stringify(citations)&&
       (!project||(saved.content.includes(project.sha)&&saved.content.includes(project.path))));
     return [unchanged?saved!:{id:sectionId,title,content,citations}];
   });
@@ -284,9 +287,10 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
     const seedNewCv=!d.hasCv&&d.version===1&&!savedRepoIds.size;
     const repoProjects=repoCandidates.filter(section=>savedRepoIds.has(section.id)||
       (seedNewCv&&!excludedNewCvProjects.current.ids.has(section.id)));
-    const repoProjectsChanged=JSON.stringify(d.sections.filter(section=>section.id.startsWith('repo-project-')))!==JSON.stringify(repoProjects);
+    const repoProjectsChanged=JSON.stringify(d.sections.filter(section=>section.id.startsWith('repo-project-')))!==JSON.stringify(repoProjects)||d.sections.some(isRepoUses);
     const baseSections=restored?[...d.sections,{id:'restored-github-selection',title:d.profile.language==='en'?'Project skills':'Kỹ năng từ dự án',content:[...new Set(missing.map(f=>f.skill))].join(', '),citations:missing.map(f=>'github:'+f.id)}]:d.sections;
-    const sectionsWithProjects=baseSections.filter(s=>!s.id.startsWith('repo-project-'));
+    // Generated technology bullets are merged into their project section, never shown on their own.
+    const sectionsWithProjects=baseSections.filter(s=>!s.id.startsWith('repo-project-')&&!isRepoUses(s));
     setSections(repoProjects.length?[...sectionsWithProjects,...repoProjects]:sectionsWithProjects);
     setDirty(Boolean(d.profile_hydrated||legacySectionsChanged||restored||skillsChanged||repoProjectsChanged));
     if(restored||d.id!==draft?.id||d.version!==draft?.version){setPreview(undefined);setConsent(false);}
@@ -422,7 +426,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
     if(draft)setProfile(previous=>mergeRepoSkills(previous,draft.comparison,next));
     const eligible=draft?.comparison.filter(f=>['mine','partial'].includes(next[f.id])&&['technology','implementation','contribution'].includes(f.level))||[];
     setSections(previous=>{
-      const rest=previous.filter(s=>!['confirmed-github-selection','restored-github-selection'].includes(s.id)&&!s.id.startsWith('repo-project-'));
+      const rest=previous.filter(s=>!['confirmed-github-selection','restored-github-selection'].includes(s.id)&&!s.id.startsWith('repo-project-')&&!isRepoUses(s));
       const previousRepoIds=new Set(previous.filter(section=>section.id.startsWith('repo-project-')).map(section=>section.id));
       const generated=Boolean(draft?.projectSources.length)||draft?.comparison.some(f=>f.coverage==='not_applicable')||draft?.jobs.some(job=>job.kind==='generate'&&job.state==='COMPLETED')||previousRepoIds.size>0;
       const candidates=draft&&generated?repoProjectSections(draft.comparison,next,profile.language,previous,draft.projectSources):[];
@@ -435,7 +439,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
   function changeLanguage(language:Profile['language']){
     setProfile(previous=>({...previous,language}));
     setSections(previous=>{
-      const base=previous.filter(section=>!section.id.startsWith('repo-project-'))
+      const base=previous.filter(section=>!section.id.startsWith('repo-project-')&&!isRepoUses(section))
         .map(section=>localizedSection(section,language));
       const previousRepoIds=new Set(previous.filter(section=>section.id.startsWith('repo-project-')).map(section=>section.id));
       const candidates=draft?repoProjectSections(draft.comparison,choices,language,previous,draft.projectSources):[];

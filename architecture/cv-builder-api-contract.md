@@ -78,6 +78,15 @@ connection generation/state/owner. Snapshot schemaVersion1 chỉ enum facts, SHA
 coverage, generation và jobId; không path/name/code/diff/token. Builder so sánh snapshot
 JSON server và hash payload, không nhận snapshotHash từ client. Builder dùng RPC
 này để kiểm lại binding trong transaction; quyền online kiểm trước/sau LLM/PDF.
+
+`POST /internal/cv-builder/project-evidence` (2026-12-07) dùng cùng body/assertion, kiểm
+user_access rồi RPC `advisor_builder_project_evidence` (cùng điều kiện owner/connection/
+xóa, không gọi GitHub online vì Builder đã fence bằng `/evidence` trong cùng luồng). Trả
+per repo COMPLETED: repositoryId, name, sha, project (mô tả README), findings{id, skill,
+level, locations[{path, level, features}] ≤5, purposes}. `purposes` theo quy tắc với từ
+vựng đóng (api, testing, database, authentication, caching, ui, containerization,
+application_logic, dependency_declared). Dữ liệu này chỉ ở Builder: không đổi snapshot fence
+và path/name không vào payload Gemini.
 Parser đọc qua hợp đồng advisor_context(kind=cv), owner-bound confirmed/superseded.
 
 Advisor migration004 thêm collection-only khi cvRevisionId null; generate/chat

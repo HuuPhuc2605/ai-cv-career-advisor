@@ -179,9 +179,18 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
                 return op(user,'list')
             api_failure(error)
 
-    def payload(draft):
+    def project_of(user, draft):
+        # Purposes for technology bullets; unavailable evidence falls back to level-based labels.
         try:
-            return prepare(draft, os.environ['CV_BUILDER_MODEL'])
+            return app.state.sources.project_evidence(user, draft['github_job_id'])
+        except Exception as error:
+            logger.warning('CV Builder project evidence unavailable type=%s status=%s', type(error).__name__,
+                           getattr(getattr(error, 'response', None), 'status_code', None))
+            return None
+
+    def payload(draft, user=None):
+        try:
+            return prepare(draft, os.environ['CV_BUILDER_MODEL'], project_of(user, draft) if user else None)
         except (ValueError, KeyError):
             raise HTTPException(422, 'Kiểm tra thông tin bắt buộc, lựa chọn bằng chứng và giới hạn nội dung.') from None
 
@@ -373,14 +382,14 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
     def preview(draft_id: UUID, body: Version, user: str = Depends(identity)):
         draft = op(user, 'read', draftId=str(draft_id))
         verify(user, draft)
-        value = payload(draft)
+        value = payload(draft, user)
         return op(user, 'preview', draftId=str(draft_id), expectedVersion=body.expectedVersion, payload=value, hash=digest(value))
 
     @app.post('/cv-builder/drafts/{draft_id}/generate', status_code=202)
     def generate(draft_id: UUID, body: Generate, user: str = Depends(identity)):
         draft = op(user, 'read', draftId=str(draft_id))
         verify(user, draft, live=True)
-        if draft['version'] == body.expectedVersion and digest(payload(draft)) != body.hash:
+        if draft['version'] == body.expectedVersion and digest(payload(draft, user)) != body.hash:
             raise HTTPException(409, 'Dữ liệu hoặc cấu hình đã thay đổi; xem và đồng ý lại.')
         hydrated, hydrated_changed = hydrate_legacy_draft(draft)
         generate_args = body.model_dump(mode='json')
@@ -389,7 +398,7 @@ def create_app(store=None, sources=None, storage=None, identity=current_user):
                        requestId=str(uuid4()), profile=hydrated['profile'],
                        selections=draft.get('selections', []), sections=hydrated['sections'])
             generate_args['expectedVersion'] = draft['version']
-            generate_args['hash'] = digest(payload(draft))
+            generate_args['hash'] = digest(payload(draft, user))
         return op(user, 'generate', draftId=str(draft_id), **generate_args)
 
     @app.post('/cv-builder/drafts/{draft_id}/pdf-preview')

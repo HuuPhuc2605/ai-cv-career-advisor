@@ -995,7 +995,124 @@ def compare(source, cv):
     return result
 
 
-def prepare(draft, model):
+PURPOSE_TEXT = {
+    'vi': {'api': 'các API', 'testing': 'kiểm thử tự động', 'database': 'thao tác cơ sở dữ liệu',
+           'authentication': 'xác thực', 'caching': 'bộ nhớ đệm', 'ui': 'giao diện người dùng',
+           'containerization': 'đóng gói container', 'application_logic': 'xử lý nghiệp vụ của ứng dụng'},
+    'en': {'api': 'API endpoints', 'testing': 'automated tests', 'database': 'database operations',
+           'authentication': 'authentication', 'caching': 'caching', 'ui': 'the user interface',
+           'containerization': 'containerization', 'application_logic': 'application logic'},
+}
+SKILL_NAMES = {'react': 'React', 'typescript': 'TypeScript', 'express': 'Express', 'fastapi': 'FastAPI',
+    'django': 'Django', 'flask': 'Flask', 'spring': 'Spring', 'postgresql': 'PostgreSQL', 'mysql': 'MySQL',
+    'redis': 'Redis', 'mongodb': 'MongoDB', 'pytest': 'pytest', 'jest': 'Jest', 'vitest': 'Vitest',
+    'junit': 'JUnit', 'docker': 'Docker', 'python': 'Python', 'java': 'Java', 'javascript': 'JavaScript',
+    'api': 'API', 'testing': 'Testing', 'database': 'Database', 'authentication': 'Authentication', 'caching': 'Caching'}
+# A declared dependency proves presence only; these verbs would claim implementation work.
+IMPLEMENTATION_VERBS = re.compile(r'\b(xay dung|trien khai|phat trien|lap trinh|thiet ke|tao ra|viet|implement\w*|built|build\w*|'
+                                  r'develop\w*|creat\w*|design\w*|wrote|written|engineer\w*)\b')
+USES_TITLE = {'vi': 'Kinh nghiệm công nghệ', 'en': 'Technology experience'}
+MAX_USE_PATHS = 3
+
+
+def _purposes_fallback(fact):
+    if fact['level'] == 'technology':
+        return ['dependency_declared']
+    if fact['skill'] in PURPOSE_TEXT['en']:
+        return [fact['skill']]
+    return ['application_logic']
+
+
+def project_groups(facts, repo_of):
+    """Group confirmed facts by repository; keys are opaque and ordered by repository id."""
+    groups = {}
+    for fact in facts:
+        repository = repo_of.get(fact['id'].removeprefix('github:'))
+        if repository is not None:
+            groups.setdefault(int(repository), []).append(fact)
+    return [(f'repo-{index}', repository, sorted(groups[repository], key=lambda f: f['id']))
+            for index, repository in enumerate(sorted(groups), 1)]
+
+
+def project_uses(facts, repo_of, project=None):
+    """Model input for technology bullets: labels only, never names, paths or source text."""
+    found = {f.get('id'): f for repo in (project or {}).get('repos', []) for f in repo.get('findings', [])}
+    uses = []
+    for key, _, items in project_groups(facts, repo_of):
+        uses.append({'key': key, 'facts': [{
+            'factId': fact['id'], 'skill': fact['skill'], 'level': fact['level'], 'role': fact['role'],
+            'verification': fact['verification'],
+            'purposes': [p for p in (found.get(fact['id'].removeprefix('github:')) or {}).get('purposes') or []
+                         if p in PURPOSE_TEXT['en'] or p == 'dependency_declared'] or _purposes_fallback(fact)}
+            for fact in items]})
+    return uses
+
+
+def _use_template(item, language):
+    name = SKILL_NAMES.get(item['skill'], item['skill'])
+    if item['level'] == 'technology' or item['purposes'] == ['dependency_declared']:
+        return (f'{name}: được sử dụng trong dự án (khai báo trong cấu hình phụ thuộc)' if language == 'vi'
+                else f'{name}: used in the project (declared as a dependency)')
+    texts = [PURPOSE_TEXT[language][p] for p in item['purposes'] if p in PURPOSE_TEXT[language]]
+    joined = ', '.join(texts)
+    if item['role'] == 'partial':
+        return f'{name}: tham gia phần {joined}' if language == 'vi' else f'{name}: contributed to {joined}'
+    return f'{name}: dùng cho {joined}' if language == 'vi' else f'{name}: used for {joined}'
+
+
+def _line_skill(line, items):
+    text = normalize(line)
+    matched = [item for item in items
+               if any(re.search(r'(?<!\w)' + re.escape(normalize(alias)) + r'(?!\w)', text)
+                      for alias in ALIASES.get(item['skill'], [item['skill']]))]
+    return matched
+
+
+def repo_use_sections(generated, payload, project):
+    """Validate model bullets per repository, fall back to templates, then attach local paths.
+
+    Every confirmed fact gets exactly one bullet. A model line is kept only when it names a fact of
+    its own repository, carries no number or path, and does not turn a declared dependency into
+    implementation work.
+    """
+    language = payload['profile'].get('language', 'vi')
+    language = language if language in PURPOSE_TEXT else 'vi'
+    repo_of = {f.get('id'): repo.get('repositoryId') for repo in (project or {}).get('repos', []) for f in repo.get('findings', [])}
+    places = {f.get('id'): [l['path'] for l in f.get('locations', []) if isinstance(l.get('path'), str)]
+              for repo in (project or {}).get('repos', []) for f in repo.get('findings', [])}
+    by_key = {use['key']: use['facts'] for use in payload.get('projectUses', [])}
+    model = {s.get('id'): s for s in generated or [] if isinstance(s, dict)}
+    result = []
+    for key, repository, _ in project_groups(payload['facts'], repo_of):
+        items = by_key.get(key)
+        if not items:
+            continue
+        section = model.get('repo-uses-' + key.removeprefix('repo-')) or {}
+        cited = set(section.get('citations') or []) if isinstance(section.get('citations'), list) else set()
+        lines = {}
+        for raw in str(section.get('content') or '').splitlines():
+            line = re.sub(r'^[\s\-*•·]+', '', raw).strip()
+            if not line or len(line) > 300 or re.search(r'\d|/|\\|https?:', line):
+                continue
+            matched = [item for item in _line_skill(line, items) if item['factId'] in cited]
+            if len(matched) != 1 or matched[0]['factId'] in lines:
+                continue
+            item = matched[0]
+            if ((item['level'] == 'technology' or item['purposes'] == ['dependency_declared'])
+                    and IMPLEMENTATION_VERBS.search(normalize(line))):
+                continue
+            lines[item['factId']] = line
+        bullets = []
+        for item in items:
+            line = lines.get(item['factId']) or _use_template(item, language)
+            paths = places.get(item['factId'].removeprefix('github:'), [])[:MAX_USE_PATHS]
+            bullets.append('• ' + line + (' — ' + ', '.join(paths) if paths else ''))
+        result.append({'id': f'repo-uses-{repository}', 'title': USES_TITLE[language], 'content': '\n'.join(bullets),
+                       'citations': [item['factId'] for item in items]})
+    return result
+
+
+def prepare(draft, model, project=None):
     profile = Profile.model_validate(draft['profile']).model_dump()
     if any(not profile[k] for k in ('name', 'targetRole')):
         raise ValueError('Bổ sung họ tên và vị trí mục tiêu.')
@@ -1013,8 +1130,11 @@ def prepare(draft, model):
               'verification': 'user_confirmed' if available[s.id]['level'] == 'technology' else 'repository_evidence',
               'implementationVerified': available[s.id]['level'] in ('implementation', 'contribution')}
              for s in choices if s.role in ('mine', 'partial') and available[s.id]['level'] in ('technology', 'implementation', 'contribution')]
-    payload = {'purpose': 'cv_builder', 'provider': 'gemini', 'model': model, 'promptVersion': 2,
+    repo_of = {s.id: available[s.id]['repositoryId'] for s in choices}
+    payload = {'purpose': 'cv_builder', 'provider': 'gemini', 'model': model, 'promptVersion': 3,
         'profile': {k: v for k, v in profile.items() if k not in ('accentColor', 'photoData')}, 'facts': facts, 'cv': segments(draft.get('cv')),
+        # Labels only: repository names, ids, paths and source text are attached locally after generation.
+        'projectUses': project_uses(facts, repo_of, project),
         # Repository names and links are rendered into a local project section
         # after generation; keep them out of the provider payload.
         'currentSections': [section for section in draft['sections'] if not section['id'].startswith('repo-project-')],
@@ -1061,7 +1181,7 @@ def validate_sections(value, payload, allow_owner_project_text=False):
             raise ValueError('Unknown citation')
         evidence = ' '.join(sources[c] for c in section['citations'])
         numbers = lambda s: set(re.findall(r'\d+(?:[.,]\d+)?', s))
-        owner_project = (section['id'].startswith('repo-project-') or
+        owner_project = (section['id'].startswith(('repo-project-', 'repo-uses-')) or
                          ('user:projects' in section['citations'] and
                           (section['id'] == 'profile-projects' or
                            section['id'].startswith(('profile-project-',

@@ -12,7 +12,7 @@ from uuid import uuid4
 from dotenv import load_dotenv
 from cvision_runtime.backend import Backend, PersistenceError
 from app.github_client import GithubConfig, GithubError, token_client
-from app.github_evidence import SKIP, TECH, extract
+from app.github_evidence import SKIP, TECH, extract, locations
 
 logger = logging.getLogger('advisor.github_worker')
 
@@ -195,6 +195,10 @@ def collect(client, repo, github_id, cv):
     for item in findings:
         if item['skill'] not in best or rank[item['level']] > rank[best[item['skill']]['level']]:
             best[item['skill']] = item
+    # Where each kept skill occurs (path + feature rules in that file), for the CV project bullets.
+    used = locations(findings, changed)
+    for skill, item in best.items():
+        item['locations'] = used.get(skill, [])
     return {**repo, 'state': 'COMPLETED', 'findings': list(best.values()),'project':project,
             'scope': {'files': read, 'bytes': size, 'commits': len(commits), 'relatedPRs': pr_count,
                       'limited': bool(limited), 'method': 'local-rules-v1'}}

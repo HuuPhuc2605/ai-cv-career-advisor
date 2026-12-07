@@ -51,14 +51,21 @@ class Sources:
                                  timeout=httpx.Timeout(timeout, connect=min(timeout, 2.0)),
                                  follow_redirects=False)
 
-    def evidence(self, user, job_id):
+    def _post(self, path, user, job_id):
         timestamp = str(int(time.time()))
         message = f'cv-builder:{user}:{job_id}:{timestamp}'
         signature = hmac.new(self.key.encode(), message.encode(), hashlib.sha256).hexdigest()
-        reply = self.http.post('/internal/cv-builder/evidence', json={'userId': user, 'jobId': job_id},
+        reply = self.http.post(path, json={'userId': user, 'jobId': job_id},
                                headers={'X-CV-Builder-Assertion': timestamp + ':' + signature})
         reply.raise_for_status()
         return reply.json()
+
+    def evidence(self, user, job_id):
+        return self._post('/internal/cv-builder/evidence', user, job_id)
+
+    def project_evidence(self, user, job_id):
+        """Where confirmed skills occur and rule-based purposes; paths stay local to the Builder."""
+        return self._post('/internal/cv-builder/project-evidence', user, job_id)
 
 
 class Generator:
@@ -83,6 +90,13 @@ class Generator:
                 'Do not claim proficiency. Missing experience is optional, omit it. Current sections are user edits; '
                 'Technology-level facts with verification=user_confirmed are user-reported skills only. '
                 'You may list their skill names, but must not claim implementation, delivery, testing work or verified contribution from these facts. '
+                'projectUses lists, per opaque repo key, confirmed facts with purposes from a closed vocabulary '
+                '(api, testing, database, authentication, caching, ui, containerization, application_logic, dependency_declared). '
+                'For each projectUses item with key repo-N return one extra section with id "repo-uses-N", title "Technology experience", '
+                'content = one line per fact in profile.language saying what the skill was used for, using only its purposes, '
+                'and citations = the github ids of those facts. Each line must name its skill and cite only facts of that repo. '
+                'For level technology or purpose dependency_declared say only that the project uses/declares the skill; never built, implemented or developed. '
+                'For role partial say the user contributed to that part. No numbers, repository names, file paths or features beyond the purposes. '
                 'preserve supported edits. Output no HTML. Each section must cite its factual sources.'}]},
             'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
             'generationConfig': {'temperature': 0.1, 'maxOutputTokens': 8000,

@@ -20,6 +20,47 @@ FEATURES = {'api': r'@(GetMapping|PostMapping|RequestMapping)|\.(get|post|put|de
             'authentication': r'\b(jwt\.verify|verify_token|SecurityFilterChain|passport\.authenticate)\b',
             'caching': r'\b(redis|cache)\.(get|set|setex)\s*\('}
 ROLES = {'mine', 'partial', 'unsure', 'notmine'}
+# Closed purpose vocabulary: labels, never source text, are what a model may see.
+PURPOSES = ('api', 'testing', 'database', 'authentication', 'caching', 'ui', 'containerization',
+            'application_logic', 'dependency_declared')
+DEFAULT_PURPOSE = {
+    'react': 'ui', 'docker': 'containerization', 'pytest': 'testing', 'jest': 'testing',
+    'vitest': 'testing', 'junit': 'testing', 'postgresql': 'database', 'mysql': 'database',
+    'mongodb': 'database', 'redis': 'caching', 'express': 'api', 'fastapi': 'api',
+    'django': 'api', 'flask': 'api', 'spring': 'api', 'python': 'application_logic',
+    'java': 'application_logic', 'javascript': 'application_logic', 'typescript': 'application_logic',
+}
+MAX_LOCATIONS = 5
+
+
+def purposes(skill: str, locations: list[dict]) -> list[str]:
+    """Purposes observed for one skill: feature rules in the same files, then its default role."""
+    if skill in FEATURES:
+        return [skill]
+    found = [f for location in locations for f in location.get('features', []) if f in FEATURES]
+    if all(location.get('level') == 'technology' for location in locations):
+        # A dependency declaration proves presence only, not what it was used for.
+        return ['dependency_declared']
+    default = DEFAULT_PURPOSE.get(skill)
+    ordered = list(dict.fromkeys(found + ([default] if default else [])))
+    return ordered or ['application_logic']
+
+
+def locations(findings: list[dict], changed: set[str] = frozenset()) -> dict[str, list[dict]]:
+    """Per skill, the strongest files where it occurs and the feature rules matched in each file."""
+    rank = {'technology': 0, 'implementation': 1, 'contribution': 2}
+    features: dict[str, set[str]] = {}
+    for item in findings:
+        if item['skill'] in FEATURES:
+            features.setdefault(item['path'], set()).add(item['skill'])
+    best: dict[str, dict[str, dict]] = {}
+    for item in findings:
+        current = best.setdefault(item['skill'], {}).get(item['path'])
+        if not current or rank[item['level']] > rank[current['level']]:
+            best[item['skill']][item['path']] = {'path': item['path'], 'level': item['level'],
+                'features': sorted(features.get(item['path'], set()) - {item['skill']})}
+    return {skill: sorted(by_path.values(), key=lambda l: (-rank[l['level']], l['path'] not in changed, l['path']))[:MAX_LOCATIONS]
+            for skill, by_path in best.items()}
 SKIP = re.compile(r'(^|/)(node_modules|vendor|dist|build|target|\.git|__pycache__|generated|fixtures|examples)(/|$)|(?:\.min\.|lock$)', re.I)
 SECRET = re.compile(r'https?://|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:gh[pousr]_|github_pat_|AIza|sk-)[\w-]+|-----BEGIN|\b(password|secret|api[_ -]?key)\s*[:=]|[{};]|\b(import |def \w+\(|function\s*\()', re.I)
 

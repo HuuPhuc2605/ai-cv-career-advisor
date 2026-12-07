@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from cvision_runtime.backend import Backend
 from app.clients import Generator, Sources, Storage
 from app.config import configure_runtime
-from app.domain import digest, initial_sections, normalize_project_sections, validate_sections
+from app.domain import digest, initial_sections, normalize_project_sections, repo_use_sections, validate_sections
 from app.pdf import render
 
 logger = logging.getLogger('cv_builder.worker')
@@ -72,8 +72,10 @@ def work(store, sources, generator, storage):
     args = {'id': job['id'], 'token': token}
     stage = 'source'
     try:
+        checked = {}
         def check():
             draft = op(user, 'read', draftId=job['draft_id'])
+            checked['github_job_id'] = draft['github_job_id']
             source = sources.evidence(user, draft['github_job_id'])
             if source != draft['source']:
                 raise ValueError('Source changed')
@@ -84,8 +86,12 @@ def work(store, sources, generator, storage):
             flow(workflow_id, 'cv_source_check', started, started_ms)
             stage = 'generation'
             started, started_ms = time.perf_counter(), int(time.time() * 1000)
-            sections = validate_sections(timed('gemini_generation', lambda: generator.generate(job['input'])), job['input'])
+            generated = timed('gemini_generation', lambda: generator.generate(job['input']))
             flow(workflow_id, 'gemini_generation', started, started_ms)
+            # Technology bullets have their own validation and template fallback; a bad bullet
+            # must not fail the whole CV, so they bypass the strict section fence here.
+            uses_output = [s for s in generated if isinstance(s, dict) and str(s.get('id', '')).startswith('repo-uses-')]
+            sections = validate_sections([s for s in generated if s not in uses_output], job['input'])
             cited = {c for section in sections for c in section['citations']}
             cv_text = ' '.join(section['content'].casefold() for section in sections)
             missing_skills = [fact for fact in job['input']['facts']
@@ -145,6 +151,15 @@ def work(store, sources, generator, storage):
             if source_projects:
                 sections = normalize_project_sections(sections, source_projects)
             sections = validate_sections(sections, job['input'])
+            if job['input'].get('projectUses'):
+                try:
+                    project = sources.project_evidence(user, checked['github_job_id'])
+                except Exception:
+                    project = None  # Bullets need repository mapping; skip them rather than guess.
+                    logger.warning('Project evidence unavailable workflow_id=%s', workflow_id)
+                if project:
+                    sections = [s for s in sections if not s['id'].startswith('repo-uses-')]
+                    sections += repo_use_sections(uses_output, job['input'], project)[:max(0, 30 - len(sections))]
             stage = 'source'
             started, started_ms = time.perf_counter(), int(time.time() * 1000)
             timed('source_verification', check)

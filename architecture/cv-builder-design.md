@@ -145,3 +145,22 @@ repo-only và xóa dẫn xuất ở mức API/SQL, chọn stack/renderer, tiêu 
 độ trễ và xác minh retention provider; các lựa chọn kỹ thuật chưa phải đã được duyệt.
 Review độc lập ranh giới quyền/dữ liệu phải hoàn tất trước implementation theo
 yêu cầu brainstorming của thiết kế GitHub hiện có; chưa thực hiện trong kế hoạch này.
+
+## Kinh nghiệm công nghệ theo repo — 2026-12-07
+
+Người dùng duyệt: sau khi xác nhận công nghệ (mine/partial), mỗi "Dự án nổi bật" có khối
+"Kinh nghiệm công nghệ" gồm một bullet cho mỗi công nghệ: dùng để làm gì và ở tệp nào.
+- Advisor giữ tối đa 5 vị trí `{path, level, features}` mỗi skill; mục đích suy luận bằng
+  quy tắc (feature cùng tệp + vai trò mặc định của công nghệ). Dependency chỉ khai báo trong
+  manifest có mục đích `dependency_declared`, không được viết thành công việc triển khai.
+- Payload Gemini (`promptVersion` 3, cần preview/consent mới) thêm `projectUses` theo khóa mờ
+  `repo-N`: skill, level, role, verification, purposes. Không gửi tên repo, repositoryId,
+  đường dẫn, code hay diff.
+- Gemini trả section `repo-uses-N`; Builder kiểm từng dòng (đúng một skill của repo đó, có
+  citation, không số/đường dẫn, không động từ triển khai cho dependency). Dòng lỗi hoặc thiếu
+  dùng câu mẫu cục bộ, nên mỗi fact đã xác nhận luôn có một bullet và job không thất bại vì
+  một bullet. Sau đó Builder gắn tối đa 3 đường dẫn cục bộ và đổi id thành
+  `repo-uses-<repositoryId>`.
+- Frontend gộp bullet vào `repo-project-<id>` (sau mô tả README), không hiển thị
+  `repo-uses-*` riêng, và giữ bullet đã lưu khi đổi lựa chọn/ngôn ngữ.
+- Không tạo mục "Kinh nghiệm làm việc" từ repo (không công ty/thời gian).
