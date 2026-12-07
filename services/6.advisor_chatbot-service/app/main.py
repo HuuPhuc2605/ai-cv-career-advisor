@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
-from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, RETRYABLE_REPLY_REASONS, GeminiClient,
+from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, OVERLOAD_BACKOFF_SECONDS, RETRYABLE_REPLY_REASONS, GeminiClient,
                           ProviderResponseError, build_context, validate_reply)
 from app.agent import final_payload, gather_sources, public_steps
 from app.agent_tools import AgentTools
@@ -226,23 +226,27 @@ def create_app(store=None, llm=None, identity=current_user):
                 started = time.perf_counter()
                 stage = 'generate'
                 try:
-                    for attempt in range(2):
+                    overloads = list(OVERLOAD_BACKOFF_SECONDS)
+                    attempt = 0
+                    while attempt < 2:
                         stage = 'generate'
                         try:
                             value = await asyncio.to_thread(generate, payload)
                         except ProviderResponseError as provider_error:
-                            # One bounded retry covers a transient provider 5xx
-                            # without turning quota/model failures into a loop.
-                            if attempt == 0 and provider_error.status in (500, 502, 503, 504):
-                                await asyncio.sleep(0.15)
+                            remaining = (35 if agent_mode else 18) - (time.monotonic() - turn_started)
+                            # Provider overload (5xx) is retried with backoff while the turn has
+                            # time; quota/model failures are never looped.
+                            if provider_error.status in (500, 502, 503, 504) and overloads and remaining - overloads[0] > 6:
+                                logger.warning('chat_provider_retry status=%s', provider_error.status)
+                                await asyncio.sleep(overloads.pop(0))
                                 continue
                             # A cut-off or malformed answer gets one shorter retry when time remains.
-                            remaining = (35 if agent_mode else 18) - (time.monotonic() - turn_started)
                             if attempt == 0 and provider_error.reason in RETRYABLE_REPLY_REASONS and remaining > 8:
                                 logger.warning('chat_reply_retry reason=%s', provider_error.reason)
                                 payload = {**payload, 'validationFeedback': (
                                     'The previous response was cut off or not valid JSON. Answer again much more '
                                     'briefly: at most 4 short blocks with the most important points only.')}
+                                attempt += 1
                                 continue
                             raise
                         stage = 'validate_reply'
@@ -252,6 +256,7 @@ def create_app(store=None, llm=None, identity=current_user):
                         except ValueError:
                             if attempt:
                                 raise
+                            attempt += 1
                             logger.warning('chat_reply_rejected retry=1')
                             payload = {**payload, 'validationFeedback': (
                                 'The previous response failed validation. Produce a new concise answer. '
@@ -297,6 +302,8 @@ def create_app(store=None, llm=None, identity=current_user):
                     raise HTTPException(503, 'Model tư vấn Gemini hiện không khả dụng. Kiểm tra ADVISOR_MODEL rồi thử lại.') from None
                 if error.status in (400, 401, 403):
                     raise HTTPException(503, 'Cấu hình Gemini chưa được phép tạo câu trả lời. Kiểm tra API key/model.') from None
+                if error.status in (500, 502, 503, 504):
+                    raise HTTPException(503, 'Gemini đang quá tải (nhu cầu cao). Tin nhắn được giữ; hãy thử lại cùng lượt sau ít phút.') from None
                 if error.reason == 'network':
                     raise HTTPException(503, 'Không kết nối được dịch vụ tư vấn. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
                 raise HTTPException(503, 'Gemini không trả về câu trả lời hợp lệ. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None

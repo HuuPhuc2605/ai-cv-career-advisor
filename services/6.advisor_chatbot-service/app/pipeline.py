@@ -76,8 +76,11 @@ or a source is unavailable, say so briefly and answer with what remains. Keep th
 focused: at most 6 blocks, each a few sentences; for a broad request such as "analyse my CV" give the
 most important strengths, gaps and next steps instead of restating every passage.
 """
-# Thinking tokens share maxOutputTokens; agent answers summarise more material than classic chat.
-AGENT_MAX_OUTPUT_TOKENS = 4096
+# Measured 2026-12-07 on gemini-3.5-flash-lite under load: requests reserving 4096 output tokens were
+# refused with 503 "high demand" while 2200 succeeded; real agent answers use about 400 tokens.
+AGENT_MAX_OUTPUT_TOKENS = 2200
+# Provider overload (5xx) is retried after these pauses while the turn still has time.
+OVERLOAD_BACKOFF_SECONDS = (1.0, 2.0)
 # Provider replies that a shorter second attempt can fix (cut off, empty or broken JSON).
 RETRYABLE_REPLY_REASONS = ('incomplete', 'empty', 'invalid_json')
 
@@ -162,7 +165,7 @@ class GeminiClient:
                 'contents': contents,
                 'tools': [{'functionDeclarations': declarations}],
                 'toolConfig': {'functionCallingConfig': {'mode': 'AUTO'}},
-                'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 2048},
+                'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 800},
             })
             response.raise_for_status()
             candidate = response.json().get('candidates', [])[0]

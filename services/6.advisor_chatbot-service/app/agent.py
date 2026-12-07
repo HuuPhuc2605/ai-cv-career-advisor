@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from app.agent_tools import DECLARATIONS, AgentTools, available
+from app.pipeline import OVERLOAD_BACKOFF_SECONDS, ProviderResponseError
 
 MAX_STEPS = 4
 MAX_CALLS_PER_STEP = 4
@@ -26,7 +27,7 @@ async def gather_sources(llm, tools: AgentTools, binding: dict, question: str, r
     for _ in range(MAX_STEPS):
         if deadline - time.monotonic() < FINAL_RESERVE_SECONDS:
             break
-        content = await asyncio.to_thread(llm.generate_step, contents, DECLARATIONS)
+        content = await _step(llm, contents, deadline)
         calls = [part['functionCall'] for part in content['parts']
                  if isinstance(part.get('functionCall'), dict)][:MAX_CALLS_PER_STEP]
         if not calls:
@@ -39,6 +40,17 @@ async def gather_sources(llm, tools: AgentTools, binding: dict, question: str, r
             results = await asyncio.to_thread(lambda: list(pool.map(run, calls)))
         contents.append({'role': 'user', 'parts': [
             {'functionResponse': {'name': name, 'response': result}} for name, result in results]})
+
+
+async def _step(llm, contents: list, deadline: float) -> dict:
+    """One tool-calling request, retried with backoff while Gemini reports overload (5xx)."""
+    for pause in (*OVERLOAD_BACKOFF_SECONDS, None):
+        try:
+            return await asyncio.to_thread(llm.generate_step, contents, DECLARATIONS)
+        except ProviderResponseError as error:
+            if pause is None or error.status not in (500, 502, 503, 504)                     or deadline - time.monotonic() - pause < FINAL_RESERVE_SECONDS:
+                raise
+            await asyncio.sleep(pause)
 
 
 def final_payload(tools: AgentTools, question: str, recent: list, language: str, binding: dict) -> dict:

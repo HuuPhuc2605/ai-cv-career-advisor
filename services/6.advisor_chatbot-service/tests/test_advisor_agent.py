@@ -120,6 +120,8 @@ class ScriptedLLM:
         self.steps, self.answers, self.contents, self.rules = list(steps), list(answers), [], []
 
     def generate_step(self, contents, declarations):
+        if self.steps and isinstance(self.steps[0], Exception):
+            raise self.steps.pop(0)
         self.contents.append(json.loads(json.dumps(contents)))
         assert {d['name'] for d in declarations} == {'get_cv', 'get_match_result', 'get_project_evidence'}
         calls = self.steps.pop(0) if self.steps else []
@@ -182,6 +184,28 @@ def test_cut_off_final_answer_is_retried_once_more_briefly():
     assert reply.status_code == 200, reply.text
     assert 'cut off' in llm.payload['validationFeedback']
     assert llm.max_tokens == AGENT_MAX_OUTPUT_TOKENS and store.finished is not None
+
+
+def test_gemini_overload_is_retried_with_backoff_in_steps_and_final(monkeypatch):
+    from app.pipeline import ProviderResponseError
+    monkeypatch.setattr('app.agent.OVERLOAD_BACKOFF_SECONDS', (0.01, 0.01))
+    monkeypatch.setattr('app.main.OVERLOAD_BACKOFF_SECONDS', (0.01, 0.01))
+    busy = ProviderResponseError('http', 503)
+    llm = ScriptedLLM([busy, [{'name': 'get_match_result', 'args': {'source': 'm1'}},
+                              {'name': 'get_project_evidence', 'args': {'source': 'gh1'}}], []], [busy, busy, ANSWER])
+    reply, store = run_turn(llm)
+    assert reply.status_code == 200, reply.text
+    assert store.finished is not None and llm.answers == []
+
+
+def test_persistent_overload_reports_overload_not_invalid_answer(monkeypatch):
+    from app.pipeline import ProviderResponseError
+    monkeypatch.setattr('app.main.OVERLOAD_BACKOFF_SECONDS', (0.01, 0.01))
+    busy = ProviderResponseError('http', 503)
+    llm = ScriptedLLM([[]], [busy, busy, busy])
+    reply, store = run_turn(llm)
+    assert reply.status_code == 503 and 'quá tải' in reply.json()['detail']
+    assert llm.answers == [] and store.finished is None
 
 
 def test_repeated_cut_off_answer_fails_without_looping():
