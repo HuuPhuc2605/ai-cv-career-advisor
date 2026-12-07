@@ -1,5 +1,17 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## Câu có bằng chứng cho broker/CSDL — đợt 1, 2026-12-08
+
+Người dùng duyệt kế hoạch mở rộng câu "Xây dựng RESTful API cho …" sang công nghệ khác và chốt đợt 1:
+RabbitMQ, Kafka, MySQL, PostgreSQL, MongoDB; broker không tìm được queue/consumer chỉ ghi "sử dụng";
+tối đa 5 bullet/repo. Advisor lưu `repo.applications` (tên queue/topic/entity/bảng + tệp bằng chứng,
+qua cùng bộ chuẩn hóa tên), nâng CSDL khai báo lên implementation khi có entity/bảng; migration
+`202612080001` (phải áp trước deploy) cho RPC project evidence trả `applications`; fence không đổi.
+Builder `promptVersion` 5 gửi `application`/`areas` (nhãn) theo fact, kiểm tên thuộc đúng fact, câu
+mẫu "Áp dụng RabbitMQ để xử lý bất đồng bộ cho …" / "Thiết kế lưu trữ dữ liệu MySQL cho …". Chi tiết:
+`architecture/cv-builder-design.md`. Đợt 2 (Redis, JWT/Security, React) và 3 (testing, Compose,
+Socket.IO) chưa triển khai.
+
 ## Nhận diện framework và chuẩn hóa chức năng — 2026-12-07 (sửa)
 
 Repo Spring/Express trước đây chỉ đạt mức `technology` vì chỉ tìm lời gọi `alias(`, nên câu

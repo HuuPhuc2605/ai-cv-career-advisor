@@ -89,6 +89,10 @@ application_logic, dependency_declared). Dữ liệu này chỉ ở Builder: kh�
 và path/name không vào payload Gemini.
 Migration `202612070002` thêm `resources {httpRoutes, items[{name, evidence[{kind, path, route?}]}]}`
 per repo; Builder chỉ gửi `items[].name` (nhãn) và `restful` cho Gemini, không gửi path/route.
+Migration `202612080001` thêm `applications {<skill>: {role: messaging|database, areas[{name,
+evidence[{kind: broker|file|entity|table|collection, path, detail?}]}]}}` per repo (skill ∈ rabbitmq,
+kafka, mysql, postgresql, mongodb); endpoint lọc role/tên không hợp lệ. Builder chỉ gửi
+`facts[].application` và `facts[].areas` (nhãn), không gửi path/detail. Vocabulary purposes thêm `messaging`.
 Parser đọc qua hợp đồng advisor_context(kind=cv), owner-bound confirmed/superseded.
 
 Advisor migration004 thêm collection-only khi cvRevisionId null; generate/chat

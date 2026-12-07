@@ -34,7 +34,7 @@ def draft(language='vi'):
 
 def test_model_payload_has_labels_and_resources_only_under_opaque_repo_keys():
     payload = prepare(draft(), 'm', PROJECT)
-    assert payload['promptVersion'] == 4
+    assert payload['promptVersion'] == 5
     first, second = payload['projectUses']
     assert first['key'] == 'repo-1' and 'resources' not in first  # React UI fact shows no API implementation
     assert second['resources'][:3] == ['tour', 'booking', 'flight'] and second['restful'] is True
@@ -151,3 +151,57 @@ def test_auth_area_is_written_as_authentication():
         payload = prepare(draft(language), 'm', project)
         line = repo_use_sections([], payload, project)[1]['content'].splitlines()[0]
         assert line == expected
+
+
+APP_FINDINGS = {5: [{'id': 'f-spring', 'skill': 'spring', 'level': 'implementation'},
+                    {'id': 'f-mq', 'skill': 'rabbitmq', 'level': 'implementation'},
+                    {'id': 'f-db', 'skill': 'mysql', 'level': 'contribution'},
+                    {'id': 'f-java', 'skill': 'java', 'level': 'implementation'},
+                    {'id': 'f-redis', 'skill': 'redis', 'level': 'technology'},
+                    {'id': 'f-docker', 'skill': 'docker', 'level': 'technology'}]}
+APP_PROJECT = {'jobId': 'job', 'repos': [{'repositoryId': 5, 'name': 'org/shop', 'resources': {'httpRoutes': True, 'items': [
+    {'name': 'product', 'evidence': []}, {'name': 'cart', 'evidence': []}]},
+    'applications': {'rabbitmq': {'role': 'messaging', 'areas': [{'name': 'order', 'evidence': []}, {'name': 'notification', 'evidence': []}]},
+                     'mysql': {'role': 'database', 'areas': [{'name': 'user', 'evidence': []}, {'name': 'order item', 'evidence': []}]},
+                     'redis': {'role': 'caching', 'areas': [{'name': 'session', 'evidence': []}]}},
+    'findings': [{'id': 'f-spring', 'skill': 'spring', 'purposes': ['api']}, {'id': 'f-mq', 'skill': 'rabbitmq', 'purposes': ['messaging']},
+                 {'id': 'f-db', 'skill': 'mysql', 'purposes': ['database']}, {'id': 'f-java', 'skill': 'java', 'purposes': ['application_logic']},
+                 {'id': 'f-redis', 'skill': 'redis', 'purposes': ['dependency_declared']},
+                 {'id': 'f-docker', 'skill': 'docker', 'purposes': ['dependency_declared']}]}]}
+
+
+def app_draft(language='vi', role='mine'):
+    value = draft(language)
+    value['source'] = {'repos': [{'repositoryId': 5, 'sha': 'b' * 40, 'state': 'COMPLETED', 'findings': APP_FINDINGS[5]}]}
+    value['selections'] = [{'id': f['id'], 'role': role} for f in APP_FINDINGS[5]]
+    return value
+
+
+def test_broker_and_database_facts_carry_their_own_areas():
+    payload = prepare(app_draft(), 'm', APP_PROJECT)
+    facts = {f['skill']: f for f in payload['projectUses'][0]['facts']}
+    assert facts['rabbitmq']['application'] == 'messaging' and facts['rabbitmq']['areas'] == ['order', 'notification']
+    assert facts['mysql']['areas'] == ['user', 'order item']
+    assert 'areas' not in facts['redis']  # declared dependency only
+    sections = repo_use_sections([], payload, APP_PROJECT)
+    lines = sections[0]['content'].splitlines()
+    assert lines[:3] == ['• Xây dựng RESTful API cho product và cart bằng Spring',
+                         '• Thiết kế lưu trữ dữ liệu MySQL cho user và order item',
+                         '• Áp dụng RabbitMQ để xử lý bất đồng bộ cho order và notification']
+    assert len(lines) == 5 and not any('Redis' in line for line in lines)  # sixth fact: skill list only
+    assert len(sections[0]['citations']) == 5
+
+
+def test_area_lines_from_the_model_are_checked_against_their_own_fact():
+    payload = prepare(app_draft('en', 'partial'), 'm', APP_PROJECT)
+    template = '• Contributed to applying RabbitMQ for asynchronous messaging in order and notification'
+    def first(content):
+        generated = [{'id': 'repo-uses-1', 'title': 'x', 'citations': ['github:f-mq'], 'content': content}]
+        return next(l for l in repo_use_sections(generated, payload, APP_PROJECT)[0]['content'].splitlines() if 'RabbitMQ' in l)
+    assert first('Used RabbitMQ to process [[order]] and [[notification]] events asynchronously') == \
+        '• Used RabbitMQ to process order and notification events asynchronously'
+    for bad in ('Applied RabbitMQ for asynchronous messaging in [[order]] and [[user]]',   # a MySQL area
+                'Applied RabbitMQ for asynchronous messaging in [[product]]',              # an API resource
+                'Applied RabbitMQ for asynchronous messaging in order, payment and shipping',  # unmarked, invented
+                'Built RESTful APIs for [[order]] with RabbitMQ'):                          # broker work called an API
+        assert first(bad) == template, bad

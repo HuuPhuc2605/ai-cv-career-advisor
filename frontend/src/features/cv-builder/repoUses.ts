@@ -24,9 +24,11 @@ export function hasNewUses(repositoryId:number, existing:SectionLike[], saved?:S
   return Boolean(uses&&saved&&!repoUseLines(repositoryId,existing).every(line=>saved.content.includes(line)));
 }
 
-export type EvidenceLink = {path:string;route?:string;url:string};
-/** What the reviewer can check in the repository: functional areas and where each skill is used. */
-export type RepoEvidence = {repositoryId:number;name:string;sha:string;httpRoutes?:boolean;resources:{name:string;evidence:EvidenceLink[]}[];usages:{skill:string;evidence:EvidenceLink[]}[]};
+export type EvidenceLink = {path:string;route?:string;detail?:string;url:string};
+export type ApplicationRole = 'messaging'|'database';
+export type RepoApplication = {skill:string;role:ApplicationRole;areas:{name:string;evidence:EvidenceLink[]}[]};
+/** What the reviewer can check in the repository: functional areas, where brokers/databases are applied, and where each skill is used. */
+export type RepoEvidence = {repositoryId:number;name:string;sha:string;httpRoutes?:boolean;resources:{name:string;evidence:EvidenceLink[]}[];applications:RepoApplication[];usages:{skill:string;evidence:EvidenceLink[]}[]};
 
 // Mirrors the Advisor rule for collections read before demo endpoints were filtered.
 const DEMO=new Set(['hello','hi','ping','pong','demo','sample','samples','example','examples','greeting','greetings','welcome','call','foo','bar','baz','info','echo','dummy','temp','tmp','playground']);
@@ -36,7 +38,8 @@ function evidenceLink(name:string,sha:string,raw:unknown):EvidenceLink|undefined
   const item=raw&&typeof raw==='object'?raw as Record<string,unknown>:{};
   if(!safePath(item.path))return undefined;
   const path=item.path as string,route=typeof item.route==='string'&&item.route.length<=120?item.route:undefined;
-  return {path,...(route?{route}:{}),url:`https://github.com/${name}/blob/${sha}/${path.split('/').map(encodeURIComponent).join('/')}`};
+  const detail=typeof item.detail==='string'&&/^[A-Za-z][A-Za-z0-9_.:-]{0,79}$/.test(item.detail)?item.detail:undefined;
+  return {path,...(route?{route}:{}),...(detail?{detail}:{}),url:`https://github.com/${name}/blob/${sha}/${path.split('/').map(encodeURIComponent).join('/')}`};
 }
 /** Repository evidence as stored by the GitHub collection; malformed entries are dropped, never shown. */
 export function parseRepoEvidence(repos:unknown[]):RepoEvidence[]{
@@ -51,6 +54,19 @@ export function parseRepoEvidence(repos:unknown[]):RepoEvidence[]{
       const evidence=(Array.isArray(entry.evidence)?entry.evidence:[]).slice(0,3).flatMap(e=>evidenceLink(name,sha,e)??[]);
       return evidence.length?[{name:entry.name,evidence}]:[];
     });
+    const rawApplications=repo.applications&&typeof repo.applications==='object'&&!Array.isArray(repo.applications)?repo.applications as Record<string,unknown>:{};
+    const applications=Object.entries(rawApplications).flatMap(([skill,value]):RepoApplication[]=>{
+      const entry=value&&typeof value==='object'?value as Record<string,unknown>:{};
+      const role=entry.role;
+      if(!APPLICATION_SKILLS[skill]||(role!=='messaging'&&role!=='database'))return [];
+      const areas=(Array.isArray(entry.areas)?entry.areas:[]).slice(0,8).flatMap(item=>{
+        const area=item&&typeof item==='object'?item as Record<string,unknown>:{};
+        if(typeof area.name!=='string'||!/^[a-z][a-z0-9 ]{1,30}$/.test(area.name))return [];
+        const evidence=(Array.isArray(area.evidence)?area.evidence:[]).slice(0,3).flatMap(e=>evidenceLink(name,sha,e)??[]);
+        return evidence.length?[{name:area.name,evidence}]:[];
+      });
+      return areas.length?[{skill,role,areas}]:[];
+    });
     const usages=(Array.isArray(repo.findings)?repo.findings:[]).flatMap(item=>{
       const finding=item&&typeof item==='object'?item as Record<string,unknown>:{};
       if(typeof finding.skill!=='string')return [];
@@ -58,7 +74,7 @@ export function parseRepoEvidence(repos:unknown[]):RepoEvidence[]{
       const evidence=places.slice(0,5).flatMap(e=>evidenceLink(name,sha,e)??[]);
       return evidence.length?[{skill:finding.skill,evidence}]:[];
     });
-    return [{repositoryId,name,sha,httpRoutes:(repo.resources as Record<string,unknown>|undefined)?.httpRoutes===true,resources,usages}];
+    return [{repositoryId,name,sha,httpRoutes:(repo.resources as Record<string,unknown>|undefined)?.httpRoutes===true,resources,applications,usages}];
   });
 }
 
@@ -90,6 +106,32 @@ export function resourceSentence(evidence:RepoEvidence|undefined,facts:FactLike[
   return language==='en'
     ? `${partial?'Contributed to building':'Built'} ${api} for ${joinList(names,language)} with ${joinList(frameworks,language)}`
     : `${partial?'Tham gia xây dựng':'Xây dựng'} ${api} cho ${joinList(names,language)} bằng ${joinList(frameworks,language)}`;
+}
+
+const APPLICATION_SKILLS:Record<string,string>={rabbitmq:'RabbitMQ',kafka:'Kafka',mysql:'MySQL',postgresql:'PostgreSQL',mongodb:'MongoDB'};
+const APPLICATION_TEXT:Record<ApplicationRole,Record<'vi'|'en',[string,string]>>={
+  messaging:{vi:['Áp dụng {skill} để xử lý bất đồng bộ cho {areas}','Tham gia áp dụng {skill} để xử lý bất đồng bộ cho {areas}'],
+    en:['Applied {skill} for asynchronous messaging in {areas}','Contributed to applying {skill} for asynchronous messaging in {areas}']},
+  database:{vi:['Thiết kế lưu trữ dữ liệu {skill} cho {areas}','Tham gia thiết kế lưu trữ dữ liệu {skill} cho {areas}'],
+    en:['Designed {skill} data storage for {areas}','Contributed to designing {skill} data storage for {areas}']},
+};
+/** Display label of an application role on the review screen. */
+export function applicationRoleLabel(role:ApplicationRole){return role==='messaging'?'hàng đợi / topic':'entity / bảng dữ liệu';}
+export function applicationSkillName(skill:string){return APPLICATION_SKILLS[skill]??skill;}
+
+/**
+ * "Áp dụng RabbitMQ để xử lý bất đồng bộ cho order và notification" for each confirmed broker/database
+ * with implementation evidence; area names are exactly those found in the repository. Mirrors the
+ * Builder's templates and is used when no generated bullets exist yet.
+ */
+export function applicationSentences(evidence:RepoEvidence|undefined,facts:FactLike[],language:'vi'|'en'):string[]{
+  return (evidence?.applications??[]).flatMap(application=>{
+    const confirmed=facts.filter(f=>f.skill===application.skill&&['implementation','contribution'].includes(f.level));
+    if(!confirmed.length)return [];
+    const partial=confirmed.every(f=>f.role==='partial');
+    const areas=joinList(application.areas.map(area=>resourceLabel(area.name,language)),language);
+    return [APPLICATION_TEXT[application.role][language][partial?1:0].replace('{skill}',applicationSkillName(application.skill)).replace('{areas}',areas)];
+  });
 }
 
 /** A README overview worth keeping: not just the title/heading echoed back. */

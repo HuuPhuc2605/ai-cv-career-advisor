@@ -108,7 +108,7 @@ class Document(Strict):
 ALIASES = {'typescript': ['typescript', 'type script'], 'javascript': ['javascript', 'java script'],
            'postgresql': ['postgresql', 'postgres', 'postgre sql'], 'api': ['api', 'rest api'],
            'testing': ['testing', 'unit test', 'kiem thu'], 'authentication': ['authentication', 'xac thuc'],
-           'caching': ['caching', 'bo nho dem']}
+           'caching': ['caching', 'bo nho dem'], 'rabbitmq': ['rabbitmq', 'rabbit mq'], 'kafka': ['kafka', 'apache kafka']}
 
 
 def normalize(text):
@@ -998,16 +998,30 @@ def compare(source, cv):
 PURPOSE_TEXT = {
     'vi': {'api': 'các API', 'testing': 'kiểm thử tự động', 'database': 'thao tác cơ sở dữ liệu',
            'authentication': 'xác thực', 'caching': 'bộ nhớ đệm', 'ui': 'giao diện người dùng',
-           'containerization': 'đóng gói container', 'application_logic': 'xử lý nghiệp vụ của ứng dụng'},
+           'containerization': 'đóng gói container', 'messaging': 'xử lý bất đồng bộ qua hàng đợi thông điệp',
+           'application_logic': 'xử lý nghiệp vụ của ứng dụng'},
     'en': {'api': 'API endpoints', 'testing': 'automated tests', 'database': 'database operations',
            'authentication': 'authentication', 'caching': 'caching', 'ui': 'the user interface',
-           'containerization': 'containerization', 'application_logic': 'application logic'},
+           'containerization': 'containerization', 'messaging': 'asynchronous messaging',
+           'application_logic': 'application logic'},
 }
+# Sentence per application role: where a technology is applied, with areas named in the repository.
+APPLICATION_TEXT = {
+    'messaging': {'vi': ('Áp dụng {skill} để xử lý bất đồng bộ cho {areas}', 'Tham gia áp dụng {skill} để xử lý bất đồng bộ cho {areas}'),
+                  'en': ('Applied {skill} for asynchronous messaging in {areas}',
+                         'Contributed to applying {skill} for asynchronous messaging in {areas}')},
+    'database': {'vi': ('Thiết kế lưu trữ dữ liệu {skill} cho {areas}', 'Tham gia thiết kế lưu trữ dữ liệu {skill} cho {areas}'),
+                 'en': ('Designed {skill} data storage for {areas}', 'Contributed to designing {skill} data storage for {areas}')},
+}
+MAX_AREAS_IN_BULLET = 8
+# Bullets per repository project; facts with named areas come first, the skill list keeps the rest.
+MAX_USE_BULLETS = 5
 SKILL_NAMES = {'react': 'React', 'typescript': 'TypeScript', 'express': 'Express', 'fastapi': 'FastAPI',
     'django': 'Django', 'flask': 'Flask', 'spring': 'Spring', 'postgresql': 'PostgreSQL', 'mysql': 'MySQL',
     'redis': 'Redis', 'mongodb': 'MongoDB', 'pytest': 'pytest', 'jest': 'Jest', 'vitest': 'Vitest',
     'junit': 'JUnit', 'docker': 'Docker', 'python': 'Python', 'java': 'Java', 'javascript': 'JavaScript',
-    'api': 'API', 'testing': 'Testing', 'database': 'Database', 'authentication': 'Authentication', 'caching': 'Caching'}
+    'api': 'API', 'testing': 'Testing', 'database': 'Database', 'authentication': 'Authentication', 'caching': 'Caching',
+    'rabbitmq': 'RabbitMQ', 'kafka': 'Kafka'}
 # A declared dependency proves presence only; these verbs would claim implementation work.
 IMPLEMENTATION_VERBS = re.compile(r'\b(xay dung|trien khai|phat trien|lap trinh|thiet ke|tao ra|viet|implement\w*|built|build\w*|'
                                   r'develop\w*|creat\w*|design\w*|wrote|written|engineer\w*)\b')
@@ -1039,7 +1053,11 @@ ADMIN_TEXT = {'vi': 'quản trị', 'en': 'administration'}
 AUTH_TEXT = {'vi': 'xác thực', 'en': 'authentication'}
 # Words that may surround a resource list without naming a resource themselves.
 LIST_FILLER = {'cac', 'chuc', 'nang', 'module', 'phan', 'he', 'thong', 'quan', 'ly', 'api', 'apis', 'restful', 'rest',
-               'the', 'of', 'and', 'va', 'management', 'features', 'feature', 'modules', 'endpoints', 'endpoint'}
+               'the', 'of', 'and', 'va', 'management', 'features', 'feature', 'modules', 'endpoints', 'endpoint',
+               'in', 'trong', 'du', 'an', 'project', 'ung', 'dung', 'application', 'dich', 'vu', 'service', 'services',
+               'lieu', 'data', 'luu', 'tru', 'storage', 'nghiep', 'de', 'to', 'qua', 'via', 'through'}
+# Area names may follow these cues; whatever follows must be a marked area or filler.
+LIST_CUE = re.compile(r'(?:\bcho\b|\bfor\b|\bgom\b|\bincluding\b|\bnhu\b|\btrong\b|\bin\b)(.*)$')
 RESOURCE_MARK = re.compile(r'\[\[([^\[\]]{1,40})\]\]')
 PURPOSE_WORDS = set(re.findall(r'[a-z]+', normalize(' '.join(t for texts in PURPOSE_TEXT.values() for t in texts.values()))))
 
@@ -1065,6 +1083,15 @@ def project_uses(facts, repo_of, project=None):
             'purposes': [p for p in (found.get(fact['id'].removeprefix('github:')) or {}).get('purposes') or []
                          if p in PURPOSE_TEXT['en'] or p == 'dependency_declared'] or _purposes_fallback(fact)}
             for fact in items]
+        applications = (repos.get(repository) or {}).get('applications') or {}
+        for fact in facts_out:
+            # Where a broker/database is applied (queue/topic/entity names); only with implementation evidence.
+            entry = applications.get(fact['skill']) if isinstance(applications, dict) else None
+            names = [a['name'] for a in (entry or {}).get('areas') or [] if isinstance(a, dict) and isinstance(a.get('name'), str)]
+            if (names and entry.get('role') in APPLICATION_TEXT and fact['level'] in ('implementation', 'contribution')
+                    and 'dependency_declared' not in fact['purposes']):
+                fact['application'] = entry['role']
+                fact['areas'] = names[:MAX_AREAS_IN_BULLET]
         use = {'key': key, 'facts': facts_out}
         resources = (repos.get(repository) or {}).get('resources') or {}
         names = [item['name'] for item in resources.get('items') or [] if isinstance(item, dict) and item.get('name')]
@@ -1099,6 +1126,9 @@ def _use_template(item, language, use=None):
         if language == 'vi':
             return ('Tham gia xây dựng ' if item['role'] == 'partial' else 'Xây dựng ') + f'{api} cho {listed} bằng {name}'
         return ('Contributed to ' if item['role'] == 'partial' else 'Built ') + f'{api} for {listed} with {name}'
+    if item.get('areas') and item.get('application') in APPLICATION_TEXT:
+        sentence = APPLICATION_TEXT[item['application']][language][1 if item['role'] == 'partial' else 0]
+        return sentence.format(skill=name, areas=_join((_resource_text(a, language) for a in item['areas']), language))
     texts = [PURPOSE_TEXT[language][p] for p in item['purposes'] if p in PURPOSE_TEXT[language]]
     joined = ', '.join(texts)
     if item['role'] == 'partial':
@@ -1116,22 +1146,26 @@ def _line_skill(line, items):
 
 def _resolve_resources(line, item, use, foreign, language):
     """Unmark [[resource]] names; None when the line names a resource the repository does not show."""
-    allowed = set(use.get('resources') or []) if _api_capable(item) else set()
+    api = _api_capable(item)
+    allowed = (set(use.get('resources') or []) if api else set()) | set(item.get('areas') or [])
     marked = RESOURCE_MARK.findall(line)
     if any(normalize(m).strip() not in allowed for m in marked):
         return None
     text = RESOURCE_MARK.sub(lambda m: _resource_text(normalize(m.group(1)).strip(), language), line)
     plain = normalize(text)
-    if 'restful' in plain and not use.get('restful'):
+    if 'restful' in plain and not (api and use.get('restful')):
+        return None
+    # A broker or database line may not claim API work; only the API fact's line may say "API".
+    if not api and re.search(r'(?<!\w)apis?(?!\w)', normalize(RESOURCE_MARK.sub(' ', line))):
         return None
     # A resource of another repository may not appear in this one's bullet.
     if any(re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', plain) for name in foreign - allowed):
         return None
     # Marked or not, a list after "cho/for/gồm/including" may hold only marked resources and the
     # closed purpose vocabulary; anything else is a feature the repository does not show.
-    cue = re.search(r'(?:\bcho\b|\bfor\b|\bgom\b|\bincluding\b|\bnhu\b)(.*)$', normalize(RESOURCE_MARK.sub(' ', line)))
+    cue = LIST_CUE.search(normalize(RESOURCE_MARK.sub(' ', line)))
     if cue:
-        rest = re.split(r'\b(?:bang|voi|with|using|su dung|trong|in)\b', cue.group(1))[0]
+        rest = re.split(r'\b(?:bang|voi|with|using|su dung)\b', cue.group(1))[0]
         skill_words = set(re.findall(r'[a-z]+', normalize(' '.join(ALIASES.get(item['skill'], [item['skill']])))))
         leftover = [w for w in re.findall(r'[a-z]+', rest) if w not in LIST_FILLER | PURPOSE_WORDS | skill_words]
         if leftover:
@@ -1150,7 +1184,8 @@ def repo_use_sections(generated, payload, project):
     language = language if language in PURPOSE_TEXT else 'vi'
     repo_of = {f.get('id'): repo.get('repositoryId') for repo in (project or {}).get('repos', []) for f in repo.get('findings', [])}
     uses = {use['key']: use for use in payload.get('projectUses', [])}
-    every_resource = {r for use in uses.values() for r in use.get('resources') or []}
+    every_resource = {r for use in uses.values() for r in use.get('resources') or []} | \
+        {a for use in uses.values() for f in use.get('facts') or [] for a in f.get('areas') or []}
     model = {s.get('id'): s for s in generated or [] if isinstance(s, dict)}
     result = []
     for key, repository, _ in project_groups(payload['facts'], repo_of):
@@ -1177,12 +1212,17 @@ def repo_use_sections(generated, payload, project):
                 lines[item['factId']] = resolved
         # Only one bullet per repository carries the resource list; templates pick the first API fact.
         api_fact = next((item['factId'] for item in items if _api_capable(item)), None)
+        # Facts whose bullet names areas of the repository first, then implementation work, then
+        # declared dependencies; past the cap a skill stays in the project's technology list only.
+        named = lambda item: (item['factId'] == api_fact and bool(use.get('resources'))) or bool(item.get('areas'))
+        kept = sorted(items, key=lambda item: (not named(item), item['factId'] != api_fact,
+                                               item['level'] == 'technology'))[:MAX_USE_BULLETS]
         bullets = []
-        for item in items:
+        for item in kept:
             line = lines.get(item['factId']) or _use_template(item, language, use if item['factId'] == api_fact else None)
             bullets.append('• ' + line)
         result.append({'id': f'repo-uses-{repository}', 'title': USES_TITLE[language], 'content': '\n'.join(bullets),
-                       'citations': [item['factId'] for item in items]})
+                       'citations': [item['factId'] for item in kept]})
     return result
 
 
@@ -1205,7 +1245,7 @@ def prepare(draft, model, project=None):
               'implementationVerified': available[s.id]['level'] in ('implementation', 'contribution')}
              for s in choices if s.role in ('mine', 'partial') and available[s.id]['level'] in ('technology', 'implementation', 'contribution')]
     repo_of = {s.id: available[s.id]['repositoryId'] for s in choices}
-    payload = {'purpose': 'cv_builder', 'provider': 'gemini', 'model': model, 'promptVersion': 4,
+    payload = {'purpose': 'cv_builder', 'provider': 'gemini', 'model': model, 'promptVersion': 5,
         'profile': {k: v for k, v in profile.items() if k not in ('accentColor', 'photoData')}, 'facts': facts, 'cv': segments(draft.get('cv')),
         # Labels only: repository names, ids, paths and source text are attached locally after generation.
         'projectUses': project_uses(facts, repo_of, project),

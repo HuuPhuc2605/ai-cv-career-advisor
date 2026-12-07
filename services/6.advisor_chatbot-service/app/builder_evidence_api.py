@@ -10,6 +10,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict
 from cvision_runtime.backend import PersistenceError, api_failure
 from app.github_evidence import FEATURES, MAX_LOCATIONS, purposes
+from app.github_applications import MAX_AREAS, MAX_EVIDENCE, ROLES
 from app.github_resources import resource_name
 
 
@@ -64,6 +65,21 @@ def project_resources(repo: dict) -> dict:
     return {'httpRoutes': value.get('httpRoutes') is True, 'items': items[:20]}
 
 
+def project_applications(repo: dict) -> dict:
+    """Where brokers/databases are applied, per skill; jobs collected before 2026-12-08 have none."""
+    value = repo.get('applications') if isinstance(repo.get('applications'), dict) else {}
+    result = {}
+    for skill, entry in value.items():
+        if skill not in ROLES or not isinstance(entry, dict) or entry.get('role') != ROLES[skill]:
+            continue
+        areas = [{'name': area['name'], 'evidence': [e for e in area.get('evidence') or [] if isinstance(e, dict)][:MAX_EVIDENCE]}
+                 for area in entry.get('areas') or []
+                 if isinstance(area, dict) and isinstance(area.get('name'), str) and resource_name(area['name']) == area['name']]
+        if areas:
+            result[skill] = {'role': entry['role'], 'areas': areas[:MAX_AREAS]}
+    return result
+
+
 def attach_builder_evidence(app, access):
     @app.post('/internal/cv-builder/project-evidence')
     def project_evidence(body: EvidenceInput, x_cv_builder_assertion: str = Header(default='')):
@@ -81,7 +97,8 @@ def attach_builder_evidence(app, access):
             api_failure(error)
         return {'jobId': result.get('jobId'), 'repos': [
             {'repositoryId': repo.get('repositoryId'), 'name': repo.get('name'), 'sha': repo.get('sha'),
-             'project': repo.get('project'), 'resources': project_resources(repo), 'findings': project_findings(repo)}
+             'project': repo.get('project'), 'resources': project_resources(repo),
+             'applications': project_applications(repo), 'findings': project_findings(repo)}
             for repo in result.get('repos') or [] if isinstance(repo, dict) and repo.get('state') == 'COMPLETED']}
 
     @app.post('/internal/cv-builder/evidence')

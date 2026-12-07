@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, parseRepoEvidence, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses.ts';
+import { applicationSentences, hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, parseRepoEvidence, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses.ts';
 
 const uses={id:'repo-uses-8',content:'• FastAPI: dùng cho các API — app/routes/orders.py\n• Redis: được sử dụng trong dự án — requirements.txt'};
 
@@ -66,4 +66,21 @@ test('a README that only repeats the title is dropped and old source lines are d
   assert.equal(meaningfulDescription('A web app for booking tours.','org/tour'),'A web app for booking tours.');
   assert.equal(hasLegacySourceLine(`x\nNguồn: README.md · ${sha} · https://github.com/a/b/blob/${sha}/README.md`),true);
   assert.equal(hasLegacySourceLine('x\nGitHub: https://github.com/a/b'),false);
+});
+
+test('broker and database areas are parsed with their evidence and become sentences only for implemented skills',()=>{
+  const [repo]=parseRepoEvidence([{repositoryId:5,name:'org/shop',sha,resources:{httpRoutes:true,items:[]},findings:[],applications:{
+    rabbitmq:{role:'messaging',areas:[{name:'order',evidence:[{kind:'broker',path:'src/OrderConsumer.java',detail:'order.created'}]},
+                                      {name:'notification',evidence:[{kind:'file',path:'src/NotificationListener.java'}]},
+                                      {name:'Bad Name',evidence:[{path:'x.java'}]}]},
+    mysql:{role:'database',areas:[{name:'user',evidence:[{kind:'entity',path:'src/entity/User.java',detail:'User'}]}]},
+    redis:{role:'caching',areas:[{name:'cart',evidence:[{path:'a.js'}]}]},
+    kafka:{role:'messaging',areas:[{name:'stock',evidence:[{path:'../escape.js'}]}]}}}]);
+  assert.deepEqual(repo.applications.map(a=>[a.skill,a.areas.map(x=>x.name)]),[['rabbitmq',['order','notification']],['mysql',['user']]]);
+  assert.equal(repo.applications[0].areas[0].evidence[0].detail,'order.created');
+  const facts=[{skill:'rabbitmq',level:'implementation',role:'mine'},{skill:'mysql',level:'technology',role:'mine'}];
+  assert.deepEqual(applicationSentences(repo,facts,'vi'),['Áp dụng RabbitMQ để xử lý bất đồng bộ cho order và notification']);
+  assert.deepEqual(applicationSentences(repo,[{skill:'mysql',level:'contribution',role:'partial'}],'en'),
+    ['Contributed to designing MySQL data storage for user']);
+  assert.deepEqual(parseRepoEvidence([{repositoryId:6,name:'org/old',sha,findings:[]}])[0].applications,[]);
 });

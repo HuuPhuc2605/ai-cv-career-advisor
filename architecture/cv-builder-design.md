@@ -175,3 +175,27 @@ Người dùng duyệt: sau khi xác nhận công nghệ (mine/partial), mỗi "
 - Bullet trong CV không còn đường dẫn; màn duyệt hiển thị "Bằng chứng trong repo" (route/tệp, link
   GitHub tại commit) cho từng chức năng và công nghệ.
 
+### Bổ sung: nơi áp dụng broker/CSDL — đợt 1 (2026-12-08)
+- Advisor thêm RabbitMQ/Kafka vào danh mục (`TECH`, `USAGE`, mục đích `messaging`) và module
+  `github_applications.py`: `repo.applications = {skill: {role, areas[{name, evidence[{kind, path,
+  detail?}]}]}}`, tối đa 8 khu vực/skill, 3 bằng chứng/khu vực. Tên khu vực lấy từ tên queue/exchange/
+  topic (lời gọi broker, annotation, hằng `*_QUEUE`), tệp Consumer/Producer/Listener, entity JPA/
+  TypeORM/Sequelize/SQLAlchemy/Django, model Mongoose/`@Document`, bảng SQL (`CREATE TABLE`, `INSERT
+  INTO`… trong tệp .sql hoặc tệp có `.query(`/`.execute(`). Tên qua cùng bộ chuẩn hóa với chức năng
+  API; bỏ từ kỹ thuật (queue, event, created, entity…). Khu vực broker chỉ tính trong tệp vừa có lời
+  gọi broker vừa nhắc thư viện. Entity/bảng chỉ gán khi repo có đúng một CSDL quan hệ.
+- CSDL chỉ khai báo trong manifest nhưng có entity/bảng (hoặc broker có lời gọi) được nâng lên
+  `implementation` (`contribution` nếu tệp do người dùng đổi); locations là các tệp đó.
+- Ngân sách đọc 60 tệp, ưu tiên thêm tệp consumer/producer/config broker, entity/model, `.sql`.
+- Migration `202612080001` cho RPC project evidence trả thêm `applications`; fence không đổi.
+- Builder (`promptVersion` 5): fact implementation/contribution có `application` (messaging|database)
+  và `areas`. Câu mẫu: "Áp dụng RabbitMQ để xử lý bất đồng bộ cho …", "Thiết kế lưu trữ dữ liệu MySQL
+  cho …" (VI/EN, có biến thể "Tham gia"). Kiểm câu: tên `[[ ]]` phải thuộc areas của chính fact
+  (resources chỉ cho fact API), dòng không phải API không được nói "API"/"RESTful", danh sách sau
+  cho/for/trong/in không có từ ngoài danh mục. Tối đa 5 bullet/repo: API → có khu vực → triển khai →
+  khai báo; skill dư vẫn nằm trong dòng công nghệ.
+- Frontend: câu dự phòng `applicationSentences` khi chưa có bullet sinh; màn duyệt liệt kê
+  "<Skill>: hàng đợi / topic" hoặc "entity / bảng dữ liệu" với link tệp tại SHA.
+- Repo cần đọc lại để có `applications`; đợt 2 (Redis, JWT/Security, React) và đợt 3 (testing,
+  Compose, Socket.IO) chưa làm.
+

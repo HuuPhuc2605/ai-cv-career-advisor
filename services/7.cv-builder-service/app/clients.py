@@ -91,7 +91,7 @@ class Generator:
                 'Technology-level facts with verification=user_confirmed are user-reported skills only. '
                 'You may list their skill names, but must not claim implementation, delivery, testing work or verified contribution from these facts. '
                 'projectUses lists, per opaque repo key, confirmed facts with purposes from a closed vocabulary '
-                '(api, testing, database, authentication, caching, ui, containerization, application_logic, dependency_declared). '
+                '(api, testing, database, authentication, caching, ui, containerization, messaging, application_logic, dependency_declared). '
                 'For each projectUses item with key repo-N return one extra section with id "repo-uses-N", title "Technology experience", '
                 'content = one line per fact in profile.language saying what the skill was used for, using only its purposes, '
                 'and citations = the github ids of those facts. Each line must name its skill and cite only facts of that repo. '
@@ -100,6 +100,11 @@ class Generator:
                 'When a projectUses item has resources, the one line of its API fact (purpose api) may list them as the functional areas of the API, '
                 'e.g. "Xây dựng RESTful API cho [[tour]], [[booking]], [[payment]] và [[admin]] bằng Spring". Write every resource exactly as given inside [[ ]]; '
                 'use only listed resources of that repo, never add or rename one, and write RESTful only when restful is true. '
+                'When a fact has areas and application, its line says where the skill is applied, naming only its own areas in [[ ]]: '
+                'application messaging e.g. "Áp dụng RabbitMQ để xử lý bất đồng bộ cho [[order]] và [[notification]]"; '
+                'application database e.g. "Thiết kế lưu trữ dữ liệu MySQL cho [[user]], [[booking]] và [[payment]]". '
+                'Never use another fact\'s areas or the repo resources in that line, and never call broker or database work an API. '
+                'Order lines with areas or resources first; at most five lines per repo. '
                 'preserve supported edits. Output no HTML. Each section must cite its factual sources.'}]},
             'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
             'generationConfig': {'temperature': 0.1, 'maxOutputTokens': 8000,

@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 from cvision_runtime.backend import Backend, PersistenceError
 from app.github_client import GithubConfig, GithubError, token_client
 from app.github_evidence import SKIP, TECH, extract, locations
+from app.github_applications import extract_applications, is_application_file
 from app.github_resources import extract_resources, is_route_file
 
 logger = logging.getLogger('advisor.github_worker')
@@ -23,7 +24,7 @@ logger = logging.getLogger('advisor.github_worker')
 MAX_COMMIT_DETAILS = 8
 MAX_RELATED_PRS = 3
 # Route/controller files are read so functional areas have evidence; 6 parallel reads keep this bounded.
-MAX_SOURCE_FILES = 40
+MAX_SOURCE_FILES = 60
 SOURCE_READ_BATCH_SIZE = 6
 SOURCE_READ_WORKERS = 6
 
@@ -141,11 +142,11 @@ def collect(client, repo, github_id, cv):
                     references.setdefault(f['filename'], []).append(reference)
     candidates = [f for f in tree.get('tree', []) if f.get('type') == 'blob' and f.get('mode') in ('100644', '100755')
                   and not SKIP.search(f['path']) and int(f.get('size', 0)) <= 128*1024
-                  and (f['path'].rsplit('.', 1)[-1].lower() in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt')
+                  and (f['path'].rsplit('.', 1)[-1].lower() in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt', 'sql')
                        or f['path'].endswith('Dockerfile') or re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',f['path'].rsplit('/',1)[-1]))]
     candidates.sort(key=lambda f: (not bool(re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',f['path'].rsplit('/',1)[-1])),
                                    f['path'] not in changed, f['path'].rsplit('/', 1)[-1] not in ('package.json','requirements.txt','pom.xml','pyproject.toml'),
-                                   not is_route_file(f['path']), f['path']))
+                                   not is_route_file(f['path']), not is_application_file(f['path']), f['path']))
     limited = tree.get('truncated', False) or len(candidates)>50
     findings, size, read, project = [], 0, 0, None
     texts = {}
@@ -206,7 +207,17 @@ def collect(client, repo, github_id, cv):
         item['locations'] = used.get(skill, [])
     blob_paths = [f['path'] for f in tree.get('tree', []) if f.get('type') == 'blob' and not SKIP.search(f['path'])]
     resources = extract_resources(blob_paths, texts)
+    applications = extract_applications(texts, set(best))
+    for skill, value in applications.items():
+        # Broker calls or entity/model/table code applying a declared technology is implementation
+        # evidence; the files that name the areas become the skill's locations.
+        item = best[skill]
+        paths = list(dict.fromkeys(e['path'] for area in value['areas'] for e in area['evidence']))
+        if item['level'] == 'technology':
+            item['level'] = 'contribution' if not repo['fork'] and any(p in changed for p in paths) else 'implementation'
+            item['locations'] = [{'path': p, 'level': item['level'], 'features': []} for p in paths[:5]]
     return {**repo, 'state': 'COMPLETED', 'findings': list(best.values()),'project':project,'resources':resources,
+            'applications': applications,
             'scope': {'files': read, 'bytes': size, 'commits': len(commits), 'relatedPRs': pr_count,
                       'limited': bool(limited), 'method': 'local-rules-v1'}}
 

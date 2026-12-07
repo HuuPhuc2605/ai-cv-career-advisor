@@ -13,6 +13,9 @@ TECH = {
     'jest': ('jest',), 'vitest': ('vitest',), 'junit': ('junit',),
     'docker': ('docker',), 'python': ('python',), 'java': ('java',),
     'javascript': ('javascript',),
+    'rabbitmq': ('rabbitmq', 'amqp', 'amqplib', 'amqp-connection-manager', 'spring-boot-starter-amqp', 'spring-rabbit',
+                 'pika', 'aio_pika', 'aio-pika'),
+    'kafka': ('kafka', 'kafkajs', 'spring-kafka', 'kafka-python', 'confluent_kafka', 'confluent-kafka', 'aiokafka'),
 }
 FEATURES = {'api': r'@(GetMapping|PostMapping|RequestMapping)|\.(get|post|put|delete)\s*\(|@\w+\.(get|post)\(',
             'testing': r'\b(describe|it|test)\s*\(|\bdef test_|@Test\b',
@@ -33,9 +36,15 @@ USAGE = {
     'junit': re.compile(r'@Test\b'),
     'jest': re.compile(r'\b(?:describe|it|test)\s*\(\s*[\'"`]'),
     'vitest': re.compile(r'\b(?:describe|it|test)\s*\(\s*[\'"`]'),
+    'rabbitmq': re.compile(r'@RabbitListener\b|\bRabbitTemplate\b|\.convertAndSend\s*\(|\bamqp\.connect\s*\('
+                           r'|\.(?:assertQueue|assertExchange|sendToQueue|bindQueue)\s*\('
+                           r'|\bnew\s+(?:Queue|TopicExchange|DirectExchange|FanoutExchange)\s*\(|\b(?:Queue|Exchange)Builder\.'
+                           r'|\b(?:basic_publish|basic_consume|queue_declare|exchange_declare|declare_queue|declare_exchange)\s*\('),
+    'kafka': re.compile(r'@KafkaListener\b|\bKafkaTemplate\b|\bnew\s+Kafka\s*\(|\bkafka\.(?:producer|consumer)\s*\('
+                        r'|\bKafka(?:Producer|Consumer)\s*\(|\bTopicBuilder\.name\s*\('),
 }
 # Closed purpose vocabulary: labels, never source text, are what a model may see.
-PURPOSES = ('api', 'testing', 'database', 'authentication', 'caching', 'ui', 'containerization',
+PURPOSES = ('api', 'testing', 'database', 'authentication', 'caching', 'ui', 'containerization', 'messaging',
             'application_logic', 'dependency_declared')
 DEFAULT_PURPOSE = {
     'react': 'ui', 'docker': 'containerization', 'pytest': 'testing', 'jest': 'testing',
@@ -43,6 +52,7 @@ DEFAULT_PURPOSE = {
     'mongodb': 'database', 'redis': 'caching', 'express': 'api', 'fastapi': 'api',
     'django': 'api', 'flask': 'api', 'spring': 'api', 'python': 'application_logic',
     'java': 'application_logic', 'javascript': 'application_logic', 'typescript': 'application_logic',
+    'rabbitmq': 'messaging', 'kafka': 'messaging',
 }
 MAX_LOCATIONS = 5
 

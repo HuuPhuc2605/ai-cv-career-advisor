@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, LoaderCircle } from 'lucide-react';
 import { ApiError, record } from '../../shared/api/client';
 import { call, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, previewPdf, read, string } from './api';
@@ -7,7 +7,7 @@ import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
 import { RepoPreparation } from './repoPreparation';
 import { isCvProjectSection } from './projectIdentity';
-import { hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses';
+import { applicationRoleLabel, applicationSentences, applicationSkillName, hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses';
 import type { RepoEvidence } from './repoUses';
 import { isActiveJobState, jobStateLabel } from '../../shared/job-status';
 import './wizard.css';
@@ -125,13 +125,16 @@ function repoProjectSections(items:Evidence[],choices:Record<string,string>,lang
     // Functional areas come from route/controller evidence; a README that only repeats the title is dropped.
     const readme=meaningfulDescription(project?.description,name);
     const bullets=repoUseLines(id,existing,saved);
-    const resources=bullets.length?'':resourceSentence(evidence.find(item=>item.repositoryId===id),facts.map(f=>({...f,role:choices[f.id]})),language);
-    const description=readme||(resources?'':
+    const repoEvidence=evidence.find(item=>item.repositoryId===id),roles=facts.map(f=>({...f,role:choices[f.id]}));
+    const resources=bullets.length?'':resourceSentence(repoEvidence,roles,language);
+    // Where brokers/databases are applied, until generated bullets (which already carry them) exist.
+    const applied=bullets.length?[]:applicationSentences(repoEvidence,roles,language);
+    const description=readme||(resources||applied.length?'':
       (en?'README content was unavailable. Add a factual description of the project and its main functions.':'Chưa đọc được mô tả đủ căn cứ từ README. Hãy bổ sung dự án làm gì và các chức năng chính.'));
     const technologies=skills.filter(skill=>!features[skill]);
     const languages=technologies.filter(skill=>skillCategory(skill)==='programming_language');
     const other=technologies.filter(skill=>skillCategory(skill)!=='programming_language');
-    const content=[name,...(description?[description]:[]),...(resources?[resources]:[]),
+    const content=[name,...(description?[description]:[]),...(resources?[resources]:[]),...applied,
       ...(bullets.length?[usesHeading(language),...bullets]:[]),
       ...(languages.length?[`${en?'Languages':'Ngôn ngữ'}: ${languages.join(', ')}`]:[]),
       ...(other.length?[`${en?'Technologies / tools':'Công nghệ / công cụ'}: ${other.join(', ')}`]:[]),
@@ -139,7 +142,8 @@ function repoProjectSections(items:Evidence[],choices:Record<string,string>,lang
     // Keep the user's edited text unless new bullets arrived, the evidence selection changed, or it
     // still has the old README source line (evidence now lives in the review panel instead).
     const unchanged=Boolean(saved&&!hasNewUses(id,existing,saved)&&!hasLegacySourceLine(saved.content)&&saved.title===title&&
-      JSON.stringify(saved.citations)===JSON.stringify(citations)&&(!resources||saved.content.includes(resources)));
+      JSON.stringify(saved.citations)===JSON.stringify(citations)&&(!resources||saved.content.includes(resources))&&
+      applied.every(sentence=>saved.content.includes(sentence)));
     return [unchanged?saved!:{id:sectionId,title,content,citations}];
   });
 }
@@ -538,13 +542,15 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
             {source&&<p className="cv-repo-project-source"><a href={source.url} target="_blank" rel="noreferrer">Mở {source.name} tại README đã đọc ({source.sha.slice(0,7)})</a></p>}
             {(()=>{
               const evidence=draft?.repoEvidence?.find(item=>`repo-project-${item.repositoryId}`===candidate.id);
-              if(!evidence||(!evidence.resources.length&&!evidence.usages.length))return null;
-              const links=(items:{evidence:{path:string;route?:string;url:string}[]}['evidence'])=>items.map(link=>
-                <a key={link.url+(link.route||'')} href={link.url} target="_blank" rel="noreferrer">{link.route?`${link.route} · `:''}{link.path}</a>);
+              if(!evidence||(!evidence.resources.length&&!evidence.applications.length&&!evidence.usages.length))return null;
+              const links=(items:{evidence:{path:string;route?:string;detail?:string;url:string}[]}['evidence'])=>items.map(link=>
+                <a key={link.url+(link.route||'')+(link.detail||'')} href={link.url} target="_blank" rel="noreferrer">{link.route?`${link.route} · `:link.detail?`${link.detail} · `:''}{link.path}</a>);
               return <details className="cv-repo-project-evidence">
                 <summary>Bằng chứng trong repo tại commit {evidence.sha.slice(0,7)}</summary>
                 <p>Mỗi chức năng và công nghệ trong mô tả đều lấy từ các tệp dưới đây. Không có mục nào được suy đoán ngoài repo.</p>
                 {evidence.resources.length>0&&<><h4>Chức năng (route / controller)</h4><ul>{evidence.resources.map(item=><li key={item.name}><strong>{resourceLabel(item.name,'vi')}</strong>{links(item.evidence)}</li>)}</ul></>}
+                {evidence.applications.map(application=><Fragment key={application.skill}><h4>{applicationSkillName(application.skill)}: {applicationRoleLabel(application.role)}</h4>
+                  <ul>{application.areas.map(item=><li key={item.name}><strong>{resourceLabel(item.name,'vi')}</strong>{links(item.evidence)}</li>)}</ul></Fragment>)}
                 {evidence.usages.length>0&&<><h4>Công nghệ được dùng ở đâu</h4><ul>{evidence.usages.map(item=><li key={item.skill}><strong>{item.skill}</strong>{links(item.evidence)}</li>)}</ul></>}
               </details>;
             })()}
