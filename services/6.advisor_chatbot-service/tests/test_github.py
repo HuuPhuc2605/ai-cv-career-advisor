@@ -479,7 +479,7 @@ def test_builder_project_evidence_sql_is_owner_scoped_and_leaves_the_fence_uncha
            RETURN '{"revisionId":"rev","confirmed":true,"data":{"documentType":"cv","sourceSegments":[]}}'; END $$;
           CREATE FUNCTION matcher_history(text,jsonb) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;''')
         for name in ('202610170001_advisor.sql','202610170002_github.sql','202610200004_builder_evidence.sql',
-                     '202612070001_builder_project_evidence.sql'):
+                     '202612070001_builder_project_evidence.sql','202612070002_builder_project_resources.sql'):
             db.execute((root/'migrations'/name).read_text(encoding='utf-8'))
         def op(action,user='a',**args):return db.execute('SELECT advisor_github(%s,%s,%s)',(user,action,Jsonb(args))).fetchone()[0]
         gen,jid,token=map(str,(uuid4(),uuid4(),uuid4()))
@@ -489,16 +489,41 @@ def test_builder_project_evidence_sql_is_owner_scoped_and_leaves_the_fence_uncha
         locations=[{'path':'app/routes.py','level':'contribution','features':['api']}]
         op('progress',id=jid,token=token,repos=[{'repositoryId':8,'state':'COMPLETED','name':'org/shop','sha':'a'*40,
           'project':{'description':'Shop API','path':'README.md','sha':'a'*40,'url':'https://github.com/org/shop'},
+          'resources':{'httpRoutes':True,'items':[{'name':'order','evidence':[{'kind':'route','path':'app/routes.py','route':'/orders'}]}]},
           'findings':[{'id':'f1','skill':'fastapi','level':'contribution','path':'app/routes.py','locations':locations},
                       {'id':'f2','skill':'redis','level':'technology','path':'requirements.txt'}]}],done=True)
         value=db.execute('SELECT advisor_builder_project_evidence(%s,%s)',('a',jid)).fetchone()[0]
         [repo]=value['repos']
         assert repo['name']=='org/shop' and repo['project']['description']=='Shop API'
         assert repo['findings'][0]['locations']==locations and repo['findings'][1]['locations']==[]
+        assert repo['resources']['items'][0]['name']=='order' and repo['resources']['httpRoutes'] is True
         with pytest.raises(psycopg.errors.NoDataFound):
             db.execute('SELECT advisor_builder_project_evidence(%s,%s)',('b',jid))
         fence=db.execute('SELECT advisor_builder_evidence(%s,%s)',('a',jid)).fetchone()[0]
-        assert 'locations' not in str(fence) and 'org/shop' not in str(fence)
+        assert 'locations' not in str(fence) and 'org/shop' not in str(fence) and 'resources' not in str(fence)
         grants=db.execute("SELECT has_function_privilege('anon','advisor_builder_project_evidence(text,uuid)','EXECUTE'),"
                           "has_function_privilege('service_role','advisor_builder_project_evidence(text,uuid)','EXECUTE')").fetchone()
         assert grants==(False,True)
+
+
+def test_collect_reads_route_files_first_and_stores_resource_evidence():
+    import base64
+    sha='a'*40
+    files={'src/main/java/x/TourController.java':b'@RestController\n@RequestMapping("/api/tours")\nclass TourController { @GetMapping("/{id}") Tour get(){return null;} }',
+           'src/main/java/x/BookingController.java':b'@RestController\n@RequestMapping("/api/bookings")\nclass BookingController {}',
+           'src/main/java/x/util/Strings.java':b'class Strings {}'}
+    blobs={f'{i:040x}':(path,content) for i,(path,content) in enumerate(files.items(),1)}
+    class Client:
+        def get(self,path,params=None):
+            if path=='/repositories/8':return {'full_name':'org/tour-api','fork':False}
+            if path.endswith('/commits') or path.endswith('/pulls'):return []
+            if '/git/trees/' in path:return {'tree':[{'path':p,'type':'blob','mode':'100644','sha':s,'size':len(c)} for s,(p,c) in blobs.items()]}
+            blob=path.rsplit('/',1)[-1]
+            if blob in blobs:return {'encoding':'base64','size':len(blobs[blob][1]),'content':base64.b64encode(blobs[blob][1]).decode()}
+            raise AssertionError(path)
+    value=collect(Client(),{'repositoryId':8,'sha':sha},7,None)
+    resources=value['resources']
+    assert resources['httpRoutes'] is True
+    assert [item['name'] for item in resources['items']]==['booking','tour']
+    tour=next(item for item in resources['items'] if item['name']=='tour')
+    assert {'kind':'route','path':'src/main/java/x/TourController.java','route':'/api/tours'} in tour['evidence']

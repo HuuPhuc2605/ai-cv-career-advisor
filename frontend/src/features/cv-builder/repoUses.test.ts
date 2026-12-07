@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasNewUses, isRepoUses, repoUseLines, usesHeading } from './repoUses.ts';
+import { hasNewUses, isRepoUses, parseRepoEvidence, repoUseLines, usesHeading } from './repoUses.ts';
 
 const uses={id:'repo-uses-8',content:'• FastAPI: dùng cho các API — app/routes/orders.py\n• Redis: được sử dụng trong dự án — requirements.txt'};
 
@@ -26,4 +26,16 @@ test('generated sections are recognised and the heading is localised',()=>{
   assert.equal(isRepoUses(uses),true);
   assert.equal(isRepoUses({id:'repo-project-8'}),false);
   assert.equal(usesHeading('en'),'Technology experience:');
+});
+
+test('repository evidence links point at the pinned commit and drop unsafe entries',()=>{
+  const sha='a'.repeat(40);
+  const [repo]=parseRepoEvidence([{repositoryId:8,name:'org/tour-api',sha,
+    resources:{httpRoutes:true,items:[{name:'tour',evidence:[{kind:'route',path:'src/Tour Controller.java',route:'/api/tours'}]},
+      {name:'Bad Name',evidence:[{path:'x.java'}]},{name:'booking',evidence:[{path:'../etc/passwd'}]}]},
+    findings:[{skill:'spring',locations:[{path:'src/TourController.java'}]},{skill:'redis',path:'pom.xml'}]},
+    {repositoryId:9,name:'not a repo',sha}]);
+  assert.deepEqual(repo.resources,[{name:'tour',evidence:[{path:'src/Tour Controller.java',route:'/api/tours',
+    url:`https://github.com/org/tour-api/blob/${sha}/src/Tour%20Controller.java`}]}]);
+  assert.deepEqual(repo.usages.map(u=>[u.skill,u.evidence[0].path]),[['spring','src/TourController.java'],['redis','pom.xml']]);
 });

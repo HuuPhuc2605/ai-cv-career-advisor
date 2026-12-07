@@ -164,3 +164,14 @@ Người dùng duyệt: sau khi xác nhận công nghệ (mine/partial), mỗi "
 - Frontend gộp bullet vào `repo-project-<id>` (sau mô tả README), không hiển thị
   `repo-uses-*` riêng, và giữ bullet đã lưu khi đổi lựa chọn/ngôn ngữ.
 - Không tạo mục "Kinh nghiệm làm việc" từ repo (không công ty/thời gian).
+
+### Bổ sung: chức năng có bằng chứng (2026-12-07)
+- Advisor trích `resources` (tour, booking, …) từ route và tên tệp controller/router tại SHA đã
+  pin; mỗi mục kèm tối đa 3 bằng chứng `{path, route}`; `httpRoutes` khi thấy route có HTTP method.
+- Tên chức năng là nhãn gửi cho Gemini (`projectUses[].resources`, `restful`), chỉ khi repo có fact
+  API đã triển khai. Gemini đánh dấu `[[tên]]`; Builder chỉ nhận tên thuộc repo đó, kiểm mọi mục
+  trong danh sách, chặn "RESTful" khi không có route HTTP; lỗi → câu mẫu
+  "Xây dựng RESTful API cho … bằng <framework>". `promptVersion` 4.
+- Bullet trong CV không còn đường dẫn; màn duyệt hiển thị "Bằng chứng trong repo" (route/tệp, link
+  GitHub tại commit) cho từng chức năng và công nghệ.
+

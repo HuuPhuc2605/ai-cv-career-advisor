@@ -1130,6 +1130,14 @@ body { background: var(--studio-canvas); color: var(--studio-ink); }
 .cv-repo-project-content textarea[readonly] { cursor: default; opacity: .88; }
 .cv-repo-project-source { margin: 0; }
 .cv-repo-project-source a { color: var(--studio-blue); font-size: 11px; }
+.cv-repo-project-evidence { border-top: 1px solid var(--studio-line); padding-top: 8px; color: var(--studio-muted); font-size: 11px; }
+.cv-repo-project-evidence summary { cursor: pointer; color: var(--studio-ink); font-weight: 700; }
+.cv-repo-project-evidence p { margin: 6px 0; }
+.cv-repo-project-evidence h4 { margin: 10px 0 4px; color: var(--studio-ink); font-size: 11px; }
+.cv-repo-project-evidence ul { display: grid; gap: 4px; margin: 0; padding-left: 16px; }
+.cv-repo-project-evidence li { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.cv-repo-project-evidence li strong { color: var(--studio-ink); }
+.cv-repo-project-evidence a { color: var(--studio-blue); overflow-wrap: anywhere; }
 :root[data-theme='dark'] .cv-repo-project-review { background: color-mix(in srgb, var(--studio-blue) 10%, var(--studio-card)); }
 
 @media (max-width: 760px) {

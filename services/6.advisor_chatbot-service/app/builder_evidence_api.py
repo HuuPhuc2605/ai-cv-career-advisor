@@ -10,6 +10,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict
 from cvision_runtime.backend import PersistenceError, api_failure
 from app.github_evidence import FEATURES, MAX_LOCATIONS, purposes
+from app.github_resources import resource_name
 
 
 class EvidenceInput(BaseModel):
@@ -54,6 +55,15 @@ def project_findings(repo: dict) -> list[dict]:
     return result
 
 
+def project_resources(repo: dict) -> dict:
+    """Functional areas with evidence; jobs collected before 2026-12-07 have none."""
+    value = repo.get('resources') if isinstance(repo.get('resources'), dict) else {}
+    items = [{'name': item['name'], 'evidence': [e for e in item.get('evidence') or [] if isinstance(e, dict)][:3]}
+             for item in value.get('items') or []
+             if isinstance(item, dict) and isinstance(item.get('name'), str) and resource_name(item['name']) == item['name']]
+    return {'httpRoutes': value.get('httpRoutes') is True, 'items': items[:20]}
+
+
 def attach_builder_evidence(app, access):
     @app.post('/internal/cv-builder/project-evidence')
     def project_evidence(body: EvidenceInput, x_cv_builder_assertion: str = Header(default='')):
@@ -71,7 +81,7 @@ def attach_builder_evidence(app, access):
             api_failure(error)
         return {'jobId': result.get('jobId'), 'repos': [
             {'repositoryId': repo.get('repositoryId'), 'name': repo.get('name'), 'sha': repo.get('sha'),
-             'project': repo.get('project'), 'findings': project_findings(repo)}
+             'project': repo.get('project'), 'resources': project_resources(repo), 'findings': project_findings(repo)}
             for repo in result.get('repos') or [] if isinstance(repo, dict) and repo.get('state') == 'COMPLETED']}
 
     @app.post('/internal/cv-builder/evidence')

@@ -1012,7 +1012,6 @@ SKILL_NAMES = {'react': 'React', 'typescript': 'TypeScript', 'express': 'Express
 IMPLEMENTATION_VERBS = re.compile(r'\b(xay dung|trien khai|phat trien|lap trinh|thiet ke|tao ra|viet|implement\w*|built|build\w*|'
                                   r'develop\w*|creat\w*|design\w*|wrote|written|engineer\w*)\b')
 USES_TITLE = {'vi': 'Kinh nghiệm công nghệ', 'en': 'Technology experience'}
-MAX_USE_PATHS = 3
 
 
 def _purposes_fallback(fact):
@@ -1034,25 +1033,70 @@ def project_groups(facts, repo_of):
             for index, repository in enumerate(sorted(groups), 1)]
 
 
+MAX_RESOURCES_IN_BULLET = 12
+ADMIN_TEXT = {'vi': 'quản trị', 'en': 'administration'}
+# Words that may surround a resource list without naming a resource themselves.
+LIST_FILLER = {'cac', 'chuc', 'nang', 'module', 'phan', 'he', 'thong', 'quan', 'ly', 'api', 'apis', 'restful', 'rest',
+               'the', 'of', 'and', 'va', 'management', 'features', 'feature', 'modules', 'endpoints', 'endpoint'}
+RESOURCE_MARK = re.compile(r'\[\[([^\[\]]{1,40})\]\]')
+PURPOSE_WORDS = set(re.findall(r'[a-z]+', normalize(' '.join(t for texts in PURPOSE_TEXT.values() for t in texts.values()))))
+
+
+def _api_capable(fact):
+    return fact['level'] in ('implementation', 'contribution') and 'dependency_declared' not in fact['purposes'] \
+        and 'api' in fact['purposes']
+
+
 def project_uses(facts, repo_of, project=None):
-    """Model input for technology bullets: labels only, never names, paths or source text."""
-    found = {f.get('id'): f for repo in (project or {}).get('repos', []) for f in repo.get('findings', [])}
+    """Model input for technology bullets: labels only, never repository names, paths or source text.
+
+    Resource names (tour, booking, ...) come from route/controller evidence in the repository and are
+    only offered when a confirmed fact shows API implementation; the model may use no other names.
+    """
+    repos = {repo.get('repositoryId'): repo for repo in (project or {}).get('repos', []) if isinstance(repo, dict)}
+    found = {f.get('id'): f for repo in repos.values() for f in repo.get('findings', [])}
     uses = []
-    for key, _, items in project_groups(facts, repo_of):
-        uses.append({'key': key, 'facts': [{
+    for key, repository, items in project_groups(facts, repo_of):
+        facts_out = [{
             'factId': fact['id'], 'skill': fact['skill'], 'level': fact['level'], 'role': fact['role'],
             'verification': fact['verification'],
             'purposes': [p for p in (found.get(fact['id'].removeprefix('github:')) or {}).get('purposes') or []
                          if p in PURPOSE_TEXT['en'] or p == 'dependency_declared'] or _purposes_fallback(fact)}
-            for fact in items]})
+            for fact in items]
+        use = {'key': key, 'facts': facts_out}
+        resources = (repos.get(repository) or {}).get('resources') or {}
+        names = [item['name'] for item in resources.get('items') or [] if isinstance(item, dict) and item.get('name')]
+        if names and any(_api_capable(f) for f in facts_out):
+            use['resources'] = names[:MAX_RESOURCES_IN_BULLET]
+            use['restful'] = resources.get('httpRoutes') is True
+        uses.append(use)
     return uses
 
 
-def _use_template(item, language):
+def _join(values, language):
+    values = list(values)
+    if len(values) < 2:
+        return ''.join(values)
+    return ', '.join(values[:-1]) + (' và ' if language == 'vi' else ' and ') + values[-1]
+
+
+def _resource_text(name, language):
+    return ADMIN_TEXT[language] if name == 'admin' else name
+
+
+def _use_template(item, language, use=None):
     name = SKILL_NAMES.get(item['skill'], item['skill'])
     if item['level'] == 'technology' or item['purposes'] == ['dependency_declared']:
         return (f'{name}: được sử dụng trong dự án (khai báo trong cấu hình phụ thuộc)' if language == 'vi'
                 else f'{name}: used in the project (declared as a dependency)')
+    resources = (use or {}).get('resources') or []
+    if resources and _api_capable(item):
+        api = ('RESTful API' if (use or {}).get('restful') else 'các API') if language == 'vi' else \
+              ('RESTful APIs' if (use or {}).get('restful') else 'APIs')
+        listed = _join((_resource_text(r, language) for r in resources), language)
+        if language == 'vi':
+            return ('Tham gia xây dựng ' if item['role'] == 'partial' else 'Xây dựng ') + f'{api} cho {listed} bằng {name}'
+        return ('Contributed to ' if item['role'] == 'partial' else 'Built ') + f'{api} for {listed} with {name}'
     texts = [PURPOSE_TEXT[language][p] for p in item['purposes'] if p in PURPOSE_TEXT[language]]
     joined = ', '.join(texts)
     if item['role'] == 'partial':
@@ -1068,45 +1112,73 @@ def _line_skill(line, items):
     return matched
 
 
+def _resolve_resources(line, item, use, foreign, language):
+    """Unmark [[resource]] names; None when the line names a resource the repository does not show."""
+    allowed = set(use.get('resources') or []) if _api_capable(item) else set()
+    marked = RESOURCE_MARK.findall(line)
+    if any(normalize(m).strip() not in allowed for m in marked):
+        return None
+    text = RESOURCE_MARK.sub(lambda m: _resource_text(normalize(m.group(1)).strip(), language), line)
+    plain = normalize(text)
+    if 'restful' in plain and not use.get('restful'):
+        return None
+    # A resource of another repository may not appear in this one's bullet.
+    if any(re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', plain) for name in foreign - allowed):
+        return None
+    # Marked or not, a list after "cho/for/gồm/including" may hold only marked resources and the
+    # closed purpose vocabulary; anything else is a feature the repository does not show.
+    cue = re.search(r'(?:\bcho\b|\bfor\b|\bgom\b|\bincluding\b|\bnhu\b)(.*)$', normalize(RESOURCE_MARK.sub(' ', line)))
+    if cue:
+        rest = re.split(r'\b(?:bang|voi|with|using|su dung|trong|in)\b', cue.group(1))[0]
+        skill_words = set(re.findall(r'[a-z]+', normalize(' '.join(ALIASES.get(item['skill'], [item['skill']])))))
+        leftover = [w for w in re.findall(r'[a-z]+', rest) if w not in LIST_FILLER | PURPOSE_WORDS | skill_words]
+        if leftover:
+            return None
+    return text
+
+
 def repo_use_sections(generated, payload, project):
-    """Validate model bullets per repository, fall back to templates, then attach local paths.
+    """Validate model bullets per repository and fall back to templates; no paths in the CV text.
 
     Every confirmed fact gets exactly one bullet. A model line is kept only when it names a fact of
-    its own repository, carries no number or path, and does not turn a declared dependency into
-    implementation work.
+    its own repository, carries no number or path, does not turn a declared dependency into
+    implementation work, and names only resources found in that repository's routes/controllers.
     """
     language = payload['profile'].get('language', 'vi')
     language = language if language in PURPOSE_TEXT else 'vi'
     repo_of = {f.get('id'): repo.get('repositoryId') for repo in (project or {}).get('repos', []) for f in repo.get('findings', [])}
-    places = {f.get('id'): [l['path'] for l in f.get('locations', []) if isinstance(l.get('path'), str)]
-              for repo in (project or {}).get('repos', []) for f in repo.get('findings', [])}
-    by_key = {use['key']: use['facts'] for use in payload.get('projectUses', [])}
+    uses = {use['key']: use for use in payload.get('projectUses', [])}
+    every_resource = {r for use in uses.values() for r in use.get('resources') or []}
     model = {s.get('id'): s for s in generated or [] if isinstance(s, dict)}
     result = []
     for key, repository, _ in project_groups(payload['facts'], repo_of):
-        items = by_key.get(key)
-        if not items:
+        use = uses.get(key)
+        if not use or not use.get('facts'):
             continue
+        items = use['facts']
         section = model.get('repo-uses-' + key.removeprefix('repo-')) or {}
         cited = set(section.get('citations') or []) if isinstance(section.get('citations'), list) else set()
         lines = {}
         for raw in str(section.get('content') or '').splitlines():
             line = re.sub(r'^[\s\-*•·]+', '', raw).strip()
-            if not line or len(line) > 300 or re.search(r'\d|/|\\|https?:', line):
+            if not line or len(line) > 400 or re.search(r'\d|/|\\|https?:', line):
                 continue
-            matched = [item for item in _line_skill(line, items) if item['factId'] in cited]
+            matched = [item for item in _line_skill(RESOURCE_MARK.sub(' ', line), items) if item['factId'] in cited]
             if len(matched) != 1 or matched[0]['factId'] in lines:
                 continue
             item = matched[0]
             if ((item['level'] == 'technology' or item['purposes'] == ['dependency_declared'])
                     and IMPLEMENTATION_VERBS.search(normalize(line))):
                 continue
-            lines[item['factId']] = line
+            resolved = _resolve_resources(line, item, use, every_resource, language)
+            if resolved:
+                lines[item['factId']] = resolved
+        # Only one bullet per repository carries the resource list; templates pick the first API fact.
+        api_fact = next((item['factId'] for item in items if _api_capable(item)), None)
         bullets = []
         for item in items:
-            line = lines.get(item['factId']) or _use_template(item, language)
-            paths = places.get(item['factId'].removeprefix('github:'), [])[:MAX_USE_PATHS]
-            bullets.append('• ' + line + (' — ' + ', '.join(paths) if paths else ''))
+            line = lines.get(item['factId']) or _use_template(item, language, use if item['factId'] == api_fact else None)
+            bullets.append('• ' + line)
         result.append({'id': f'repo-uses-{repository}', 'title': USES_TITLE[language], 'content': '\n'.join(bullets),
                        'citations': [item['factId'] for item in items]})
     return result
@@ -1131,7 +1203,7 @@ def prepare(draft, model, project=None):
               'implementationVerified': available[s.id]['level'] in ('implementation', 'contribution')}
              for s in choices if s.role in ('mine', 'partial') and available[s.id]['level'] in ('technology', 'implementation', 'contribution')]
     repo_of = {s.id: available[s.id]['repositoryId'] for s in choices}
-    payload = {'purpose': 'cv_builder', 'provider': 'gemini', 'model': model, 'promptVersion': 3,
+    payload = {'purpose': 'cv_builder', 'provider': 'gemini', 'model': model, 'promptVersion': 4,
         'profile': {k: v for k, v in profile.items() if k not in ('accentColor', 'photoData')}, 'facts': facts, 'cv': segments(draft.get('cv')),
         # Labels only: repository names, ids, paths and source text are attached locally after generation.
         'projectUses': project_uses(facts, repo_of, project),

@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 from cvision_runtime.backend import Backend, PersistenceError
 from app.github_client import GithubConfig, GithubError, token_client
 from app.github_evidence import SKIP, TECH, extract, locations
+from app.github_resources import extract_resources, is_route_file
 
 logger = logging.getLogger('advisor.github_worker')
 
@@ -21,7 +22,8 @@ logger = logging.getLogger('advisor.github_worker')
 # relevant changed files are preferred, while the UI shows the limited scope.
 MAX_COMMIT_DETAILS = 8
 MAX_RELATED_PRS = 3
-MAX_SOURCE_FILES = 24
+# Route/controller files are read so functional areas have evidence; 6 parallel reads keep this bounded.
+MAX_SOURCE_FILES = 40
 SOURCE_READ_BATCH_SIZE = 6
 SOURCE_READ_WORKERS = 6
 
@@ -142,9 +144,11 @@ def collect(client, repo, github_id, cv):
                   and (f['path'].rsplit('.', 1)[-1].lower() in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt')
                        or f['path'].endswith('Dockerfile') or re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',f['path'].rsplit('/',1)[-1]))]
     candidates.sort(key=lambda f: (not bool(re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',f['path'].rsplit('/',1)[-1])),
-                                   f['path'] not in changed, f['path'].rsplit('/', 1)[-1] not in ('package.json','requirements.txt','pom.xml','pyproject.toml'), f['path']))
+                                   f['path'] not in changed, f['path'].rsplit('/', 1)[-1] not in ('package.json','requirements.txt','pom.xml','pyproject.toml'),
+                                   not is_route_file(f['path']), f['path']))
     limited = tree.get('truncated', False) or len(candidates)>50
     findings, size, read, project = [], 0, 0, None
+    texts = {}
     cv_text = ' '.join(s.get('text', '') for s in (cv or {}).get('data', {}).get('sourceSegments', [])).lower()
     def read_file(file):
         if not re.fullmatch(r'[0-9a-f]{40}', file['sha']):
@@ -177,6 +181,7 @@ def collect(client, repo, github_id, cv):
                     break
                 size += raw_size
                 read += 1
+                texts[file['path']] = text
                 if re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',file['path'].rsplit('/',1)[-1]):
                     description=readme_overview(text)
                     if description:
@@ -199,7 +204,9 @@ def collect(client, repo, github_id, cv):
     used = locations(findings, changed)
     for skill, item in best.items():
         item['locations'] = used.get(skill, [])
-    return {**repo, 'state': 'COMPLETED', 'findings': list(best.values()),'project':project,
+    blob_paths = [f['path'] for f in tree.get('tree', []) if f.get('type') == 'blob' and not SKIP.search(f['path'])]
+    resources = extract_resources(blob_paths, texts)
+    return {**repo, 'state': 'COMPLETED', 'findings': list(best.values()),'project':project,'resources':resources,
             'scope': {'files': read, 'bytes': size, 'commits': len(commits), 'relatedPRs': pr_count,
                       'limited': bool(limited), 'method': 'local-rules-v1'}}
 

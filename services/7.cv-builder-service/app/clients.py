@@ -97,6 +97,9 @@ class Generator:
                 'and citations = the github ids of those facts. Each line must name its skill and cite only facts of that repo. '
                 'For level technology or purpose dependency_declared say only that the project uses/declares the skill; never built, implemented or developed. '
                 'For role partial say the user contributed to that part. No numbers, repository names, file paths or features beyond the purposes. '
+                'When a projectUses item has resources, the one line of its API fact (purpose api) may list them as the functional areas of the API, '
+                'e.g. "Xây dựng RESTful API cho [[tour]], [[booking]], [[payment]] và [[admin]] bằng Spring". Write every resource exactly as given inside [[ ]]; '
+                'use only listed resources of that repo, never add or rename one, and write RESTful only when restful is true. '
                 'preserve supported edits. Output no HTML. Each section must cite its factual sources.'}]},
             'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
             'generationConfig': {'temperature': 0.1, 'maxOutputTokens': 8000,

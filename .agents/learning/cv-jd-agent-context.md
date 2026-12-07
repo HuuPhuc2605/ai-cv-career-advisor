@@ -1,5 +1,19 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## CV Builder: chức năng có bằng chứng từ route/controller — 2026-12-07 (bổ sung)
+
+Người dùng mở rộng scope: bullet được nêu chức năng cụ thể (vd. "Xây dựng RESTful API cho
+tour, booking, … và quản trị") nhưng chỉ từ bằng chứng trong repo. Advisor đọc tối đa 40 tệp,
+ưu tiên README → tệp đã đổi → manifest → tệp route/controller; trích `resources` bằng quy tắc
+từ chuỗi route (Spring/Express/FastAPI/Nest/Django) và tên tệp controller/router (không đọc
+prose, không suy đoán), mỗi mục ≤3 bằng chứng {path, route}; `httpRoutes` cho phép chữ
+"RESTful". Migration `202612070002` thêm `resources` vào RPC project evidence. **Tên chức năng
+được gửi cho Gemini** (nhãn, không path/code) chỉ khi repo có fact API ở mức implementation/
+contribution; Gemini phải bọc tên trong `[[ ]]`. Builder loại câu có tên ngoài danh sách repo đó,
+danh sách sau "cho/for" có mục chưa đánh dấu, "RESTful" không có route HTTP, số hoặc đường dẫn;
+câu lỗi dùng câu mẫu. `promptVersion` 4. CV/PDF chỉ có câu sạch (không đường dẫn); bằng chứng
+(route/tệp, link GitHub tại SHA) chỉ hiện ở màn duyệt "Bằng chứng trong repo".
+
 ## CV Builder: kinh nghiệm công nghệ theo repo — 2026-12-07
 
 Người dùng chọn: Gemini viết câu từ nhãn, đặt trong từng "Dự án nổi bật". Advisor lưu

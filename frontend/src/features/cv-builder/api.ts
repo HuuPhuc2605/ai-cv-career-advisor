@@ -8,9 +8,12 @@ export type Evidence = { id:string; skill:string; level:string; coverage:string;
 export type Job = { id:string; state:string; kind:string; error_code?:string|null; input_version?:number };
 export type RepoOption = {id:number;name:string};
 export type RepoProjectSource = {repositoryId:number;name:string;sha:string;description:string;path:string;url:string};
+export type { EvidenceLink, RepoEvidence } from './repoUses';
+import type { RepoEvidence } from './repoUses';
+import { parseRepoEvidence } from './repoUses';
 export type RepositoryPage = {items:RepoOption[];nextCursor?:string;limited:boolean};
 export type Draft = { id:string; github_job_id:string; version:number; profile:Profile; sections:Section[]; selections:Choice[];
-  comparison:Evidence[]; projectSources:RepoProjectSource[]; approved_revision:string|null; jobs:Job[]; createdAt?:string; profile_hydrated?:boolean; hasCv:boolean };
+  comparison:Evidence[]; projectSources:RepoProjectSource[]; repoEvidence?:RepoEvidence[]; approved_revision:string|null; jobs:Job[]; createdAt?:string; profile_hydrated?:boolean; hasCv:boolean };
 export const emptyProfile:Profile = {accentColor:'#094CB2',photoData:'',headlineDetails:'',name:'',contact:{phone:'',email:'',address:'',github:'',linkedin:'',website:'',other:''},targetRole:'',summary:'',experience:'',education:'',projects:'',achievements:'',languages:'',skills:[],language:'vi'};
 const options = { authenticated:true, gateway:true };
 export const call = (path:string,method='GET',body?:unknown,workflowId='') => apiClient.request(path,{...options,method,body,...(workflowId?{headers:{'X-CV-Workflow-ID':workflowId}}:{})});
@@ -61,6 +64,7 @@ export async function read(id:string,workflowId=''){
       findings.set(string(fact.id),{repositoryName:string(repo.name),path:string(fact.path),...(months.size?{activityMonths:months.size}:{})});
     }
   }
+  draft.repoEvidence=parseRepoEvidence(list(details.repos));
   draft.comparison=draft.comparison.map(f=>({...f,...findings.get(f.id)}));return draft;
 }
 export async function getJobStatus(id:string,workflowId=''){
@@ -106,3 +110,4 @@ export async function download(id:string,workflowId='',name='CV',targetRole=''){
   a.style.display='none';document.body.append(a);
   try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 }
+

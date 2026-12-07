@@ -531,6 +531,18 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
             </div>
             <label className="cv-repo-project-content">Mô tả dự án<textarea rows={6} value={current.content} readOnly={!included} onChange={event=>{if(!included)return;setSections(old=>old.map(section=>section.id===candidate.id?{...section,content:event.target.value}:section));changed();}} /></label>
             {source&&<p className="cv-repo-project-source"><a href={source.url} target="_blank" rel="noreferrer">Mở {source.name} tại README đã đọc ({source.sha.slice(0,7)})</a></p>}
+            {(()=>{
+              const evidence=draft?.repoEvidence?.find(item=>`repo-project-${item.repositoryId}`===candidate.id);
+              if(!evidence||(!evidence.resources.length&&!evidence.usages.length))return null;
+              const links=(items:{evidence:{path:string;route?:string;url:string}[]}['evidence'])=>items.map(link=>
+                <a key={link.url+(link.route||'')} href={link.url} target="_blank" rel="noreferrer">{link.route?`${link.route} · `:''}{link.path}</a>);
+              return <details className="cv-repo-project-evidence">
+                <summary>Bằng chứng trong repo tại commit {evidence.sha.slice(0,7)}</summary>
+                <p>Mỗi chức năng và công nghệ trong mô tả đều lấy từ các tệp dưới đây. Không có mục nào được suy đoán ngoài repo.</p>
+                {evidence.resources.length>0&&<><h4>Chức năng (route / controller)</h4><ul>{evidence.resources.map(item=><li key={item.name}><strong>{item.name==='admin'?'quản trị':item.name}</strong>{links(item.evidence)}</li>)}</ul></>}
+                {evidence.usages.length>0&&<><h4>Công nghệ được dùng ở đâu</h4><ul>{evidence.usages.map(item=><li key={item.skill}><strong>{item.skill}</strong>{links(item.evidence)}</li>)}</ul></>}
+              </details>;
+            })()}
           </article>;
         })}
         {!repoProjectCandidates.length&&<p className="cv-section-editor-empty">Chưa có tóm tắt dự án từ repo. Hãy chọn kỹ năng hoặc bằng chứng triển khai ở phía trên để tạo mô tả có căn cứ.</p>}

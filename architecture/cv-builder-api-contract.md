@@ -87,6 +87,8 @@ level, locations[{path, level, features}] ≤5, purposes}. `purposes` theo quy t
 vựng đóng (api, testing, database, authentication, caching, ui, containerization,
 application_logic, dependency_declared). Dữ liệu này chỉ ở Builder: không đổi snapshot fence
 và path/name không vào payload Gemini.
+Migration `202612070002` thêm `resources {httpRoutes, items[{name, evidence[{kind, path, route?}]}]}`
+per repo; Builder chỉ gửi `items[].name` (nhãn) và `restful` cho Gemini, không gửi path/route.
 Parser đọc qua hợp đồng advisor_context(kind=cv), owner-bound confirmed/superseded.
 
 Advisor migration004 thêm collection-only khi cvRevisionId null; generate/chat
