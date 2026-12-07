@@ -245,3 +245,43 @@ def test_a_ui_line_may_not_borrow_cache_areas():
         '• Tham gia phát triển giao diện React cho tour và checkout'
     assert react('Tham gia xây dựng giao diện React cho [[tour]] và [[cart]]') == \
         '• Tham gia xây dựng giao diện React cho tour và checkout'
+
+
+WAVE3_FINDINGS = [{'id': 'h-junit', 'skill': 'junit', 'level': 'implementation'},
+                  {'id': 'h-docker', 'skill': 'docker', 'level': 'implementation'},
+                  {'id': 'h-socket', 'skill': 'socketio', 'level': 'contribution'}]
+WAVE3_PROJECT = {'jobId': 'job', 'repos': [{'repositoryId': 4, 'name': 'org/platform', 'resources': {'httpRoutes': False, 'items': []},
+    'applications': {'junit': {'role': 'testing', 'areas': [{'name': 'order', 'evidence': []}, {'name': 'payment', 'evidence': []}]},
+                     'docker': {'role': 'containerization', 'areas': [{'name': 'user', 'evidence': []}, {'name': 'gateway', 'evidence': []}]},
+                     'socketio': {'role': 'realtime', 'areas': [{'name': 'chat', 'evidence': []}]}},
+    'findings': [{'id': 'h-junit', 'skill': 'junit', 'purposes': ['testing']}, {'id': 'h-docker', 'skill': 'docker', 'purposes': ['containerization']},
+                 {'id': 'h-socket', 'skill': 'socketio', 'purposes': ['realtime']}]}]}
+
+
+def wave3_draft(language):
+    value = draft(language)
+    value['source'] = {'repos': [{'repositoryId': 4, 'sha': 'd' * 40, 'state': 'COMPLETED', 'findings': WAVE3_FINDINGS}]}
+    value['selections'] = [{'id': 'h-junit', 'role': 'mine'}, {'id': 'h-docker', 'role': 'mine'}, {'id': 'h-socket', 'role': 'partial'}]
+    return value
+
+
+def test_testing_containerization_and_realtime_templates():
+    for language, expected in (('vi', ['• Đóng gói container cho user và gateway bằng Docker',
+                                       '• Viết kiểm thử tự động bằng JUnit cho order và payment',
+                                       '• Tham gia áp dụng Socket.IO để cập nhật thời gian thực cho chat']),
+                               ('en', ['• Packaged containers for user and gateway with Docker',
+                                       '• Wrote automated JUnit tests for order and payment',
+                                       '• Contributed to applying Socket.IO for real-time updates in chat'])):
+        payload = prepare(wave3_draft(language), 'm', WAVE3_PROJECT)
+        assert repo_use_sections([], payload, WAVE3_PROJECT)[0]['content'].splitlines() == expected
+
+
+def test_model_lines_for_wave3_skills_are_checked():
+    payload = prepare(wave3_draft('vi'), 'm', WAVE3_PROJECT)
+    def line(skill, fact, content):
+        generated = [{'id': 'repo-uses-1', 'title': 'x', 'citations': [fact], 'content': content}]
+        return next(l for l in repo_use_sections(generated, payload, WAVE3_PROJECT)[0]['content'].splitlines() if skill in l)
+    assert line('Socket.IO', 'github:h-socket', 'Tham gia triển khai Socket.IO cho [[chat]] thời gian thực') == \
+        '• Tham gia triển khai Socket.IO cho chat thời gian thực'
+    assert line('JUnit', 'github:h-junit', 'Viết kiểm thử JUnit cho [[order]] và [[user]]') == \
+        '• Viết kiểm thử tự động bằng JUnit cho order và payment'

@@ -1,4 +1,4 @@
-from app.github_applications import area_name, extract_applications, is_application_file
+from app.github_applications import area_name, extract_applications, is_application_file, is_test_file
 from app.github_evidence import extract
 
 RABBIT_CONFIG = '''import org.springframework.amqp.core.Queue;
@@ -140,3 +140,63 @@ def test_jwt_and_spring_security_use_is_implementation():
     assert levels['spring-security'] == 'implementation'
     manifest = {f['skill']: f['level'] for f in extract('pom.xml', '<artifactId>spring-boot-starter-security</artifactId>', False)}
     assert manifest['spring-security'] == 'technology'
+
+
+COMPOSE = '''version: "3.9"
+services:
+  user-service:
+    build: ./user-service
+    depends_on: [mysql-db]
+  order-service:
+    build: ./order-service
+  api-gateway:
+    image: gateway
+  mysql-db:
+    image: mysql:8
+  rabbitmq:
+    image: rabbitmq:3
+volumes:
+  data: {}
+'''
+SOCKET_SERVER = '''const { Server } = require('socket.io');
+const io = new Server(http);
+io.on('connection', socket => {
+  socket.on('chat:message', send);
+  socket.on('disconnect', bye);
+  io.to(room).emit('notification', body);
+});
+io.of('/tracking');'''
+
+
+def test_test_file_names_name_what_the_tests_cover_per_runner():
+    paths = ['src/test/java/x/OrderServiceTest.java', 'src/test/java/x/PaymentControllerIT.java',
+             'src/test/java/x/ApplicationTests.java', 'web/src/booking.controller.spec.ts', 'web/src/__tests__/Cart.tsx',
+             'tests/test_refund.py', 'tests/conftest.py', 'src/Order.java']
+    value = extract_applications({}, {'junit', 'jest', 'pytest'}, paths)
+    assert value['junit']['role'] == 'testing'
+    assert {a['name'] for a in value['junit']['areas']} == {'order', 'payment'}
+    assert {a['name'] for a in value['jest']['areas']} == {'booking', 'cart'}
+    assert [a['name'] for a in value['pytest']['areas']] == ['refund']
+    both = extract_applications({'web/src/booking.controller.spec.ts': "import { it } from 'vitest'"}, {'jest', 'vitest'},
+                                ['web/src/booking.controller.spec.ts', 'web/src/cart.test.js'])
+    assert [a['name'] for a in both['vitest']['areas']] == ['booking'] and [a['name'] for a in both['jest']['areas']] == ['cart']
+    assert is_test_file('src/test/java/x/OrderServiceTest.java') and not is_test_file('src/Order.java')
+
+
+def test_compose_services_and_dockerfile_folders_skip_infrastructure():
+    value = extract_applications({'docker-compose.yml': COMPOSE}, {'docker'},
+                                 ['docker-compose.yml', 'user-service/Dockerfile', 'services/3.payment-service/Dockerfile', 'Dockerfile',
+                                  'nginx/Dockerfile'])
+    assert value['docker']['role'] == 'containerization'
+    assert {a['name'] for a in value['docker']['areas']} == {'user', 'order', 'gateway', 'payment'}
+    assert extract('docker-compose.yml', COMPOSE, False) == [{'skill': 'docker', 'level': 'technology', 'path': 'docker-compose.yml', 'fork': False}]
+
+
+def test_socket_events_and_namespaces_name_realtime_areas():
+    value = extract_applications({'src/socket.js': SOCKET_SERVER}, {'socketio'})
+    assert value['socketio']['role'] == 'realtime'
+    assert {a['name'] for a in value['socketio']['areas']} == {'chat', 'notification', 'tracking'}
+    levels = {f['skill']: f['level'] for f in extract('src/socket.js', SOCKET_SERVER, False)}
+    assert levels['socketio'] == 'implementation'
+    manifest = {f['skill'] for f in extract('package.json', '{"dependencies": {"socket.io": "^4.7.0"}}', False)}
+    assert 'socketio' in manifest

@@ -12,8 +12,8 @@ from uuid import uuid4
 from dotenv import load_dotenv
 from cvision_runtime.backend import Backend, PersistenceError
 from app.github_client import GithubConfig, GithubError, token_client
-from app.github_evidence import SKIP, TECH, extract, locations
-from app.github_applications import CODE_ROLES, extract_applications, is_application_file
+from app.github_evidence import COMPOSE_FILE, SKIP, TECH, extract, locations
+from app.github_applications import CODE_ROLES, extract_applications, is_application_file, is_test_file
 from app.github_resources import extract_resources, is_route_file
 
 logger = logging.getLogger('advisor.github_worker')
@@ -143,10 +143,11 @@ def collect(client, repo, github_id, cv):
     candidates = [f for f in tree.get('tree', []) if f.get('type') == 'blob' and f.get('mode') in ('100644', '100755')
                   and not SKIP.search(f['path']) and int(f.get('size', 0)) <= 128*1024
                   and (f['path'].rsplit('.', 1)[-1].lower() in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt', 'sql')
-                       or f['path'].endswith('Dockerfile') or re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',f['path'].rsplit('/',1)[-1]))]
+                       or f['path'].endswith('Dockerfile') or COMPOSE_FILE.search(f['path'])
+                       or re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',f['path'].rsplit('/',1)[-1]))]
     candidates.sort(key=lambda f: (not bool(re.fullmatch(r'(?i)readme(?:\.(?:md|rst|txt))?',f['path'].rsplit('/',1)[-1])),
-                                   f['path'] not in changed, f['path'].rsplit('/', 1)[-1] not in ('package.json','requirements.txt','pom.xml','pyproject.toml'),
-                                   not is_route_file(f['path']), not is_application_file(f['path']), f['path']))
+                                   f['path'] not in changed, f['path'].rsplit('/', 1)[-1] not in ('package.json','requirements.txt','pom.xml','pyproject.toml','Dockerfile'),
+                                   not is_route_file(f['path']), not is_application_file(f['path']), not is_test_file(f['path']), f['path']))
     limited = tree.get('truncated', False) or len(candidates)>50
     findings, size, read, project = [], 0, 0, None
     texts = {}

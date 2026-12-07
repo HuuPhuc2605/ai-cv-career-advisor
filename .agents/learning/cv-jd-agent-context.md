@@ -1,5 +1,14 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## Câu có bằng chứng — đợt 3 (testing, Docker/Compose, Socket.IO), 2026-12-08
+
+Người dùng yêu cầu thực hiện đợt 3. `applications` thêm testing (tên tệp test theo runner JUnit/Jest/
+Vitest/pytest; không nâng mức), containerization (service trong compose, thư mục có Dockerfile; bỏ dịch
+vụ hạ tầng) và realtime (skill mới `socketio`: sự kiện/namespace Socket.IO). Tệp compose được đọc; tệp
+test ưu tiên đọc sau tệp chức năng. Câu mẫu "Viết kiểm thử tự động bằng JUnit cho …", "Đóng gói
+container cho … bằng Docker", "Áp dụng Socket.IO để cập nhật thời gian thực cho …". Không migration mới,
+`promptVersion` giữ 5; repo cần đọc lại. Ba đợt của kế hoạch đã triển khai.
+
 ## Câu có bằng chứng — đợt 2 (Redis, JWT/Spring Security, React), 2026-12-08
 
 Người dùng yêu cầu thực hiện đợt 2. `applications` thêm vai trò caching (tên cache/tiền tố key Redis),

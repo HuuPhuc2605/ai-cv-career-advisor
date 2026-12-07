@@ -3,13 +3,14 @@
 Wave 1 covers message brokers (RabbitMQ, Kafka: queue/exchange/topic names and consumer/producer
 files) and databases (MySQL, PostgreSQL, MongoDB: entity/model/table names). Wave 2 adds caching
 (Redis: cache names, key prefixes), authentication (JWT, Spring Security: protected routes and
-controllers) and UI (React: page files and router paths). Names come only from
+controllers) and UI (React: page files and router paths). Wave 3 adds testing (test file names per
+runner), containerization (compose services, folders with a Dockerfile) and realtime (Socket.IO events). Names come only from
 identifiers in the code and go through the same normalizer as API resources; nothing is inferred
 from prose. The Builder may show the names to the model as labels, never the paths or identifiers.
 """
 import re
 
-from app.github_evidence import TECH, USAGE
+from app.github_evidence import COMPOSE_FILE, TECH, USAGE
 from app.github_resources import HTTP_ROUTE, file_resource, resource_name, route_resources
 
 MAX_AREAS = 8
@@ -21,10 +22,12 @@ DATABASES = RELATIONAL + ('mongodb',)
 AUTHENTICATION = ('jwt', 'spring-security')
 ROLES = {'rabbitmq': 'messaging', 'kafka': 'messaging', 'mysql': 'database', 'postgresql': 'database',
          'mongodb': 'database', 'redis': 'caching', 'jwt': 'authentication', 'spring-security': 'authentication',
-         'react': 'ui'}
-# Roles whose areas come from the technology's own calls/annotations in code that was read; only these
-# may raise a declared dependency to implementation. Protected routes and page files do not.
-CODE_ROLES = {'messaging', 'database', 'caching'}
+         'react': 'ui', 'junit': 'testing', 'jest': 'testing', 'vitest': 'testing', 'pytest': 'testing',
+         'docker': 'containerization', 'socketio': 'realtime'}
+# Roles whose areas come from the technology's own calls/annotations/config in files that were read;
+# only these may raise a declared dependency to implementation. Protected routes, page files and test
+# file names (paths only) do not.
+CODE_ROLES = {'messaging', 'database', 'caching', 'containerization', 'realtime'}
 # Words of a queue/topic/entity identifier that name the plumbing, not the business area.
 NOISE = {'queue', 'queues', 'exchange', 'exchanges', 'topic', 'topics', 'event', 'events', 'message', 'messages', 'msg',
          'created', 'updated', 'deleted', 'completed', 'failed', 'success', 'succeeded', 'requested', 'processed',
@@ -95,6 +98,31 @@ UI_NOISE = {'page', 'pages', 'screen', 'screens', 'view', 'views', 'list', 'deta
             'component', 'layout', 'index', 'not', 'found', 'notfound', 'error', 'app', 'main', 'home', 'landing',
             'root', 'loading', 'unauthorized', 'forbidden', 'route', 'routes', 'router', 'private', 'public', 'protected'}
 
+# Wave 3. Testing: test file names (OrderServiceTest.java, booking.controller.spec.ts, test_payment.py).
+TEST_FILE = re.compile(r'(?:^|/)(?P<java>[A-Z][A-Za-z0-9]*?)(?:Tests?|IT|Spec)\.java$'
+                       r'|(?:^|/)test_(?P<py>[a-z][a-z0-9_]*)\.py$|(?:^|/)(?P<py2>[a-z][a-z0-9_]*)_test\.py$'
+                       r'|(?:^|/)(?P<js>[A-Za-z][A-Za-z0-9_-]*?)(?:\.[a-z]+)?\.(?:test|spec)\.(?:js|jsx|ts|tsx)$'
+                       r'|(?:^|/)__tests__/(?:[^/]+/)*(?P<jsdir>[A-Za-z][A-Za-z0-9_-]*)\.(?:js|jsx|ts|tsx)$')
+TEST_NOISE = {'test', 'tests', 'spec', 'it', 'integration', 'unit', 'e2e', 'service', 'services', 'controller', 'controllers',
+              'repository', 'repositories', 'impl', 'util', 'utils', 'helper', 'helpers', 'application', 'app', 'context',
+              'loads', 'smoke', 'main', 'setup', 'config', 'mock', 'mocks', 'fixture', 'fixtures', 'conftest', 'handler',
+              'handlers', 'api', 'route', 'routes', 'router', 'component', 'components', 'hook', 'hooks', 'store', 'slice',
+              'reducer', 'model', 'models', 'entity', 'dto', 'mapper', 'int', 'basic', 'simple', 'sample', 'example', 'index'}
+# Containers: services that are infrastructure images, not the application's own parts.
+INFRA = {'db', 'database', 'mysql', 'mariadb', 'postgres', 'postgresql', 'redis', 'rabbitmq', 'rabbit', 'kafka', 'zookeeper',
+         'nginx', 'mongo', 'mongodb', 'adminer', 'phpmyadmin', 'pgadmin', 'elasticsearch', 'kibana', 'logstash', 'prometheus',
+         'grafana', 'minio', 'mailhog', 'mailpit', 'traefik', 'keycloak', 'jaeger', 'zipkin', 'consul', 'vault', 'localstack',
+         'sonarqube', 'jenkins', 'portainer', 'cache', 'broker', 'proxy', 'loki', 'otel', 'collector', 'mq', 'sql', 'pg',
+         'memcached', 'etcd', 'selenium', 'cadvisor', 'redisinsight'}
+# Realtime: Socket.IO event names and namespaces.
+SOCKET_EVENT = re.compile(r'\b(?:socket|io|client|server|nsp|namespace|socketio)\.(?:on|emit|once)\s*\(\s*["\'`]('
+                          + IDENT + r')["\'`]|\b(?:io|socket)\.to\s*\([^)]*\)\s*\.emit\s*\(\s*["\'`](' + IDENT + r')["\'`]'
+                          r'|@socketio\.on\s*\(\s*["\'](' + IDENT + r')["\']')
+SOCKET_NAMESPACE = re.compile(r'\bio\.of\s*\(\s*["\'`]/?(' + IDENT + r')["\'`]')
+SOCKET_NOISE = {'connection', 'connect', 'disconnect', 'disconnecting', 'error', 'connect_error', 'join', 'leave', 'room',
+                'rooms', 'typing', 'online', 'offline', 'ping', 'pong', 'reconnect', 'new', 'send', 'receive', 'emit',
+                'update', 'updated', 'data', 'init', 'ready', 'close', 'open', 'status'}
+
 
 def area_name(identifier: str) -> str | None:
     """The business area of one identifier: the first segment that names something, not plumbing."""
@@ -157,6 +185,83 @@ def _database_areas(path: str, text: str) -> tuple[list[tuple[str, dict]], list[
             document.append((match.group(1), {'kind': 'collection', 'path': path, 'detail': match.group(1)[:80]}))
     return ([(n, e) for raw, e in relational if (n := _entity_name(raw))],
             [(n, e) for raw, e in document if (n := _entity_name(raw))])
+
+
+def _test_name(identifier: str) -> str | None:
+    words = [w for w in re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', identifier).replace('_', ' ').replace('-', ' ').replace('.', ' ').split()
+             if w.lower() not in TEST_NOISE]
+    name = resource_name(''.join(w.capitalize() for w in words)) if words else None
+    return name if name and name not in TEST_NOISE else None
+
+
+def _test_skill(path: str, skills: set[str], texts: dict[str, str]) -> str | None:
+    if path.endswith('.java'):
+        return 'junit' if 'junit' in skills else None
+    if path.endswith('.py'):
+        return 'pytest' if 'pytest' in skills else None
+    runners = [skill for skill in ('vitest', 'jest') if skill in skills]
+    if len(runners) == 2:
+        return 'vitest' if re.search(r'from\s+["\']vitest["\']', texts.get(path, '')) else 'jest'
+    return runners[0] if runners else None
+
+
+def _test_areas(paths, skills: set[str], texts: dict[str, str]) -> dict[str, list[tuple[str, dict]]]:
+    """What the tests cover, per test runner, from test file names (OrderServiceTest -> order)."""
+    found: dict[str, list[tuple[str, dict]]] = {}
+    for path in paths:
+        match = TEST_FILE.search(path)
+        skill = _test_skill(path, skills, texts) if match else None
+        name = _test_name(next(g for g in match.groups() if g)) if skill else None
+        if name:
+            found.setdefault(skill, []).append((name, {'kind': 'test', 'path': path}))
+    return found
+
+
+def compose_services(text: str) -> list[str]:
+    """Service names under the top-level ``services:`` key of a compose file (no YAML library needed)."""
+    names, indent, inside = [], None, False
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        current = len(line) - len(line.lstrip())
+        if current == 0:
+            inside = line.rstrip() == 'services:'
+            indent = None
+            continue
+        if inside:
+            indent = current if indent is None else indent
+            match = re.fullmatch(r'\s*["\']?([A-Za-z0-9][A-Za-z0-9_.-]*)["\']?\s*:\s*', line)
+            if current == indent and match:
+                names.append(match.group(1))
+    return names
+
+
+def _container_areas(paths, texts: dict[str, str]) -> list[tuple[str, dict]]:
+    """Application services packaged as containers: compose services and folders with a Dockerfile."""
+    found = []
+    for path, text in texts.items():
+        if COMPOSE_FILE.search(path):
+            found += [(service, {'kind': 'service', 'path': path, 'detail': service[:80]}) for service in compose_services(text)]
+    for path in paths:
+        if path.rsplit('/', 1)[-1] == 'Dockerfile' and '/' in path:
+            found.append((path.rsplit('/', 2)[-2], {'kind': 'file', 'path': path}))
+    result = []
+    for raw, evidence in found:
+        parts = {p.lower() for p in re.split(r'[._:\-\s/]+', raw) if p}
+        if parts & INFRA:
+            continue
+        name = area_name(raw)
+        if name and name not in INFRA:
+            result.append((name, evidence))
+    return result
+
+
+def _realtime_areas(path: str, text: str) -> list[tuple[str, dict]]:
+    events = [next(g for g in m.groups() if g) for m in SOCKET_EVENT.finditer(text)]
+    found = [(raw, {'kind': 'event', 'path': path, 'detail': raw[:80]}) for raw in events]
+    found += [(m.group(1), {'kind': 'namespace', 'path': path, 'detail': m.group(1)[:80]}) for m in SOCKET_NAMESPACE.finditer(text)]
+    return [(name, evidence) for raw, evidence in found
+            if raw.lower() not in SOCKET_NOISE and (name := area_name(raw)) and name not in SOCKET_NOISE]
 
 
 def _cache_areas(path: str, text: str) -> list[tuple[str, dict]]:
@@ -255,12 +360,27 @@ def extract_applications(texts: dict[str, str], skills: set[str], paths=()) -> d
         pages = _ui_areas(paths, texts)
         if pages:
             result['react'] = {'role': 'ui', 'areas': _ranked(pages)}
+    for skill, found in _test_areas(paths, skills, texts).items():
+        result[skill] = {'role': 'testing', 'areas': _ranked(found)}
+    if 'docker' in skills:
+        containers = _container_areas(paths, texts)
+        if containers:
+            result['docker'] = {'role': 'containerization', 'areas': _ranked(containers)}
+    if 'socketio' in skills:
+        events = [item for path, text in texts.items() if USAGE['socketio'].search(text) for item in _realtime_areas(path, text)]
+        if events:
+            result['socketio'] = {'role': 'realtime', 'areas': _ranked(events)}
     return result
+
+
+def is_test_file(path: str) -> bool:
+    """Test files are read after application files, so runner use (@Test, describe) is seen."""
+    return bool(TEST_FILE.search(path))
 
 
 def is_application_file(path: str) -> bool:
     """Files worth spending the read budget on to find where brokers and databases are applied."""
-    return bool(BROKER_FILE.search(path) or path.lower().endswith('.sql') or
+    return bool(BROKER_FILE.search(path) or path.lower().endswith('.sql') or COMPOSE_FILE.search(path) or
                 re.search(r'(?:^|/)(?:entity|entities|model|models|domain|schema|schemas|migrations?)/[^/]+\.(?:java|js|ts|py)$'
                           r'|(?:^|/)models\.py$|(?:Entity|Model|Schema)\.(?:java|ts|js)$|\.(?:model|schema|entity)\.(?:js|ts)$'
                           r'|(?:Rabbit|Kafka|Amqp|Messaging|Redis|Cache|Security|WebSecurity)\w*Config\w*\.java$'

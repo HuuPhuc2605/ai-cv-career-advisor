@@ -20,7 +20,9 @@ TECH = {
             'flask_jwt_extended', 'djangorestframework-simplejwt', 'rest_framework_simplejwt'),
     'spring-security': ('spring-boot-starter-security', 'spring-security-core', 'spring-security-config',
                         'springframework.security'),
+    'socketio': ('socket.io', 'socketio', 'flask-socketio', 'flask_socketio', 'python-socketio'),
 }
+COMPOSE_FILE = re.compile(r'(?:^|/)(?:docker-)?compose(?:\.[\w-]+)?\.ya?ml$', re.I)
 FEATURES = {'api': r'@(GetMapping|PostMapping|RequestMapping)|\.(get|post|put|delete)\s*\(|@\w+\.(get|post)\(',
             'testing': r'\b(describe|it|test)\s*\(|\bdef test_|@Test\b',
             'database': r'\b(execute|findOne|findMany|createQuery|save)\s*\(',
@@ -50,17 +52,19 @@ USAGE = {
                       r'|\bcreate_access_token\s*\(|@jwt_required\b|\bget_jwt_identity\s*\(|\bJwtUtils?\b|\bJwtService\b'),
     'spring-security': re.compile(r'\bSecurityFilterChain\b|@EnableWebSecurity\b|\bOncePerRequestFilter\b|\bHttpSecurity\b'
                                   r'|@PreAuthorize\b|\bPasswordEncoder\b|\bUserDetailsService\b'),
+    'socketio': re.compile(r'\bio\.on\s*\(\s*["\']connection["\']|\bio\.(?:to|of|emit)\s*\(|\bsocket\.(?:on|emit|join)\s*\('
+                           r'|@socketio\.on\b|\bsocketio\.emit\s*\(|\bnew\s+Server\s*\(|\bSocketIO\s*\('),
 }
 # Closed purpose vocabulary: labels, never source text, are what a model may see.
 PURPOSES = ('api', 'testing', 'database', 'authentication', 'caching', 'ui', 'containerization', 'messaging',
-            'application_logic', 'dependency_declared')
+            'realtime', 'application_logic', 'dependency_declared')
 DEFAULT_PURPOSE = {
     'react': 'ui', 'docker': 'containerization', 'pytest': 'testing', 'jest': 'testing',
     'vitest': 'testing', 'junit': 'testing', 'postgresql': 'database', 'mysql': 'database',
     'mongodb': 'database', 'redis': 'caching', 'express': 'api', 'fastapi': 'api',
     'django': 'api', 'flask': 'api', 'spring': 'api', 'python': 'application_logic',
     'java': 'application_logic', 'javascript': 'application_logic', 'typescript': 'application_logic',
-    'rabbitmq': 'messaging', 'kafka': 'messaging', 'jwt': 'authentication', 'spring-security': 'authentication',
+    'rabbitmq': 'messaging', 'kafka': 'messaging', 'jwt': 'authentication', 'spring-security': 'authentication', 'socketio': 'realtime',
 }
 MAX_LOCATIONS = 5
 
@@ -109,14 +113,21 @@ def extract(path: str, text: str, contributed: bool, fork=False):
     if SKIP.search(path) or 'generated' in text[:300].lower():
         return []
     ext = path.rsplit('.', 1)[-1].lower()
-    if ext not in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt', 'yml', 'yaml') and path != 'Dockerfile':
+    name = path.rsplit('/', 1)[-1]
+    if ext not in ('py', 'js', 'jsx', 'ts', 'tsx', 'java', 'json', 'xml', 'toml', 'txt', 'yml', 'yaml') and name != 'Dockerfile':
         return []
     found = set()
-    manifest = path.rsplit('/', 1)[-1] in ('package.json', 'requirements.txt', 'pyproject.toml', 'pom.xml', 'Dockerfile')
+    manifest = name in ('package.json', 'requirements.txt', 'pyproject.toml', 'pom.xml', 'Dockerfile')
     if manifest:
         # Tokens are used only to select curated enum labels; never persisted as facts.
         tokens = set(re.findall(r'[a-z][a-z0-9_-]*', text.lower()))
         found.update((key, 'technology') for key, aliases in TECH.items() if tokens.intersection(aliases))
+        # "socket.io" splits into two tokens; match the package name itself.
+        if name == 'package.json' and re.search(r'"socket\.io(?:-client)?"\s*:', text):
+            found.add(('socketio', 'technology'))
+    if COMPOSE_FILE.search(path):
+        # A compose file declares containers; where it is applied comes from its services.
+        found.add(('docker', 'technology'))
     if ext == 'py':
         try:
             tree = ast.parse(text)

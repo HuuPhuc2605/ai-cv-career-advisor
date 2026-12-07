@@ -216,5 +216,21 @@ Người dùng duyệt: sau khi xác nhận công nghệ (mine/partial), mỗi "
   Security/Cache, `App.tsx`/router.
 - Câu mẫu: "Sử dụng Redis để lưu đệm dữ liệu cho …", "Áp dụng JWT để xác thực truy cập cho …",
   "Xây dựng giao diện React cho …" (VI/EN, có biến thể "Tham gia"). Hình dạng payload không đổi nên
-  `promptVersion` giữ 5; không cần migration mới. Đợt 3 (testing, Compose, Socket.IO) chưa làm.
+  `promptVersion` giữ 5; không cần migration mới.
+
+### Bổ sung: đợt 3 — testing, Docker/Compose, Socket.IO (2026-12-08)
+- `testing` (JUnit, Jest, Vitest, pytest): tên tệp test (`OrderServiceTest.java`, `booking.controller.spec.ts`,
+  `test_refund.py`, `__tests__/Cart.tsx`), bỏ từ chung (service, controller, application, context…).
+  Tệp Java → JUnit, .py → pytest, JS/TS → Jest hoặc Vitest (cả hai thì theo import `vitest`). Tên tệp
+  không nâng mức; tệp test được ưu tiên đọc sau tệp chức năng để thấy `@Test`/`describe(`.
+- `containerization` (Docker): service trong `services:` của `docker-compose*.yml`/`compose*.yaml` (đọc
+  không cần thư viện YAML) và thư mục có `Dockerfile`; bỏ service hạ tầng (mysql, redis, rabbitmq, nginx,
+  kafka, …). Tệp compose được đọc và tính là khai báo Docker; Dockerfile trong thư mục con nay được nhận.
+- `realtime` (skill mới `socketio`: socket.io, python-socketio, flask-socketio): tên sự kiện
+  `socket.on/emit`, `io.to(...).emit`, `@socketio.on` và namespace `io.of('/x')`; bỏ connection,
+  disconnect, join, typing…
+- containerization và realtime được nâng mức khai báo lên implementation; testing thì không.
+- Câu mẫu: "Viết kiểm thử tự động bằng JUnit cho …", "Đóng gói container cho … bằng Docker",
+  "Áp dụng Socket.IO để cập nhật thời gian thực cho …". Mục đích thêm `realtime`. Không migration mới,
+  `promptVersion` giữ 5.
 

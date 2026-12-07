@@ -84,15 +84,17 @@ user_access rồi RPC `advisor_builder_project_evidence` (cùng điều kiện o
 xóa, không gọi GitHub online vì Builder đã fence bằng `/evidence` trong cùng luồng). Trả
 per repo COMPLETED: repositoryId, name, sha, project (mô tả README), findings{id, skill,
 level, locations[{path, level, features}] ≤5, purposes}. `purposes` theo quy tắc với từ
-vựng đóng (api, testing, database, authentication, caching, ui, containerization,
-application_logic, dependency_declared). Dữ liệu này chỉ ở Builder: không đổi snapshot fence
+vựng đóng (api, testing, database, authentication, caching, ui, containerization, messaging,
+realtime, application_logic, dependency_declared). Dữ liệu này chỉ ở Builder: không đổi snapshot fence
 và path/name không vào payload Gemini.
 Migration `202612070002` thêm `resources {httpRoutes, items[{name, evidence[{kind, path, route?}]}]}`
 per repo; Builder chỉ gửi `items[].name` (nhãn) và `restful` cho Gemini, không gửi path/route.
 Migration `202612080001` thêm `applications {<skill>: {role: messaging|database, areas[{name,
 evidence[{kind: broker|file|entity|table|collection|cache|key|route|page, path, route?, detail?}]}]}}`
 per repo. Cặp skill → role: rabbitmq/kafka → messaging; mysql/postgresql/mongodb → database;
-redis → caching; jwt/spring-security → authentication; react → ui (đợt 2, không cần migration mới);
+redis → caching; jwt/spring-security → authentication; react → ui (đợt 2); junit/jest/vitest/pytest →
+testing; docker → containerization; socketio → realtime (đợt 3; evidence kind thêm test|service|event|namespace;
+không cần migration mới);
 endpoint lọc cặp/tên không hợp lệ. Builder chỉ gửi
 `facts[].application` và `facts[].areas` (nhãn), không gửi path/detail. Vocabulary purposes thêm `messaging`.
 Parser đọc qua hợp đồng advisor_context(kind=cv), owner-bound confirmed/superseded.

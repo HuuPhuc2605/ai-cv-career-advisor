@@ -97,3 +97,17 @@ test('wave 2: cache, protected and page areas become sentences with their own la
     'Áp dụng JWT để xác thực truy cập cho order và quản trị','Tham gia xây dựng giao diện React cho tour']);
   assert.equal(applicationRoleLabel('authentication'),'route / chức năng được bảo vệ');
 });
+
+test('wave 3: test, container and realtime areas become sentences',()=>{
+  const [repo]=parseRepoEvidence([{repositoryId:8,name:'org/platform',sha,findings:[],applications:{
+    junit:{role:'testing',areas:[{name:'order',evidence:[{kind:'test',path:'src/test/java/OrderServiceTest.java'}]}]},
+    docker:{role:'containerization',areas:[{name:'user',evidence:[{kind:'service',path:'docker-compose.yml',detail:'user-service'}]},
+                                           {name:'gateway',evidence:[{kind:'file',path:'gateway/Dockerfile'}]}]},
+    socketio:{role:'realtime',areas:[{name:'chat',evidence:[{kind:'event',path:'src/socket.js',detail:'chat:message'}]}]},
+    jest:{role:'ui',areas:[{name:'cart',evidence:[{path:'cart.test.js'}]}]}}}]);
+  assert.deepEqual(repo.applications.map(a=>a.skill),['junit','docker','socketio']);
+  const facts=[{skill:'junit',level:'implementation',role:'mine'},{skill:'docker',level:'implementation',role:'mine'},{skill:'socketio',level:'contribution',role:'partial'}];
+  assert.deepEqual(applicationSentences(repo,facts,'vi'),['Viết kiểm thử tự động bằng JUnit cho order',
+    'Đóng gói container cho user và gateway bằng Docker','Tham gia áp dụng Socket.IO để cập nhật thời gian thực cho chat']);
+  assert.equal(applicationRoleLabel('containerization'),'service / Dockerfile');
+});

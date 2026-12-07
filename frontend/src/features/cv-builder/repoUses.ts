@@ -25,7 +25,7 @@ export function hasNewUses(repositoryId:number, existing:SectionLike[], saved?:S
 }
 
 export type EvidenceLink = {path:string;route?:string;detail?:string;url:string};
-export type ApplicationRole = 'messaging'|'database'|'caching'|'authentication'|'ui';
+export type ApplicationRole = 'messaging'|'database'|'caching'|'authentication'|'ui'|'testing'|'containerization'|'realtime';
 export type RepoApplication = {skill:string;role:ApplicationRole;areas:{name:string;evidence:EvidenceLink[]}[]};
 /** What the reviewer can check in the repository: functional areas, where brokers/databases are applied, and where each skill is used. */
 export type RepoEvidence = {repositoryId:number;name:string;sha:string;httpRoutes?:boolean;resources:{name:string;evidence:EvidenceLink[]}[];applications:RepoApplication[];usages:{skill:string;evidence:EvidenceLink[]}[]};
@@ -109,10 +109,12 @@ export function resourceSentence(evidence:RepoEvidence|undefined,facts:FactLike[
 }
 
 const APPLICATION_SKILLS:Record<string,string>={rabbitmq:'RabbitMQ',kafka:'Kafka',mysql:'MySQL',postgresql:'PostgreSQL',mongodb:'MongoDB',
-  redis:'Redis',jwt:'JWT','spring-security':'Spring Security',react:'React'};
+  redis:'Redis',jwt:'JWT','spring-security':'Spring Security',react:'React',junit:'JUnit',jest:'Jest',vitest:'Vitest',pytest:'pytest',
+  docker:'Docker',socketio:'Socket.IO'};
 // Mirrors the Advisor's skill → role table; any other pairing is dropped.
 const APPLICATION_ROLES:Record<string,ApplicationRole>={rabbitmq:'messaging',kafka:'messaging',mysql:'database',postgresql:'database',
-  mongodb:'database',redis:'caching',jwt:'authentication','spring-security':'authentication',react:'ui'};
+  mongodb:'database',redis:'caching',jwt:'authentication','spring-security':'authentication',react:'ui',junit:'testing',jest:'testing',
+  vitest:'testing',pytest:'testing',docker:'containerization',socketio:'realtime'};
 const APPLICATION_TEXT:Record<ApplicationRole,Record<'vi'|'en',[string,string]>>={
   messaging:{vi:['Áp dụng {skill} để xử lý bất đồng bộ cho {areas}','Tham gia áp dụng {skill} để xử lý bất đồng bộ cho {areas}'],
     en:['Applied {skill} for asynchronous messaging in {areas}','Contributed to applying {skill} for asynchronous messaging in {areas}']},
@@ -124,9 +126,16 @@ const APPLICATION_TEXT:Record<ApplicationRole,Record<'vi'|'en',[string,string]>>
     en:['Applied {skill} for authentication in {areas}','Contributed to applying {skill} for authentication in {areas}']},
   ui:{vi:['Xây dựng giao diện {skill} cho {areas}','Tham gia xây dựng giao diện {skill} cho {areas}'],
     en:['Built the {skill} interface for {areas}','Contributed to building the {skill} interface for {areas}']},
+  testing:{vi:['Viết kiểm thử tự động bằng {skill} cho {areas}','Tham gia viết kiểm thử tự động bằng {skill} cho {areas}'],
+    en:['Wrote automated {skill} tests for {areas}','Contributed automated {skill} tests for {areas}']},
+  containerization:{vi:['Đóng gói container cho {areas} bằng {skill}','Tham gia đóng gói container cho {areas} bằng {skill}'],
+    en:['Packaged containers for {areas} with {skill}','Contributed to packaging containers for {areas} with {skill}']},
+  realtime:{vi:['Áp dụng {skill} để cập nhật thời gian thực cho {areas}','Tham gia áp dụng {skill} để cập nhật thời gian thực cho {areas}'],
+    en:['Applied {skill} for real-time updates in {areas}','Contributed to applying {skill} for real-time updates in {areas}']},
 };
 const ROLE_LABELS:Record<ApplicationRole,string>={messaging:'hàng đợi / topic',database:'entity / bảng dữ liệu',
-  caching:'cache / key',authentication:'route / chức năng được bảo vệ',ui:'trang / route giao diện'};
+  caching:'cache / key',authentication:'route / chức năng được bảo vệ',ui:'trang / route giao diện',
+  testing:'tệp kiểm thử',containerization:'service / Dockerfile',realtime:'sự kiện / namespace'};
 /** Display label of an application role on the review screen. */
 export function applicationRoleLabel(role:ApplicationRole){return ROLE_LABELS[role];}
 export function applicationSkillName(skill:string){return APPLICATION_SKILLS[skill]??skill;}
