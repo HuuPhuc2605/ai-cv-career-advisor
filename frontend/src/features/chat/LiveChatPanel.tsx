@@ -4,7 +4,7 @@ import { createSession, listSessions, readSession, deleteSession, sendMessage, c
 import type { ChatContext, ChatSession, ChatTurn, ContextOption } from './api';
 
 const kinds = { general: 'Tư vấn chung', cv: 'Theo CV đã xác nhận', matching: 'Theo kết quả đối chiếu', github:'Theo GitHub đã duyệt' };
-export function LiveChatPanel({ compact = false, initialSessionId }: { compact?: boolean; initialSessionId?:string }) {
+export function LiveChatPanel({ compact = false, initialSessionId, initialQuestion }: { compact?: boolean; initialSessionId?:string; initialQuestion?: string }) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selected, setSelected] = useState<ChatSession | null>(null);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -12,7 +12,7 @@ export function LiveChatPanel({ compact = false, initialSessionId }: { compact?:
   const [choices, setChoices] = useState<ContextOption[]>([]);
   const [source, setSource] = useState('');
   const [title, setTitle] = useState('');
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(initialQuestion ?? '');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);

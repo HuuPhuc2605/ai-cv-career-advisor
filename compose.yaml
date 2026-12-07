@@ -54,7 +54,7 @@ services:
 
   user-service:
     <<: *runtime
-    build: services/3.user-service
+    build: {context: ., dockerfile: services/3.user-service/Dockerfile}
     env_file: .local/docker/env/user-service.env
     environment:
       PORT: 3001

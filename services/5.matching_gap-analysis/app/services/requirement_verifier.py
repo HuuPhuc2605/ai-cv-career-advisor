@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 from app.schemas.jd_matching import Citation
-from app.services.text_rules import contains, normalized, denied, explicit_years
+from app.services.text_rules import contains, normalized, denied, explicit_years, named_terms
 
 
 @dataclass
@@ -26,7 +26,7 @@ def clauses(passages: list[Citation]) -> list[Citation]:
 def verify_requirement(description: str, skills: list[str], passages: list[Citation], kind: str) -> Verification:
     text = normalized(description)
     facts = clauses(passages)
-    terms = list(dict.fromkeys(normalized(s) for s in skills if contains(description, s)))
+    terms = named_terms(description, skills)
     evidence = [p for p in facts if any(contains(p.quote, term) for term in terms)]
     unsupported = 'Điều kiện chưa được xác minh đầy đủ; cần kiểm tra, không cộng điểm từ nội dung tương tự.'
     if re.search(r'\b(advanced|expert|senior|proficient|thành thạo|chuyên sâu|không|not|without)\b', text):

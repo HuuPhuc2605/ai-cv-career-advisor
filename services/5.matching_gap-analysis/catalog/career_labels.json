@@ -1,0 +1,4161 @@
+{
+  "version": "it-vn-labels-2026-12-07c",
+  "description": "Concrete, CV-verifiable wording for abstract ESCO skill labels. Each label is a list of alternatives that a CV names literally; the requirement is met when the CV cites any of them. Soft or organisational skills with no CV-observable keyword keep their ESCO label.",
+  "labels": {
+    "Python (computer programming)": [
+      "Python"
+    ],
+    "Java (computer programming)": [
+      "Java"
+    ],
+    "JavaScript": [
+      "JavaScript"
+    ],
+    "TypeScript": [
+      "TypeScript"
+    ],
+    "C++": [
+      "C++"
+    ],
+    "C#": [
+      "C#"
+    ],
+    "PHP": [
+      "PHP",
+      "Laravel"
+    ],
+    "Ruby (computer programming)": [
+      "Ruby",
+      "Ruby on Rails"
+    ],
+    "ASP.NET": [
+      "ASP.NET",
+      ".NET"
+    ],
+    "JavaScript Framework": [
+      "React",
+      "Angular",
+      "Vue",
+      "VueJS",
+      "Next.js",
+      "jQuery"
+    ],
+    "AJAX": [
+      "AJAX",
+      "Fetch API",
+      "Axios"
+    ],
+    "SQL": [
+      "SQL",
+      "MySQL",
+      "PostgreSQL",
+      "SQL Server",
+      "Oracle"
+    ],
+    "NoSQL": [
+      "NoSQL",
+      "MongoDB",
+      "Redis",
+      "Cassandra",
+      "Firebase"
+    ],
+    "MySQL": [
+      "MySQL",
+      "MariaDB"
+    ],
+    "PostgreSQL": [
+      "PostgreSQL"
+    ],
+    "SQL Server": [
+      "SQL Server",
+      "MSSQL"
+    ],
+    "Oracle Relational Database": [
+      "Oracle"
+    ],
+    "Apache Maven": [
+      "Maven",
+      "Gradle"
+    ],
+    "Jenkins (tools for software configuration management)": [
+      "Jenkins",
+      "GitHub Actions",
+      "GitLab CI",
+      "CI/CD"
+    ],
+    "Ansible": [
+      "Ansible"
+    ],
+    "Eclipse (integrated development environment software)": [
+      "Eclipse",
+      "IntelliJ"
+    ],
+    "CSS": [
+      "CSS",
+      "Tailwind",
+      "Bootstrap"
+    ],
+    "Sass": [
+      "Sass",
+      "SCSS"
+    ],
+    "LESS": [
+      "Less.js",
+      "LESS CSS"
+    ],
+    "Angular": [
+      "Angular",
+      "AngularJS"
+    ],
+    "WordPress": [
+      "WordPress"
+    ],
+    "Adobe Photoshop": [
+      "Photoshop"
+    ],
+    "Adobe Illustrator": [
+      "Illustrator"
+    ],
+    "Swift (computer programming)": [
+      "Swift",
+      "SwiftUI"
+    ],
+    "Objective-C": [
+      "Objective-C"
+    ],
+    "Xcode": [
+      "Xcode"
+    ],
+    "Android (mobile operating systems)": [
+      "Android",
+      "Kotlin"
+    ],
+    "iOS": [
+      "iOS"
+    ],
+    "Assembly (computer programming)": [
+      "Assembly"
+    ],
+    "MATLAB": [
+      "MATLAB",
+      "Simulink"
+    ],
+    "R": [
+      "R",
+      "RStudio"
+    ],
+    "Scala": [
+      "Scala"
+    ],
+    "SPARK": [
+      "Apache Spark",
+      "Spark",
+      "PySpark"
+    ],
+    "Hadoop": [
+      "Hadoop",
+      "HDFS",
+      "Hive"
+    ],
+    "SQL Server Integration Services": [
+      "SSIS",
+      "SQL Server Integration Services"
+    ],
+    "Informatica PowerCenter": [
+      "Informatica"
+    ],
+    "Pentaho Data Integration": [
+      "Pentaho"
+    ],
+    "Solidity": [
+      "Solidity"
+    ],
+    "Vyper": [
+      "Vyper"
+    ],
+    "Cisco": [
+      "Cisco",
+      "CCNA",
+      "Packet Tracer"
+    ],
+    "Wireshark": [
+      "Wireshark"
+    ],
+    "LDAP": [
+      "LDAP",
+      "Active Directory"
+    ],
+    "Kali Linux": [
+      "Kali Linux",
+      "Kali"
+    ],
+    "Metasploit": [
+      "Metasploit"
+    ],
+    "Nessus": [
+      "Nessus"
+    ],
+    "OWASP ZAP": [
+      "OWASP ZAP"
+    ],
+    "John The Ripper (penetration testing tool)": [
+      "John the Ripper"
+    ],
+    "Aircrack (penetration testing tool)": [
+      "Aircrack-ng",
+      "Aircrack"
+    ],
+    "THC Hydra": [
+      "THC Hydra",
+      "Hydra"
+    ],
+    "Maltego": [
+      "Maltego"
+    ],
+    "Microsoft Visio": [
+      "Visio",
+      "draw.io",
+      "Lucidchart"
+    ],
+    "SPARQL": [
+      "SPARQL"
+    ],
+    "TripleStore": [
+      "triplestore",
+      "GraphDB",
+      "Apache Jena",
+      "Virtuoso"
+    ],
+    "resource description framework query language": [
+      "SPARQL",
+      "RDF"
+    ],
+    "computer programming": [
+      "Java",
+      "Python",
+      "JavaScript",
+      "TypeScript",
+      "C#",
+      "C++",
+      "PHP",
+      "Kotlin",
+      "Swift",
+      "Dart",
+      "Ruby"
+    ],
+    "ICT debugging tools": [
+      "debugger",
+      "debugging",
+      "DevTools",
+      "GDB",
+      "breakpoint"
+    ],
+    "debug software": [
+      "debugging",
+      "debug",
+      "bug fixing",
+      "fixed bugs",
+      "sửa lỗi",
+      "troubleshooting"
+    ],
+    "troubleshoot": [
+      "troubleshooting",
+      "troubleshoot",
+      "debugging",
+      "xử lý sự cố"
+    ],
+    "ICT security legislation": [
+      "GDPR",
+      "ISO 27001",
+      "PCI DSS",
+      "Luật An ninh mạng"
+    ],
+    "use an application-specific interface": [
+      "API",
+      "REST API",
+      "RESTful",
+      "GraphQL",
+      "SDK"
+    ],
+    "ICT project management methodologies": [
+      "Agile",
+      "Scrum",
+      "Kanban",
+      "Waterfall"
+    ],
+    "Agile project management": [
+      "Agile",
+      "Scrum",
+      "Kanban",
+      "Jira",
+      "sprint"
+    ],
+    "Agile development": [
+      "Agile",
+      "Scrum",
+      "sprint"
+    ],
+    "incremental development": [
+      "Agile",
+      "Scrum",
+      "incremental",
+      "iterative"
+    ],
+    "iterative development": [
+      "Agile",
+      "Scrum",
+      "iterative",
+      "incremental"
+    ],
+    "Prototyping development": [
+      "prototype",
+      "prototyping",
+      "MVP"
+    ],
+    "Waterfall development": [
+      "Waterfall",
+      "V-model"
+    ],
+    "query languages": [
+      "SQL",
+      "GraphQL",
+      "query",
+      "truy vấn"
+    ],
+    "use query languages": [
+      "SQL",
+      "GraphQL",
+      "query",
+      "truy vấn"
+    ],
+    "cloud technologies": [
+      "AWS",
+      "Azure",
+      "Google Cloud",
+      "GCP",
+      "cloud",
+      "điện toán đám mây"
+    ],
+    "define technical requirements": [
+      "technical requirements",
+      "technical specification",
+      "SRS",
+      "đặc tả",
+      "requirements analysis"
+    ],
+    "systems development life-cycle": [
+      "SDLC",
+      "software development life cycle",
+      "Agile",
+      "Scrum",
+      "Waterfall"
+    ],
+    "digital systems": [
+      "digital systems",
+      "digital logic",
+      "computer architecture",
+      "kiến trúc máy tính"
+    ],
+    "implement ICT security policies": [
+      "security policy",
+      "access control",
+      "IAM",
+      "RBAC",
+      "phân quyền"
+    ],
+    "apply information security policies": [
+      "security policy",
+      "access control",
+      "IAM",
+      "RBAC",
+      "phân quyền"
+    ],
+    "define security policies": [
+      "security policy",
+      "chính sách bảo mật",
+      "password policy"
+    ],
+    "manage cloud data and storage": [
+      "S3",
+      "Azure Blob",
+      "Google Cloud Storage",
+      "cloud storage"
+    ],
+    "implement a virtual private network": [
+      "VPN",
+      "OpenVPN",
+      "IPSec",
+      "WireGuard"
+    ],
+    "integrate system components": [
+      "system integration",
+      "tích hợp",
+      "microservices",
+      "API integration"
+    ],
+    "ICT system integration": [
+      "system integration",
+      "tích hợp",
+      "microservices",
+      "API integration"
+    ],
+    "develop software prototype": [
+      "prototype",
+      "prototyping",
+      "MVP",
+      "proof of concept",
+      "PoC",
+      "demo"
+    ],
+    "use scripting programming": [
+      "scripting",
+      "script",
+      "Bash",
+      "shell script",
+      "PowerShell",
+      "Python"
+    ],
+    "utilise computer-aided software engineering tools": [
+      "UML",
+      "StarUML",
+      "Visual Paradigm",
+      "Enterprise Architect",
+      "CASE tools",
+      "draw.io"
+    ],
+    "analyse software specifications": [
+      "software requirements",
+      "requirements analysis",
+      "SRS",
+      "use case",
+      "user story"
+    ],
+    "implement anti-virus software": [
+      "antivirus",
+      "anti-virus",
+      "Windows Defender",
+      "endpoint protection",
+      "EDR"
+    ],
+    "remove computer virus or malware from a computer": [
+      "malware removal",
+      "virus removal",
+      "malware",
+      "antivirus",
+      "diệt virus"
+    ],
+    "interpret technical texts": [
+      "technical documentation",
+      "tài liệu kỹ thuật",
+      "documentation"
+    ],
+    "software anomalies": [
+      "bug",
+      "bugs",
+      "defect",
+      "defects",
+      "bug report",
+      "bug tracking",
+      "lỗi phần mềm"
+    ],
+    "World Wide Web Consortium standards": [
+      "W3C",
+      "HTML5",
+      "web standards",
+      "WCAG",
+      "semantic HTML"
+    ],
+    "design user interface": [
+      "UI design",
+      "user interface",
+      "Figma",
+      "UI/UX",
+      "giao diện"
+    ],
+    "implement a firewall": [
+      "firewall",
+      "iptables",
+      "pfSense",
+      "UFW",
+      "tường lửa"
+    ],
+    "define firewall rules": [
+      "firewall rules",
+      "iptables",
+      "ACL",
+      "pfSense"
+    ],
+    "use back-up and recovery tools": [
+      "backup",
+      "back-up",
+      "restore",
+      "sao lưu",
+      "Veeam"
+    ],
+    "perform backups": [
+      "backup",
+      "sao lưu",
+      "snapshot",
+      "restore"
+    ],
+    "system backup best practice": [
+      "backup",
+      "3-2-1 backup",
+      "sao lưu",
+      "snapshot",
+      "disaster recovery"
+    ],
+    "store digital data and systems": [
+      "backup",
+      "archiving",
+      "data storage",
+      "sao lưu"
+    ],
+    "design database backup specifications": [
+      "backup",
+      "mysqldump",
+      "pg_dump",
+      "point-in-time recovery"
+    ],
+    "analyse business requirements": [
+      "business requirements",
+      "BRD",
+      "requirements gathering",
+      "phân tích nghiệp vụ",
+      "user story",
+      "use case"
+    ],
+    "create flowchart diagram": [
+      "flowchart",
+      "lưu đồ",
+      "sơ đồ",
+      "diagram",
+      "draw.io"
+    ],
+    "integrated development environment software": [
+      "IDE",
+      "Visual Studio",
+      "VS Code",
+      "Visual Studio Code",
+      "IntelliJ",
+      "Eclipse",
+      "Android Studio",
+      "PyCharm"
+    ],
+    "levels of software testing": [
+      "unit test",
+      "unit testing",
+      "integration testing",
+      "system testing",
+      "UAT",
+      "regression testing",
+      "kiểm thử"
+    ],
+    "migrate existing data": [
+      "data migration",
+      "migration",
+      "di chuyển dữ liệu",
+      "Flyway",
+      "Liquibase"
+    ],
+    "develop automated migration methods": [
+      "data migration",
+      "migration scripts",
+      "Flyway",
+      "Liquibase",
+      "ETL"
+    ],
+    "perform project management": [
+      "project management",
+      "quản lý dự án",
+      "project manager",
+      "Scrum Master",
+      "team lead"
+    ],
+    "ICT project management": [
+      "project management",
+      "quản lý dự án",
+      "project manager",
+      "Scrum Master",
+      "team lead"
+    ],
+    "manage ICT project": [
+      "project management",
+      "quản lý dự án",
+      "project manager",
+      "Scrum Master",
+      "team lead"
+    ],
+    "project management": [
+      "project management",
+      "quản lý dự án",
+      "project manager",
+      "Scrum Master",
+      "team lead"
+    ],
+    "security engineering": [
+      "OWASP",
+      "secure coding",
+      "authentication",
+      "JWT",
+      "OAuth",
+      "encryption",
+      "bảo mật"
+    ],
+    "tools for software configuration management": [
+      "Git",
+      "GitHub",
+      "GitLab",
+      "Bitbucket",
+      "SVN"
+    ],
+    "project configuration management": [
+      "Git",
+      "version control",
+      "configuration management",
+      "SVN"
+    ],
+    "use markup languages": [
+      "HTML",
+      "XML",
+      "Markdown",
+      "HTML5"
+    ],
+    "collect customer feedback on applications": [
+      "user feedback",
+      "customer feedback",
+      "phản hồi người dùng",
+      "survey",
+      "khảo sát"
+    ],
+    "execute ICT audits": [
+      "IT audit",
+      "security audit",
+      "audit",
+      "kiểm toán"
+    ],
+    "audit techniques": [
+      "audit",
+      "kiểm toán",
+      "CAATs",
+      "compliance audit"
+    ],
+    "ICT network security risks": [
+      "network security",
+      "bảo mật mạng",
+      "DDoS",
+      "MITM",
+      "vulnerability"
+    ],
+    "ICT process quality models": [
+      "CMMI",
+      "ISO 9001",
+      "ITIL"
+    ],
+    "ICT security standards": [
+      "ISO 27001",
+      "ISO/IEC 27001",
+      "NIST",
+      "PCI DSS",
+      "CIS Controls"
+    ],
+    "ICT system programming": [
+      "system programming",
+      "lập trình hệ thống",
+      "Linux kernel",
+      "device driver",
+      "embedded C",
+      "multithreading"
+    ],
+    "information security strategy": [
+      "security strategy",
+      "ISMS",
+      "security roadmap",
+      "ISO 27001"
+    ],
+    "develop information security strategy": [
+      "security strategy",
+      "ISMS",
+      "security roadmap",
+      "ISO 27001"
+    ],
+    "establish an Information Security Management System": [
+      "ISMS",
+      "ISO 27001"
+    ],
+    "provide ICT consulting advice": [
+      "IT consulting",
+      "consultant",
+      "tư vấn"
+    ],
+    "use software design patterns": [
+      "design patterns",
+      "design pattern",
+      "Singleton",
+      "MVC",
+      "MVVM",
+      "Repository pattern",
+      "Dependency Injection"
+    ],
+    "use software libraries": [
+      "npm",
+      "pip",
+      "NuGet",
+      "Composer",
+      "third-party libraries",
+      "open-source libraries"
+    ],
+    "software components libraries": [
+      "npm",
+      "pip",
+      "NuGet",
+      "Composer",
+      "third-party libraries",
+      "open-source libraries"
+    ],
+    "business process modelling": [
+      "BPMN",
+      "business process",
+      "quy trình nghiệp vụ",
+      "process modeling",
+      "activity diagram"
+    ],
+    "create business process models": [
+      "BPMN",
+      "business process model",
+      "activity diagram"
+    ],
+    "analyse business processes": [
+      "business process",
+      "BPMN",
+      "process analysis",
+      "quy trình nghiệp vụ"
+    ],
+    "cyber security": [
+      "cybersecurity",
+      "cyber security",
+      "an ninh mạng",
+      "an toàn thông tin",
+      "information security"
+    ],
+    "design database in the cloud": [
+      "RDS",
+      "Aurora",
+      "Cloud SQL",
+      "Azure SQL",
+      "DynamoDB",
+      "Cosmos DB",
+      "Firestore"
+    ],
+    "execute software tests": [
+      "testing",
+      "test case",
+      "test cases",
+      "kiểm thử",
+      "manual testing",
+      "automation testing"
+    ],
+    "ICT infrastructure": [
+      "IT infrastructure",
+      "infrastructure",
+      "hạ tầng",
+      "data center",
+      "on-premise"
+    ],
+    "legal requirements of ICT products": [
+      "GDPR",
+      "software licensing",
+      "compliance"
+    ],
+    "solve ICT system problems": [
+      "troubleshooting",
+      "troubleshoot",
+      "incident",
+      "xử lý sự cố",
+      "root cause"
+    ],
+    "perform ICT troubleshooting": [
+      "troubleshooting",
+      "troubleshoot",
+      "xử lý sự cố",
+      "diagnose"
+    ],
+    "tools for ICT test automation": [
+      "Selenium",
+      "Cypress",
+      "Playwright",
+      "Appium",
+      "JUnit",
+      "TestNG",
+      "pytest",
+      "Jest",
+      "Postman",
+      "Katalon",
+      "test automation",
+      "automation testing"
+    ],
+    "develop automated software tests": [
+      "automation testing",
+      "test automation",
+      "Selenium",
+      "Cypress",
+      "Playwright",
+      "pytest",
+      "JUnit",
+      "Jest"
+    ],
+    "unstructured data": [
+      "unstructured data",
+      "text data",
+      "NLP",
+      "log data",
+      "image data",
+      "web scraping"
+    ],
+    "attack vectors": [
+      "XSS",
+      "SQL injection",
+      "CSRF",
+      "phishing",
+      "attack vectors",
+      "OWASP Top 10"
+    ],
+    "web application security threats": [
+      "OWASP",
+      "XSS",
+      "SQL injection",
+      "CSRF",
+      "web security"
+    ],
+    "cloud security and compliance": [
+      "IAM",
+      "cloud security",
+      "security groups",
+      "KMS"
+    ],
+    "implement cloud security and compliance": [
+      "IAM",
+      "cloud security",
+      "security groups",
+      "KMS"
+    ],
+    "design cloud architecture": [
+      "cloud architecture",
+      "AWS",
+      "Azure",
+      "GCP",
+      "serverless",
+      "Lambda",
+      "EC2"
+    ],
+    "ICT system user requirements": [
+      "user requirements",
+      "requirements gathering",
+      "use case",
+      "user story"
+    ],
+    "manage IT security compliances": [
+      "ISO 27001",
+      "PCI DSS",
+      "SOC 2",
+      "compliance",
+      "audit"
+    ],
+    "monitor system performance": [
+      "monitoring",
+      "Prometheus",
+      "Grafana",
+      "New Relic",
+      "Datadog",
+      "CloudWatch",
+      "performance tuning",
+      "giám sát"
+    ],
+    "object-oriented modelling": [
+      "OOP",
+      "object-oriented",
+      "UML",
+      "class diagram",
+      "OOAD"
+    ],
+    "use object-oriented programming": [
+      "OOP",
+      "object-oriented",
+      "hướng đối tượng"
+    ],
+    "organisational resilience": [
+      "business continuity",
+      "BCP",
+      "disaster recovery"
+    ],
+    "use automatic programming": [
+      "code generation",
+      "GitHub Copilot",
+      "Copilot",
+      "scaffolding",
+      "low-code"
+    ],
+    "use logic programming": [
+      "logic programming",
+      "Prolog",
+      "Datalog"
+    ],
+    "use functional programming": [
+      "functional programming",
+      "lập trình hàm",
+      "Haskell",
+      "Scala",
+      "Elixir",
+      "F#"
+    ],
+    "use concurrent programming": [
+      "multithreading",
+      "concurrency",
+      "concurrent",
+      "async",
+      "asynchronous",
+      "parallel",
+      "threads"
+    ],
+    "automate cloud tasks": [
+      "Terraform",
+      "CloudFormation",
+      "Ansible",
+      "AWS CLI",
+      "Infrastructure as Code",
+      "IaC"
+    ],
+    "cyber attack counter-measures": [
+      "IDS",
+      "IPS",
+      "WAF",
+      "incident response",
+      "hardening",
+      "Snort",
+      "Suricata"
+    ],
+    "data engineering": [
+      "data engineering",
+      "ETL",
+      "ELT",
+      "data pipeline",
+      "Airflow",
+      "Spark",
+      "dbt"
+    ],
+    "design database scheme": [
+      "database design",
+      "schema design",
+      "ERD",
+      "ER diagram",
+      "database schema",
+      "thiết kế cơ sở dữ liệu",
+      "normalization"
+    ],
+    "execute analytical mathematical calculations": [
+      "mathematics",
+      "linear algebra",
+      "calculus",
+      "statistics",
+      "xác suất thống kê",
+      "numerical methods"
+    ],
+    "ICT encryption": [
+      "encryption",
+      "mã hóa",
+      "AES",
+      "RSA",
+      "TLS",
+      "SSL",
+      "hashing",
+      "bcrypt"
+    ],
+    "ICT performance analysis methods": [
+      "performance testing",
+      "load testing",
+      "JMeter",
+      "k6",
+      "profiling",
+      "benchmark"
+    ],
+    "information structure": [
+      "JSON",
+      "XML",
+      "YAML",
+      "schema",
+      "structured data"
+    ],
+    "manage schedule of tasks": [
+      "Jira",
+      "Trello",
+      "Notion",
+      "task management",
+      "deadline"
+    ],
+    "use databases": [
+      "database",
+      "databases",
+      "cơ sở dữ liệu",
+      "SQL",
+      "MySQL",
+      "PostgreSQL",
+      "MongoDB"
+    ],
+    "database": [
+      "database",
+      "cơ sở dữ liệu",
+      "SQL",
+      "NoSQL"
+    ],
+    "visual presentation techniques": [
+      "data visualization",
+      "visualization",
+      "dashboard",
+      "charts",
+      "trực quan hóa",
+      "Power BI",
+      "Tableau"
+    ],
+    "deliver visual presentation of data": [
+      "data visualization",
+      "dashboard",
+      "charts",
+      "Power BI",
+      "Tableau"
+    ],
+    "data visualisation software": [
+      "Power BI",
+      "Tableau",
+      "Looker",
+      "Matplotlib",
+      "Seaborn",
+      "Plotly",
+      "Grafana"
+    ],
+    "web programming": [
+      "web development",
+      "web programming",
+      "lập trình web",
+      "HTML",
+      "JavaScript",
+      "PHP",
+      "Node.js",
+      "React"
+    ],
+    "cloud monitoring and reporting": [
+      "CloudWatch",
+      "Azure Monitor",
+      "Prometheus",
+      "Grafana",
+      "Datadog"
+    ],
+    "data models": [
+      "data model",
+      "data modeling",
+      "ERD",
+      "star schema",
+      "dimensional modeling",
+      "schema"
+    ],
+    "create data models": [
+      "data model",
+      "data modeling",
+      "ERD",
+      "star schema",
+      "dimensional modeling",
+      "schema"
+    ],
+    "database development tools": [
+      "MySQL Workbench",
+      "SSMS",
+      "DBeaver",
+      "pgAdmin",
+      "DataGrip",
+      "SQL Developer"
+    ],
+    "develop with cloud services": [
+      "AWS",
+      "Azure",
+      "GCP",
+      "Firebase",
+      "Lambda",
+      "serverless",
+      "cloud services"
+    ],
+    "identify customer requirements": [
+      "customer requirements",
+      "requirements gathering",
+      "user story",
+      "requirements analysis"
+    ],
+    "identify ICT security risks": [
+      "risk assessment",
+      "threat modeling",
+      "vulnerability assessment",
+      "security risks",
+      "đánh giá rủi ro"
+    ],
+    "identify ICT system weaknesses": [
+      "vulnerability scanning",
+      "vulnerability assessment",
+      "penetration testing",
+      "pentest",
+      "Nessus",
+      "OpenVAS"
+    ],
+    "system design": [
+      "system design",
+      "thiết kế hệ thống",
+      "microservices",
+      "scalability",
+      "architecture"
+    ],
+    "application usability": [
+      "usability",
+      "usability testing",
+      "UX"
+    ],
+    "business intelligence": [
+      "business intelligence",
+      "BI",
+      "Power BI",
+      "Tableau",
+      "Looker",
+      "dashboard"
+    ],
+    "information architecture": [
+      "information architecture",
+      "sitemap",
+      "site map",
+      "card sorting",
+      "wireframe"
+    ],
+    "information confidentiality": [
+      "confidentiality",
+      "access control",
+      "data protection",
+      "encryption",
+      "bảo mật dữ liệu"
+    ],
+    "perform data mining": [
+      "data mining",
+      "khai phá dữ liệu",
+      "clustering",
+      "association rules",
+      "scikit-learn",
+      "pattern mining"
+    ],
+    "data mining": [
+      "data mining",
+      "khai phá dữ liệu",
+      "clustering",
+      "association rules",
+      "scikit-learn",
+      "pattern mining"
+    ],
+    "provide cost benefit analysis reports": [
+      "cost-benefit analysis",
+      "cost benefit",
+      "ROI"
+    ],
+    "report analysis results": [
+      "report",
+      "reporting",
+      "báo cáo",
+      "insights",
+      "dashboard"
+    ],
+    "service-oriented modelling": [
+      "SOA",
+      "microservices",
+      "service-oriented",
+      "REST API",
+      "SOAP"
+    ],
+    "analyse ICT system": [
+      "system analysis",
+      "phân tích hệ thống",
+      "system analyst",
+      "requirements analysis"
+    ],
+    "conduct ICT code review": [
+      "code review",
+      "pull request",
+      "review code"
+    ],
+    "data science": [
+      "data science",
+      "machine learning",
+      "data scientist",
+      "pandas",
+      "scikit-learn"
+    ],
+    "database management systems": [
+      "DBMS",
+      "RDBMS",
+      "MySQL",
+      "PostgreSQL",
+      "SQL Server",
+      "Oracle",
+      "MongoDB",
+      "hệ quản trị cơ sở dữ liệu"
+    ],
+    "operate relational database management system": [
+      "RDBMS",
+      "MySQL",
+      "PostgreSQL",
+      "SQL Server",
+      "Oracle"
+    ],
+    "develop ICT test suite": [
+      "test suite",
+      "test case",
+      "test cases",
+      "test plan",
+      "TestRail"
+    ],
+    "do cloud refactoring": [
+      "cloud migration",
+      "containerization",
+      "containerize",
+      "serverless",
+      "refactoring"
+    ],
+    "embedded systems": [
+      "embedded",
+      "Arduino",
+      "STM32",
+      "ESP32",
+      "Raspberry Pi",
+      "microcontroller",
+      "vi điều khiển",
+      "RTOS",
+      "firmware"
+    ],
+    "implement ICT risk management": [
+      "risk management",
+      "quản lý rủi ro",
+      "risk assessment",
+      "ISO 27005"
+    ],
+    "risk management": [
+      "risk management",
+      "quản lý rủi ro",
+      "risk assessment"
+    ],
+    "perform risk analysis": [
+      "risk analysis",
+      "risk assessment",
+      "phân tích rủi ro",
+      "FMEA"
+    ],
+    "assessment of risks and threats": [
+      "threat modeling",
+      "risk assessment",
+      "STRIDE"
+    ],
+    "information extraction": [
+      "information extraction",
+      "NER",
+      "web scraping",
+      "text extraction",
+      "OCR",
+      "trích xuất thông tin"
+    ],
+    "manage database": [
+      "database administration",
+      "DBA",
+      "quản trị cơ sở dữ liệu",
+      "indexing",
+      "query optimization"
+    ],
+    "operating systems": [
+      "Linux",
+      "Windows Server",
+      "Ubuntu",
+      "CentOS",
+      "macOS",
+      "operating system",
+      "hệ điều hành"
+    ],
+    "perform ICT security testing": [
+      "penetration testing",
+      "pentest",
+      "security testing",
+      "Burp Suite",
+      "OWASP ZAP",
+      "vulnerability scanning"
+    ],
+    "provide software testing documentation": [
+      "test report",
+      "test case",
+      "test cases",
+      "test plan",
+      "bug report",
+      "tài liệu kiểm thử"
+    ],
+    "replicate customer software issues": [
+      "reproduce bugs",
+      "reproduce",
+      "steps to reproduce",
+      "bug report",
+      "tái hiện lỗi"
+    ],
+    "report test findings": [
+      "test report",
+      "bug report",
+      "defect report",
+      "báo cáo kiểm thử",
+      "Jira"
+    ],
+    "use spreadsheets software": [
+      "Excel",
+      "Google Sheets",
+      "spreadsheet"
+    ],
+    "apply statistical analysis techniques": [
+      "statistics",
+      "statistical analysis",
+      "hypothesis testing",
+      "regression",
+      "A/B testing",
+      "thống kê"
+    ],
+    "statistics": [
+      "statistics",
+      "statistical",
+      "thống kê",
+      "probability",
+      "xác suất"
+    ],
+    "data storage": [
+      "data storage",
+      "data lake",
+      "data warehouse",
+      "S3",
+      "HDFS"
+    ],
+    "decision support systems": [
+      "decision support",
+      "BI",
+      "dashboard"
+    ],
+    "utilise decision support system": [
+      "decision support",
+      "BI",
+      "dashboard"
+    ],
+    "design cloud networks": [
+      "VPC",
+      "subnet",
+      "load balancer",
+      "CDN",
+      "cloud networking"
+    ],
+    "ethical hacking principles": [
+      "ethical hacking",
+      "penetration testing",
+      "pentest",
+      "CTF",
+      "CEH"
+    ],
+    "hardware components": [
+      "hardware",
+      "CPU",
+      "RAM",
+      "phần cứng",
+      "motherboard"
+    ],
+    "human-computer interaction": [
+      "HCI",
+      "human-computer interaction",
+      "usability",
+      "user research"
+    ],
+    "ICT recovery techniques": [
+      "disaster recovery",
+      "data recovery",
+      "backup",
+      "restore",
+      "khôi phục"
+    ],
+    "implement ICT recovery system": [
+      "disaster recovery",
+      "backup",
+      "failover",
+      "DR"
+    ],
+    "manage disaster recovery plans": [
+      "disaster recovery",
+      "DR drill",
+      "business continuity",
+      "BCP",
+      "DRP"
+    ],
+    "lead disaster recovery exercises": [
+      "disaster recovery",
+      "DR drill",
+      "business continuity",
+      "BCP",
+      "DRP"
+    ],
+    "develop contingency plans for emergencies": [
+      "disaster recovery",
+      "contingency plan",
+      "business continuity",
+      "BCP",
+      "DRP"
+    ],
+    "maintain plan for continuity of operations": [
+      "business continuity",
+      "BCP",
+      "disaster recovery",
+      "DRP"
+    ],
+    "implement spam protection": [
+      "spam filter",
+      "SpamAssassin",
+      "SPF",
+      "DKIM",
+      "DMARC"
+    ],
+    "information categorisation": [
+      "classification",
+      "categorization",
+      "taxonomy",
+      "phân loại"
+    ],
+    "interact with users to gather requirements": [
+      "requirements gathering",
+      "user interviews",
+      "phỏng vấn người dùng",
+      "workshop",
+      "elicitation"
+    ],
+    "manage changes in ICT system": [
+      "change management",
+      "release management",
+      "versioning",
+      "rollback",
+      "ITIL"
+    ],
+    "manage data": [
+      "data management",
+      "quản lý dữ liệu",
+      "data governance",
+      "data quality"
+    ],
+    "manage keys for data protection": [
+      "key management",
+      "KMS",
+      "HashiCorp Vault",
+      "HSM",
+      "PKI"
+    ],
+    "manage system security": [
+      "system security",
+      "hardening",
+      "patch management",
+      "access control",
+      "bảo mật hệ thống"
+    ],
+    "measure software usability": [
+      "usability testing",
+      "SUS",
+      "usability metrics",
+      "user testing",
+      "heatmap"
+    ],
+    "Open source model": [
+      "open source",
+      "open-source",
+      "mã nguồn mở"
+    ],
+    "plan migration to cloud": [
+      "cloud migration",
+      "migrate to AWS",
+      "migrate to Azure",
+      "migration to cloud"
+    ],
+    "protect personal data and privacy": [
+      "data privacy",
+      "GDPR",
+      "personal data",
+      "PII",
+      "bảo vệ dữ liệu cá nhân"
+    ],
+    "secure sensitive customer's information": [
+      "data protection",
+      "encryption",
+      "PII",
+      "GDPR",
+      "bảo mật dữ liệu"
+    ],
+    "data protection": [
+      "data protection",
+      "encryption",
+      "PII",
+      "GDPR",
+      "bảo mật dữ liệu"
+    ],
+    "ensure information privacy": [
+      "data privacy",
+      "GDPR",
+      "PII",
+      "bảo mật dữ liệu"
+    ],
+    "administer ICT system": [
+      "system administration",
+      "sysadmin",
+      "quản trị hệ thống",
+      "Linux administration",
+      "Windows Server"
+    ],
+    "create software design": [
+      "software design",
+      "thiết kế phần mềm",
+      "UML",
+      "class diagram",
+      "sequence diagram"
+    ],
+    "data quality assessment": [
+      "data quality",
+      "data validation",
+      "data profiling",
+      "Great Expectations",
+      "data cleaning"
+    ],
+    "define data quality criteria": [
+      "data quality",
+      "data validation rules",
+      "data quality rules"
+    ],
+    "implement data quality processes": [
+      "data quality",
+      "data validation",
+      "data profiling",
+      "Great Expectations",
+      "data cleaning"
+    ],
+    "design information system": [
+      "information system",
+      "hệ thống thông tin",
+      "system design",
+      "database design",
+      "ERD"
+    ],
+    "DevOps": [
+      "DevOps",
+      "CI/CD",
+      "Docker",
+      "Kubernetes",
+      "Jenkins",
+      "GitHub Actions"
+    ],
+    "digital data processing": [
+      "data processing",
+      "xử lý dữ liệu",
+      "pandas",
+      "ETL"
+    ],
+    "use data processing techniques": [
+      "data processing",
+      "pandas",
+      "NumPy",
+      "ETL",
+      "data cleaning"
+    ],
+    "process data": [
+      "data processing",
+      "xử lý dữ liệu",
+      "pandas"
+    ],
+    "domain name service": [
+      "DNS",
+      "BIND",
+      "Route 53",
+      "Cloudflare"
+    ],
+    "establish data processes": [
+      "data pipeline",
+      "ETL",
+      "data workflow",
+      "Airflow"
+    ],
+    "execute integration testing": [
+      "integration testing",
+      "integration test",
+      "API testing",
+      "Postman"
+    ],
+    "hardware architectures": [
+      "computer architecture",
+      "kiến trúc máy tính",
+      "ARM",
+      "x86",
+      "CPU architecture"
+    ],
+    "ICT communications protocols": [
+      "TCP/IP",
+      "HTTP",
+      "MQTT",
+      "UART",
+      "SPI",
+      "I2C",
+      "CAN bus",
+      "Modbus",
+      "WebSocket"
+    ],
+    "ICT network routing": [
+      "routing",
+      "OSPF",
+      "BGP",
+      "RIP",
+      "EIGRP",
+      "static routing",
+      "định tuyến"
+    ],
+    "inter-organisational middleware system": [
+      "middleware",
+      "message queue",
+      "RabbitMQ",
+      "Kafka",
+      "ESB"
+    ],
+    "manage system testing": [
+      "system testing",
+      "test management",
+      "test plan",
+      "QA"
+    ],
+    "network management system tools": [
+      "SNMP",
+      "Zabbix",
+      "Nagios",
+      "PRTG",
+      "network monitoring"
+    ],
+    "network standards": [
+      "IEEE 802",
+      "802.11",
+      "Ethernet",
+      "TCP/IP",
+      "OSI",
+      "network standards"
+    ],
+    "perform data analysis": [
+      "data analysis",
+      "phân tích dữ liệu",
+      "pandas",
+      "Excel",
+      "Power BI"
+    ],
+    "data analytics": [
+      "data analytics",
+      "data analysis",
+      "phân tích dữ liệu",
+      "pandas",
+      "Power BI"
+    ],
+    "business analytics": [
+      "business analytics",
+      "Power BI",
+      "Tableau",
+      "KPI dashboard"
+    ],
+    "perform software recovery testing": [
+      "recovery testing",
+      "failover",
+      "disaster recovery",
+      "chaos engineering"
+    ],
+    "quality assurance methodologies": [
+      "QA",
+      "quality assurance",
+      "đảm bảo chất lượng",
+      "ISTQB",
+      "test process"
+    ],
+    "task algorithmisation": [
+      "algorithm",
+      "algorithms",
+      "thuật toán",
+      "pseudocode",
+      "data structures"
+    ],
+    "algorithms": [
+      "algorithm",
+      "algorithms",
+      "thuật toán",
+      "data structures",
+      "LeetCode"
+    ],
+    "translate requirements into visual design": [
+      "wireframe",
+      "mockup",
+      "Figma",
+      "prototype",
+      "UI design"
+    ],
+    "use ICT ticketing system": [
+      "Jira",
+      "ServiceNow",
+      "Zendesk",
+      "Freshdesk",
+      "ticketing",
+      "ticket"
+    ],
+    "computer forensics": [
+      "digital forensics",
+      "computer forensics",
+      "Autopsy",
+      "FTK",
+      "EnCase",
+      "Volatility"
+    ],
+    "gather data for forensic purposes": [
+      "forensic",
+      "forensics",
+      "Autopsy",
+      "FTK Imager",
+      "disk imaging",
+      "chain of custody"
+    ],
+    "perform forensic preservations of digital devices": [
+      "forensic",
+      "forensics",
+      "FTK Imager",
+      "disk imaging",
+      "write blocker",
+      "chain of custody"
+    ],
+    "use technology for forensics": [
+      "forensic",
+      "forensics",
+      "Autopsy",
+      "FTK Imager",
+      "Volatility"
+    ],
+    "forensic intelligence": [
+      "forensic",
+      "forensics",
+      "threat intelligence",
+      "OSINT"
+    ],
+    "use software for data preservation": [
+      "write blocker",
+      "FTK Imager",
+      "disk image",
+      "disk imaging"
+    ],
+    "conduct quantitative research": [
+      "quantitative research",
+      "survey",
+      "A/B testing",
+      "statistical analysis"
+    ],
+    "conduct qualitative research": [
+      "qualitative research",
+      "user interviews",
+      "focus group",
+      "affinity mapping"
+    ],
+    "conduct research interview": [
+      "user interviews",
+      "interview",
+      "phỏng vấn"
+    ],
+    "execute ICT user research activities": [
+      "user research",
+      "usability testing",
+      "user interviews",
+      "survey",
+      "persona"
+    ],
+    "create database diagrams": [
+      "ERD",
+      "ER diagram",
+      "database diagram",
+      "dbdiagram",
+      "MySQL Workbench"
+    ],
+    "create project specifications": [
+      "project specification",
+      "SRS",
+      "project plan",
+      "scope document"
+    ],
+    "define software architecture": [
+      "software architecture",
+      "kiến trúc phần mềm",
+      "microservices",
+      "monolith",
+      "layered architecture",
+      "clean architecture"
+    ],
+    "software architecture models": [
+      "UML",
+      "C4 model",
+      "architecture diagram"
+    ],
+    "deploy cloud resource": [
+      "EC2",
+      "deploy",
+      "deployment",
+      "Terraform",
+      "provisioning",
+      "Elastic Beanstalk"
+    ],
+    "deploy ICT systems": [
+      "deployment",
+      "deploy",
+      "triển khai",
+      "CI/CD",
+      "release"
+    ],
+    "solution deployment": [
+      "deployment",
+      "deploy",
+      "triển khai",
+      "CI/CD",
+      "release"
+    ],
+    "design computer network": [
+      "network design",
+      "thiết kế mạng",
+      "topology",
+      "VLAN",
+      "subnetting",
+      "Packet Tracer"
+    ],
+    "develop digital content": [
+      "content creation",
+      "digital content",
+      "blog",
+      "video"
+    ],
+    "digital content creation": [
+      "content creation",
+      "digital content",
+      "blog",
+      "video",
+      "Canva"
+    ],
+    "ensure proper document management": [
+      "documentation",
+      "Confluence",
+      "document management",
+      "SharePoint"
+    ],
+    "ICT accessibility standards": [
+      "WCAG",
+      "accessibility",
+      "a11y",
+      "ARIA",
+      "Section 508"
+    ],
+    "test system accessibility for users with special needs": [
+      "accessibility testing",
+      "WCAG",
+      "screen reader",
+      "axe",
+      "Lighthouse"
+    ],
+    "screen reader": [
+      "screen reader",
+      "NVDA",
+      "JAWS",
+      "VoiceOver"
+    ],
+    "image recognition": [
+      "image recognition",
+      "image classification",
+      "object detection",
+      "CNN",
+      "YOLO",
+      "OpenCV"
+    ],
+    "computer vision": [
+      "computer vision",
+      "OpenCV",
+      "YOLO",
+      "image processing",
+      "thị giác máy tính"
+    ],
+    "develop computer vision system": [
+      "computer vision",
+      "OpenCV",
+      "YOLO",
+      "object detection",
+      "image processing"
+    ],
+    "digital image processing": [
+      "image processing",
+      "xử lý ảnh",
+      "OpenCV",
+      "Pillow"
+    ],
+    "implement ICT network diagnostic tools": [
+      "ping",
+      "traceroute",
+      "Wireshark",
+      "tcpdump",
+      "nslookup",
+      "network diagnostics"
+    ],
+    "integrate ICT data": [
+      "data integration",
+      "tích hợp dữ liệu",
+      "ETL",
+      "API integration"
+    ],
+    "maintain ICT server": [
+      "server administration",
+      "Linux server",
+      "Windows Server",
+      "Nginx",
+      "Apache HTTP Server",
+      "server maintenance"
+    ],
+    "network engineering": [
+      "network engineering",
+      "CCNA",
+      "routing",
+      "switching",
+      "VLAN",
+      "Cisco"
+    ],
+    "online analytical processing": [
+      "OLAP",
+      "data cube",
+      "SSAS",
+      "star schema"
+    ],
+    "perform data cleansing": [
+      "data cleaning",
+      "data cleansing",
+      "làm sạch dữ liệu",
+      "pandas",
+      "missing values",
+      "deduplication"
+    ],
+    "normalise data": [
+      "normalization",
+      "normalisation",
+      "chuẩn hóa",
+      "3NF",
+      "feature scaling"
+    ],
+    "provide user documentation": [
+      "user guide",
+      "user manual",
+      "hướng dẫn sử dụng",
+      "documentation"
+    ],
+    "software frameworks": [
+      "framework",
+      "Spring Boot",
+      "Django",
+      "Flask",
+      "Laravel",
+      "Express",
+      "React",
+      "Angular",
+      ".NET"
+    ],
+    "track key performance indicators": [
+      "KPI",
+      "KPIs",
+      "OKR",
+      "metrics"
+    ],
+    "use access control software": [
+      "access control",
+      "IAM",
+      "Active Directory",
+      "RBAC",
+      "Keycloak"
+    ],
+    "manage digital identity": [
+      "IAM",
+      "SSO",
+      "OAuth",
+      "OpenID Connect",
+      "Active Directory",
+      "Keycloak",
+      "identity management"
+    ],
+    "maintain ICT identity management": [
+      "IAM",
+      "SSO",
+      "OAuth",
+      "OpenID Connect",
+      "Active Directory",
+      "Keycloak",
+      "identity management"
+    ],
+    "digital identity management": [
+      "IAM",
+      "SSO",
+      "OAuth",
+      "OpenID Connect",
+      "decentralized identity",
+      "identity management"
+    ],
+    "use ICT hardware": [
+      "hardware",
+      "phần cứng",
+      "printer",
+      "router"
+    ],
+    "web analytics": [
+      "Google Analytics",
+      "GA4",
+      "web analytics",
+      "Hotjar",
+      "Matomo"
+    ],
+    "study website behaviour patterns": [
+      "Google Analytics",
+      "GA4",
+      "Hotjar",
+      "heatmap",
+      "web analytics"
+    ],
+    "perform online data analysis": [
+      "Google Analytics",
+      "GA4",
+      "web analytics",
+      "Hotjar",
+      "Looker Studio"
+    ],
+    "web based collaborative platforms": [
+      "Confluence",
+      "Notion",
+      "Slack",
+      "Google Workspace",
+      "SharePoint",
+      "Trello",
+      "Microsoft Teams"
+    ],
+    "digital communication and collaboration": [
+      "Slack",
+      "Microsoft Teams",
+      "Zoom",
+      "Google Meet",
+      "Notion"
+    ],
+    "analyse network bandwidth requirements": [
+      "bandwidth",
+      "băng thông",
+      "QoS",
+      "network capacity"
+    ],
+    "analyse network configuration and performance": [
+      "network performance",
+      "Wireshark",
+      "iperf",
+      "network monitoring"
+    ],
+    "assess users' interaction with ICT applications": [
+      "usability testing",
+      "user testing",
+      "heatmap",
+      "session recording",
+      "user behavior"
+    ],
+    "balance database resources": [
+      "connection pooling",
+      "load balancing",
+      "replication",
+      "sharding",
+      "query optimization"
+    ],
+    "maintain database performance": [
+      "query optimization",
+      "indexing",
+      "performance tuning",
+      "tối ưu truy vấn",
+      "EXPLAIN"
+    ],
+    "maintain database security": [
+      "database security",
+      "encryption",
+      "access control",
+      "SQL injection"
+    ],
+    "define database physical structure": [
+      "indexing",
+      "partitioning",
+      "tablespace",
+      "index"
+    ],
+    "create data sets": [
+      "dataset",
+      "data labeling",
+      "data annotation",
+      "gán nhãn dữ liệu",
+      "data collection"
+    ],
+    "handle data samples": [
+      "sampling",
+      "data sampling",
+      "train/test split",
+      "dataset"
+    ],
+    "design application interfaces": [
+      "API design",
+      "REST API",
+      "OpenAPI",
+      "Swagger",
+      "GraphQL"
+    ],
+    "design component interfaces": [
+      "interface design",
+      "API design",
+      "component interface",
+      "OpenAPI"
+    ],
+    "use interface description language": [
+      "IDL",
+      "OpenAPI",
+      "Swagger",
+      "Protocol Buffers",
+      "protobuf",
+      "gRPC",
+      "WSDL"
+    ],
+    "ICT networking hardware": [
+      "router",
+      "switch",
+      "access point",
+      "Cisco"
+    ],
+    "maintain information network hardware": [
+      "network maintenance",
+      "router",
+      "switch",
+      "access point"
+    ],
+    "manage ICT data architecture": [
+      "data architecture",
+      "data model",
+      "data warehouse",
+      "data lake"
+    ],
+    "manage standards for data exchange": [
+      "JSON",
+      "XML",
+      "EDI",
+      "HL7",
+      "data exchange"
+    ],
+    "mobile device software frameworks": [
+      "React Native",
+      "Flutter",
+      "Ionic",
+      "Xamarin",
+      "Android SDK",
+      "iOS SDK"
+    ],
+    "mobile operating systems": [
+      "Android",
+      "iOS"
+    ],
+    "principles of artificial intelligence": [
+      "artificial intelligence",
+      "AI",
+      "machine learning",
+      "trí tuệ nhân tạo"
+    ],
+    "machine learning": [
+      "machine learning",
+      "học máy",
+      "scikit-learn",
+      "TensorFlow",
+      "PyTorch",
+      "ML"
+    ],
+    "utilise machine learning": [
+      "machine learning",
+      "học máy",
+      "scikit-learn",
+      "TensorFlow",
+      "PyTorch",
+      "ML"
+    ],
+    "artificial neural networks": [
+      "neural network",
+      "deep learning",
+      "CNN",
+      "RNN",
+      "TensorFlow",
+      "PyTorch",
+      "Keras"
+    ],
+    "deep learning": [
+      "deep learning",
+      "neural network",
+      "CNN",
+      "TensorFlow",
+      "PyTorch",
+      "Keras"
+    ],
+    "natural language processing": [
+      "NLP",
+      "natural language processing",
+      "xử lý ngôn ngữ tự nhiên",
+      "transformers",
+      "BERT",
+      "spaCy"
+    ],
+    "build recommender systems": [
+      "recommender system",
+      "recommendation system",
+      "collaborative filtering",
+      "hệ thống gợi ý"
+    ],
+    "build predictive models": [
+      "predictive model",
+      "predictive modeling",
+      "regression",
+      "classification",
+      "forecasting"
+    ],
+    "analyse big data": [
+      "big data",
+      "Spark",
+      "Hadoop",
+      "PySpark",
+      "BigQuery",
+      "Databricks"
+    ],
+    "perform dimensionality reduction": [
+      "PCA",
+      "t-SNE",
+      "UMAP",
+      "dimensionality reduction",
+      "feature selection"
+    ],
+    "statistical modeling techniques": [
+      "regression",
+      "statistical modeling",
+      "time series",
+      "ARIMA",
+      "logistic regression"
+    ],
+    "mathematical modelling": [
+      "mathematical modeling",
+      "mô hình hóa",
+      "optimization",
+      "simulation"
+    ],
+    "computer simulation": [
+      "simulation",
+      "mô phỏng",
+      "SimPy",
+      "Simulink",
+      "AnyLogic"
+    ],
+    "scientific computing": [
+      "NumPy",
+      "SciPy",
+      "MATLAB",
+      "Julia",
+      "scientific computing"
+    ],
+    "create semantic trees": [
+      "ontology",
+      "taxonomy",
+      "knowledge graph"
+    ],
+    "manage ICT semantic integration": [
+      "ontology",
+      "RDF",
+      "OWL",
+      "knowledge graph",
+      "linked data"
+    ],
+    "respond to incidents in cloud": [
+      "incident response",
+      "on-call",
+      "PagerDuty",
+      "postmortem"
+    ],
+    "style sheet languages": [
+      "CSS",
+      "SCSS",
+      "Sass",
+      "Tailwind"
+    ],
+    "software interaction design": [
+      "interaction design",
+      "prototype",
+      "Figma",
+      "user flow",
+      "microinteractions"
+    ],
+    "unified modelling language": [
+      "UML",
+      "class diagram",
+      "sequence diagram",
+      "use case diagram"
+    ],
+    "web services": [
+      "REST",
+      "RESTful",
+      "SOAP",
+      "web service",
+      "web services",
+      "API"
+    ],
+    "write database documentation": [
+      "database documentation",
+      "data dictionary",
+      "ERD",
+      "schema documentation"
+    ],
+    "Internet of Things": [
+      "IoT",
+      "Internet of Things",
+      "MQTT",
+      "ESP32",
+      "Arduino",
+      "Raspberry Pi"
+    ],
+    "graphics editor software": [
+      "Photoshop",
+      "Illustrator",
+      "Figma",
+      "GIMP",
+      "Canva"
+    ],
+    "design graphics": [
+      "graphic design",
+      "Photoshop",
+      "Illustrator",
+      "Figma",
+      "Canva"
+    ],
+    "implement front-end website design": [
+      "front-end",
+      "frontend",
+      "HTML",
+      "CSS",
+      "React",
+      "responsive design"
+    ],
+    "maintain responsive design": [
+      "responsive design",
+      "responsive",
+      "media queries",
+      "Bootstrap",
+      "Tailwind"
+    ],
+    "troubleshoot website": [
+      "website troubleshooting",
+      "debugging",
+      "Chrome DevTools",
+      "DevTools"
+    ],
+    "conduct search engine optimisation": [
+      "SEO",
+      "search engine optimization",
+      "Google Search Console",
+      "keyword research"
+    ],
+    "enhance website visibility": [
+      "SEO",
+      "SEM",
+      "Google Ads",
+      "Google Search Console"
+    ],
+    "keywords in digital content": [
+      "keyword research",
+      "SEO",
+      "keywords"
+    ],
+    "content marketing strategy": [
+      "content marketing",
+      "content strategy",
+      "blog"
+    ],
+    "apply social media marketing": [
+      "social media",
+      "Facebook Ads",
+      "TikTok",
+      "fanpage"
+    ],
+    "social media marketing techniques": [
+      "social media",
+      "Facebook Ads",
+      "TikTok",
+      "fanpage"
+    ],
+    "authoring software": [
+      "CMS",
+      "WordPress",
+      "Canva",
+      "Markdown"
+    ],
+    "apply tools for content development": [
+      "CMS",
+      "WordPress",
+      "Canva",
+      "Markdown"
+    ],
+    "use content management system software": [
+      "CMS",
+      "WordPress",
+      "Drupal",
+      "Strapi"
+    ],
+    "penetration testing tool": [
+      "Burp Suite",
+      "Metasploit",
+      "Nmap",
+      "sqlmap",
+      "Kali Linux",
+      "OWASP ZAP"
+    ],
+    "use customer relationship management software": [
+      "CRM",
+      "Salesforce",
+      "HubSpot",
+      "Zoho CRM"
+    ],
+    "use methodologies for user-centered design": [
+      "user-centered design",
+      "UCD",
+      "design thinking",
+      "persona",
+      "user research"
+    ],
+    "use presentation software": [
+      "PowerPoint",
+      "Google Slides",
+      "Canva",
+      "Keynote"
+    ],
+    "use word processing software": [
+      "Microsoft Word",
+      "MS Word",
+      "Google Docs",
+      "Microsoft Office",
+      "MS Office"
+    ],
+    "create website wireframe": [
+      "wireframe",
+      "wireframes",
+      "Balsamiq",
+      "Figma",
+      "mockup"
+    ],
+    "create prototype of user experience solutions": [
+      "prototype",
+      "Figma",
+      "Adobe XD",
+      "InVision",
+      "mockup"
+    ],
+    "draw design sketches": [
+      "sketch",
+      "sketches",
+      "wireframe",
+      "phác thảo"
+    ],
+    "software UI design patterns": [
+      "UI patterns",
+      "design system",
+      "Material Design",
+      "component library"
+    ],
+    "use experience map": [
+      "journey map",
+      "customer journey",
+      "user journey"
+    ],
+    "manage localisation": [
+      "localization",
+      "i18n",
+      "internationalization",
+      "l10n"
+    ],
+    "software metrics": [
+      "code coverage",
+      "SonarQube",
+      "cyclomatic complexity",
+      "metrics"
+    ],
+    "measure customer feedback": [
+      "NPS",
+      "CSAT",
+      "survey",
+      "customer feedback"
+    ],
+    "computer graphics": [
+      "computer graphics",
+      "OpenGL",
+      "DirectX",
+      "Vulkan",
+      "shader",
+      "WebGL"
+    ],
+    "apply 3D imaging techniques": [
+      "3D modeling",
+      "Blender",
+      "Maya",
+      "photogrammetry"
+    ],
+    "3D lighting": [
+      "lighting",
+      "Blender",
+      "Unity",
+      "Unreal Engine"
+    ],
+    "3D texturing": [
+      "texturing",
+      "Substance Painter",
+      "Blender"
+    ],
+    "render 3D images": [
+      "rendering",
+      "Blender",
+      "Unity",
+      "Unreal Engine"
+    ],
+    "3D modelling": [
+      "3D modeling",
+      "SolidWorks",
+      "Blender",
+      "Fusion 360"
+    ],
+    "develop ICT device driver": [
+      "device driver",
+      "driver development",
+      "Linux kernel",
+      "kernel module"
+    ],
+    "real-time computing": [
+      "RTOS",
+      "FreeRTOS",
+      "real-time",
+      "Zephyr"
+    ],
+    "signal processing": [
+      "signal processing",
+      "DSP",
+      "FFT",
+      "xử lý tín hiệu",
+      "filter design"
+    ],
+    "test ICT queries": [
+      "SQL testing",
+      "query testing",
+      "test queries",
+      "tSQLt"
+    ],
+    "utilise regular expressions": [
+      "regex",
+      "regular expression",
+      "regular expressions"
+    ],
+    "data warehouse": [
+      "data warehouse",
+      "kho dữ liệu",
+      "Snowflake",
+      "BigQuery",
+      "Redshift",
+      "star schema"
+    ],
+    "implement data warehousing techniques": [
+      "data warehouse",
+      "data warehousing",
+      "Snowflake",
+      "BigQuery",
+      "Redshift",
+      "star schema"
+    ],
+    "data extraction, transformation and loading tools": [
+      "ETL",
+      "SSIS",
+      "Talend",
+      "Informatica",
+      "Airflow",
+      "dbt"
+    ],
+    "develop data processing applications": [
+      "data pipeline",
+      "Spark",
+      "pandas",
+      "ETL",
+      "stream processing",
+      "Kafka"
+    ],
+    "manage quantitative data": [
+      "quantitative data",
+      "statistics",
+      "Excel"
+    ],
+    "manage data collection systems": [
+      "data collection",
+      "web scraping",
+      "survey",
+      "data pipeline"
+    ],
+    "collect ICT data": [
+      "data collection",
+      "web scraping",
+      "crawler",
+      "API"
+    ],
+    "manage ICT legacy implication": [
+      "legacy system",
+      "legacy",
+      "modernization",
+      "migration"
+    ],
+    "define integration strategy": [
+      "integration strategy",
+      "API integration",
+      "middleware"
+    ],
+    "configure ICT system": [
+      "configuration",
+      "cấu hình",
+      "Ansible",
+      "setup"
+    ],
+    "manage software releases": [
+      "release management",
+      "release",
+      "versioning",
+      "semantic versioning",
+      "CI/CD"
+    ],
+    "maintain ICT system": [
+      "system maintenance",
+      "bảo trì hệ thống",
+      "patching",
+      "monitoring"
+    ],
+    "maintain internet protocol configuration": [
+      "IP configuration",
+      "DHCP",
+      "IPv4",
+      "IPv6",
+      "subnetting"
+    ],
+    "manage ICT virtualisation environments": [
+      "virtualization",
+      "VMware",
+      "Hyper-V",
+      "VirtualBox",
+      "Proxmox",
+      "KVM"
+    ],
+    "manage email hosting service": [
+      "email server",
+      "mail server",
+      "Postfix",
+      "Exchange",
+      "Microsoft 365",
+      "Google Workspace"
+    ],
+    "proxy servers": [
+      "proxy",
+      "reverse proxy",
+      "Nginx",
+      "Squid",
+      "HAProxy"
+    ],
+    "ICT network cable limitations": [
+      "cabling",
+      "Cat6",
+      "fiber optic",
+      "cáp mạng"
+    ],
+    "ICT network simulation": [
+      "Packet Tracer",
+      "GNS3",
+      "EVE-NG",
+      "network simulation"
+    ],
+    "concepts of telecommunications": [
+      "telecommunications",
+      "viễn thông",
+      "4G",
+      "5G"
+    ],
+    "adjust ICT system capacity": [
+      "scaling",
+      "auto scaling",
+      "capacity planning"
+    ],
+    "forecast future ICT network needs": [
+      "capacity planning",
+      "network planning"
+    ],
+    "ICT capacity planning strategies": [
+      "capacity planning"
+    ],
+    "plan ICT capacity": [
+      "capacity planning"
+    ],
+    "knowledge base": [
+      "knowledge base",
+      "Confluence",
+      "FAQ",
+      "help center"
+    ],
+    "ICT help platforms": [
+      "knowledge base",
+      "help center",
+      "Zendesk",
+      "Freshdesk"
+    ],
+    "provide ICT support": [
+      "IT support",
+      "helpdesk",
+      "help desk",
+      "technical support",
+      "hỗ trợ kỹ thuật"
+    ],
+    "support ICT system users": [
+      "IT support",
+      "helpdesk",
+      "help desk",
+      "technical support",
+      "hỗ trợ kỹ thuật"
+    ],
+    "handle helpdesk problems": [
+      "helpdesk",
+      "help desk",
+      "IT support",
+      "ticket"
+    ],
+    "ICT problem management techniques": [
+      "problem management",
+      "root cause analysis",
+      "RCA",
+      "ITIL"
+    ],
+    "apply operations for an ITIL-based environment": [
+      "ITIL"
+    ],
+    "mobile device management": [
+      "MDM",
+      "Intune",
+      "mobile device management"
+    ],
+    "distributed directory information services": [
+      "LDAP",
+      "Active Directory",
+      "OpenLDAP"
+    ],
+    "repair ICT devices": [
+      "hardware repair",
+      "PC repair",
+      "sửa chữa máy tính"
+    ],
+    "operate private branch exchange": [
+      "PBX",
+      "Asterisk",
+      "FreePBX",
+      "VoIP"
+    ],
+    "computer science": [
+      "computer science",
+      "khoa học máy tính",
+      "data structures",
+      "algorithms"
+    ],
+    "computer engineering": [
+      "computer engineering",
+      "kỹ thuật máy tính"
+    ],
+    "GDPR": [
+      "GDPR"
+    ],
+    "collect cyber defence data": [
+      "SIEM",
+      "Splunk",
+      "ELK",
+      "log analysis",
+      "threat intelligence"
+    ],
+    "handle cybersecurity incidents": [
+      "incident response",
+      "SOC",
+      "SIEM",
+      "incident handling"
+    ],
+    "create incident reports": [
+      "incident report",
+      "postmortem",
+      "báo cáo sự cố"
+    ],
+    "security threats": [
+      "malware",
+      "phishing",
+      "ransomware",
+      "DDoS",
+      "threats"
+    ],
+    "develop code exploits": [
+      "exploit",
+      "exploit development",
+      "CVE",
+      "buffer overflow"
+    ],
+    "execute social engineering tests": [
+      "social engineering",
+      "phishing simulation",
+      "GoPhish"
+    ],
+    "apply reverse engineering": [
+      "reverse engineering",
+      "Ghidra",
+      "IDA Pro",
+      "dịch ngược",
+      "decompile"
+    ],
+    "establish an ICT security prevention plan": [
+      "security plan",
+      "hardening",
+      "patch management"
+    ],
+    "set up cybersecurity training programmes": [
+      "security awareness",
+      "security training",
+      "phishing simulation"
+    ],
+    "smart contract": [
+      "smart contract",
+      "Solidity",
+      "Hardhat",
+      "Truffle"
+    ],
+    "implement smart contracts": [
+      "smart contract",
+      "Solidity",
+      "Hardhat",
+      "Truffle",
+      "ethers.js",
+      "Web3.js"
+    ],
+    "smart contract programming languages": [
+      "Solidity",
+      "Vyper",
+      "Rust"
+    ],
+    "blockchain platforms": [
+      "Ethereum",
+      "Hyperledger",
+      "Solana",
+      "Polygon",
+      "BNB Chain"
+    ],
+    "decentralized application frameworks": [
+      "dApp",
+      "Hardhat",
+      "Truffle",
+      "Web3.js",
+      "ethers.js"
+    ],
+    "analyse decentralised applications": [
+      "dApp",
+      "DeFi",
+      "Web3"
+    ],
+    "decentralised identifiers": [
+      "DID",
+      "decentralized identity",
+      "self-sovereign identity",
+      "SSI"
+    ],
+    "implement cryptographic constructs": [
+      "cryptography",
+      "mật mã",
+      "hashing",
+      "ECDSA",
+      "digital signature"
+    ],
+    "blockchain signature schemes": [
+      "digital signature",
+      "ECDSA",
+      "Schnorr",
+      "multisig"
+    ],
+    "blockchain consensus mechanisms": [
+      "consensus",
+      "Proof of Stake",
+      "Proof of Work",
+      "PoS",
+      "PoW",
+      "PBFT"
+    ],
+    "distributed ledger technologies consensus protocols": [
+      "consensus",
+      "Proof of Stake",
+      "Proof of Work",
+      "PoS",
+      "PoW",
+      "PBFT"
+    ],
+    "blockchain mining principles": [
+      "mining",
+      "Proof of Work",
+      "hash rate"
+    ],
+    "blockchain": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "distributed ledger technology": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "blockchain architecture": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "blockchain components": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "blockchain applications security principles": [
+      "smart contract security",
+      "reentrancy",
+      "Slither",
+      "smart contract audit"
+    ],
+    "distributed ledger technologies vulnerabilities": [
+      "smart contract security",
+      "reentrancy",
+      "Slither",
+      "51% attack"
+    ],
+    "recognise blockchain risks": [
+      "smart contract security",
+      "reentrancy",
+      "Slither",
+      "smart contract audit"
+    ],
+    "cryptocurrency": [
+      "cryptocurrency",
+      "token",
+      "ERC-20",
+      "DeFi"
+    ],
+    "hardware testing methods": [
+      "hardware testing",
+      "oscilloscope",
+      "logic analyzer",
+      "multimeter"
+    ],
+    "interpret electronic design specifications": [
+      "schematic",
+      "datasheet",
+      "PCB",
+      "Altium",
+      "KiCad"
+    ],
+    "engineering control theory": [
+      "control theory",
+      "PID",
+      "điều khiển tự động"
+    ],
+    "mechatronics": [
+      "mechatronics",
+      "cơ điện tử",
+      "robotics"
+    ],
+    "field-programmable gate arrays": [
+      "FPGA",
+      "Verilog",
+      "VHDL"
+    ],
+    "electrical engineering": [
+      "electronics",
+      "điện tử",
+      "circuit"
+    ],
+    "electronics principles": [
+      "electronics",
+      "điện tử",
+      "circuit"
+    ],
+    "CAD software": [
+      "CAD",
+      "AutoCAD",
+      "SolidWorks",
+      "Fusion 360"
+    ],
+    "use CAD software": [
+      "CAD",
+      "AutoCAD",
+      "SolidWorks",
+      "Fusion 360"
+    ],
+    "program a CNC controller": [
+      "CNC",
+      "G-code"
+    ],
+    "safety engineering": [
+      "functional safety",
+      "ISO 26262",
+      "IEC 61508"
+    ],
+    "state estimation": [
+      "Kalman filter",
+      "state estimation"
+    ],
+    "apply control process statistical methods": [
+      "SPC",
+      "control chart",
+      "Six Sigma"
+    ],
+    "statistical process control": [
+      "SPC",
+      "control chart",
+      "Six Sigma"
+    ],
+    "plan software testing": [
+      "test plan",
+      "test strategy",
+      "test planning",
+      "kế hoạch kiểm thử"
+    ],
+    "perform software unit testing": [
+      "unit test",
+      "unit testing",
+      "JUnit",
+      "pytest",
+      "Jest",
+      "NUnit",
+      "xUnit",
+      "Mocha"
+    ],
+    "model based system engineering": [
+      "MBSE",
+      "SysML",
+      "Capella"
+    ],
+    "design enterprise architecture": [
+      "enterprise architecture",
+      "TOGAF",
+      "ArchiMate"
+    ],
+    "ICT architectural frameworks": [
+      "TOGAF",
+      "Zachman",
+      "ArchiMate"
+    ],
+    "execute feasibility study": [
+      "feasibility study",
+      "nghiên cứu khả thi",
+      "proof of concept",
+      "PoC"
+    ],
+    "business requirements techniques": [
+      "BRD",
+      "user story",
+      "use case",
+      "requirements elicitation"
+    ],
+    "manage standard enterprise resource planning system": [
+      "ERP",
+      "SAP",
+      "Odoo",
+      "Oracle EBS"
+    ],
+    "perform business analysis": [
+      "business analysis",
+      "phân tích nghiệp vụ",
+      "business analyst"
+    ],
+    "perform scientific research": [
+      "research",
+      "nghiên cứu khoa học",
+      "NCKH",
+      "research assistant",
+      "thesis"
+    ],
+    "scientific research methodology": [
+      "research",
+      "nghiên cứu khoa học",
+      "NCKH",
+      "research assistant",
+      "thesis"
+    ],
+    "conduct scholarly research": [
+      "research",
+      "nghiên cứu khoa học",
+      "NCKH",
+      "research assistant",
+      "thesis"
+    ],
+    "plan research process": [
+      "research",
+      "nghiên cứu khoa học",
+      "NCKH",
+      "research assistant",
+      "thesis"
+    ],
+    "write research proposals": [
+      "research proposal",
+      "đề cương nghiên cứu",
+      "grant proposal"
+    ],
+    "evaluate research activities": [
+      "peer review",
+      "reviewer",
+      "research evaluation"
+    ],
+    "apply research ethics and scientific integrity principles in research activities": [
+      "research ethics",
+      "IRB",
+      "informed consent"
+    ],
+    "apply for research funding": [
+      "research grant",
+      "grant",
+      "funding",
+      "NAFOSTED"
+    ],
+    "disseminate results to the scientific community": [
+      "publication",
+      "paper",
+      "conference",
+      "journal",
+      "arXiv",
+      "IEEE",
+      "ACM"
+    ],
+    "publish academic research": [
+      "publication",
+      "paper",
+      "conference",
+      "journal",
+      "arXiv",
+      "IEEE",
+      "ACM"
+    ],
+    "write scientific publications": [
+      "publication",
+      "paper",
+      "conference",
+      "journal",
+      "arXiv",
+      "IEEE",
+      "ACM"
+    ],
+    "draft scientific or academic papers and technical documentation": [
+      "publication",
+      "paper",
+      "conference",
+      "journal",
+      "arXiv",
+      "IEEE",
+      "ACM"
+    ],
+    "manage open publications": [
+      "publication",
+      "paper",
+      "conference",
+      "journal",
+      "arXiv",
+      "IEEE",
+      "ACM",
+      "open access"
+    ],
+    "synthesise research publications": [
+      "literature review",
+      "survey paper",
+      "related work"
+    ],
+    "conduct literature research": [
+      "literature review",
+      "survey paper",
+      "related work"
+    ],
+    "manage findable accessible interoperable and reusable data": [
+      "research data",
+      "dataset",
+      "open data",
+      "Zenodo",
+      "FAIR data"
+    ],
+    "manage research data": [
+      "research data",
+      "dataset",
+      "open data",
+      "Zenodo",
+      "FAIR data"
+    ],
+    "speak different languages": [
+      "English",
+      "tiếng Anh",
+      "IELTS",
+      "TOEIC",
+      "TOEFL",
+      "Japanese",
+      "tiếng Nhật",
+      "JLPT"
+    ],
+    "mentor individuals": [
+      "mentor",
+      "mentored",
+      "mentoring",
+      "teaching assistant",
+      "trợ giảng"
+    ],
+    "operate open source software": [
+      "open source",
+      "open-source",
+      "mã nguồn mở",
+      "Linux"
+    ],
+    "manage intellectual property rights": [
+      "patent",
+      "intellectual property",
+      "sở hữu trí tuệ",
+      "licensing"
+    ],
+    "quantitative analysis": [
+      "quantitative analysis",
+      "statistics",
+      "statistical analysis",
+      "thống kê"
+    ],
+    "empirical analysis": [
+      "empirical analysis",
+      "experiment",
+      "A/B testing",
+      "statistical analysis"
+    ],
+    "interpret current data": [
+      "data analysis",
+      "phân tích dữ liệu",
+      "insights",
+      "dashboard"
+    ],
+    "data ethics": [
+      "data ethics",
+      "GDPR",
+      "data privacy",
+      "bias",
+      "fairness"
+    ],
+    "documentation types": [
+      "documentation",
+      "technical writing",
+      "tài liệu kỹ thuật"
+    ],
+    "distributed computing": [
+      "distributed systems",
+      "distributed computing",
+      "Spark",
+      "Hadoop",
+      "microservices"
+    ],
+    "develop statistical software": [
+      "statsmodels",
+      "SciPy",
+      "R",
+      "SAS",
+      "statistical software"
+    ],
+    "interpret technical requirements": [
+      "technical requirements",
+      "technical specification",
+      "SRS",
+      "requirements analysis"
+    ],
+    "ICT software specifications": [
+      "software requirements",
+      "SRS",
+      "specification",
+      "đặc tả"
+    ],
+    "manage business knowledge": [
+      "knowledge management",
+      "Confluence",
+      "knowledge base"
+    ],
+    "business processes": [
+      "business process",
+      "BPMN",
+      "quy trình nghiệp vụ"
+    ],
+    "apply change management": [
+      "change management",
+      "ADKAR"
+    ],
+    "analyse the context of an organisation": [
+      "SWOT",
+      "PESTLE",
+      "stakeholder analysis",
+      "business context"
+    ],
+    "align software with system architectures": [
+      "architecture decision records",
+      "ADR",
+      "software architecture",
+      "system architecture"
+    ],
+    "define technology strategy": [
+      "technology roadmap",
+      "tech stack selection",
+      "IT strategy"
+    ],
+    "design for organisational complexity": [
+      "AWS Organizations",
+      "landing zone",
+      "multi-account",
+      "cross-account"
+    ],
+    "optimise choice of ICT solution": [
+      "solution evaluation",
+      "vendor evaluation",
+      "tech stack selection",
+      "proof of concept"
+    ],
+    "procurement of ICT network equipment": [
+      "procurement",
+      "network equipment",
+      "vendor"
+    ],
+    "identify suppliers": [
+      "vendor selection",
+      "vendor",
+      "supplier",
+      "procurement"
+    ],
+    "hardware components suppliers": [
+      "vendor selection",
+      "vendor",
+      "supplier",
+      "procurement"
+    ],
+    "software components suppliers": [
+      "vendor selection",
+      "vendor",
+      "supplier",
+      "procurement"
+    ],
+    "protect ICT devices": [
+      "endpoint protection",
+      "EDR",
+      "antivirus",
+      "MDM",
+      "device hardening"
+    ],
+    "internal risk management policy": [
+      "risk management policy",
+      "ISO 31000",
+      "risk register"
+    ],
+    "advice on security risk management": [
+      "risk assessment",
+      "security consulting",
+      "risk management"
+    ],
+    "comply with legal regulations": [
+      "GDPR",
+      "legal compliance",
+      "compliance",
+      "Nghị định 13/2023"
+    ],
+    "ensure compliance with legal requirements": [
+      "GDPR",
+      "legal compliance",
+      "compliance",
+      "Nghị định 13/2023"
+    ],
+    "identify legal requirements": [
+      "GDPR",
+      "legal compliance",
+      "compliance",
+      "Nghị định 13/2023"
+    ],
+    "develop documentation in accordance with legal requirements": [
+      "compliance documentation",
+      "documentation",
+      "GDPR"
+    ],
+    "ensure adherence to organisational ICT standards": [
+      "ISO 27001",
+      "ITIL",
+      "COBIT",
+      "IT standards"
+    ],
+    "attend to ICT systems quality": [
+      "QA",
+      "quality assurance",
+      "system testing"
+    ],
+    "educate on data confidentiality": [
+      "security awareness",
+      "security training",
+      "data privacy training"
+    ],
+    "estimate duration of work": [
+      "estimation",
+      "effort estimation",
+      "story points",
+      "ước lượng"
+    ],
+    "develop audit plan": [
+      "audit plan",
+      "kế hoạch kiểm toán",
+      "audit program"
+    ],
+    "prepare financial auditing reports": [
+      "audit report",
+      "báo cáo kiểm toán"
+    ],
+    "perform contract compliance audits": [
+      "contract audit",
+      "compliance audit",
+      "SLA review"
+    ],
+    "perform quality audits": [
+      "quality audit",
+      "internal audit",
+      "ISO 9001"
+    ],
+    "control objectives for information and related technology": [
+      "COBIT"
+    ],
+    "quality standards": [
+      "ISO 9001",
+      "ISTQB",
+      "quality standards",
+      "quality assurance"
+    ],
+    "ICT quality policy": [
+      "quality policy",
+      "ISO 9001",
+      "quality management"
+    ],
+    "set quality assurance objectives": [
+      "QA metrics",
+      "quality objectives",
+      "test coverage",
+      "KPI"
+    ],
+    "oversee quality control": [
+      "QC",
+      "quality control",
+      "kiểm soát chất lượng"
+    ],
+    "implement corporate governance": [
+      "IT governance",
+      "COBIT",
+      "corporate governance"
+    ],
+    "incidents and accidents recording": [
+      "incident log",
+      "incident report",
+      "ticket"
+    ],
+    "operational tactics for emergency responses": [
+      "incident response",
+      "playbook",
+      "runbook"
+    ],
+    "present evidence": [
+      "forensic report",
+      "court testimony",
+      "evidence report"
+    ],
+    "manage data for legal matters": [
+      "e-discovery",
+      "chain of custody",
+      "legal hold"
+    ],
+    "information governance compliance": [
+      "information governance",
+      "data governance",
+      "compliance"
+    ],
+    "manage contracts": [
+      "contract management",
+      "SLA",
+      "quản lý hợp đồng"
+    ],
+    "verify formal ICT specifications": [
+      "formal verification",
+      "specification review",
+      "SRS review",
+      "model checking"
+    ],
+    "develop ICT workflow": [
+      "workflow automation",
+      "n8n",
+      "Power Automate",
+      "Airflow",
+      "BPMN"
+    ],
+    "identify ICT user needs": [
+      "user needs",
+      "user research",
+      "requirements gathering"
+    ],
+    "software design methodologies": [
+      "OOAD",
+      "DDD",
+      "domain-driven design",
+      "TDD",
+      "Agile"
+    ],
+    "identify processes for re-engineering": [
+      "business process reengineering",
+      "BPR",
+      "process improvement"
+    ],
+    "review development process of an organisation": [
+      "process improvement",
+      "SDLC",
+      "DevOps maturity",
+      "retrospective"
+    ],
+    "oversee development of software": [
+      "tech lead",
+      "technical lead",
+      "team lead",
+      "code review"
+    ],
+    "hardware platforms": [
+      "x86",
+      "ARM",
+      "server hardware",
+      "hardware"
+    ],
+    "define ICT network design policies": [
+      "network policy",
+      "network design",
+      "VLAN"
+    ],
+    "design ICT hardware placement": [
+      "rack layout",
+      "data center layout",
+      "cabling"
+    ],
+    "install electronic communication equipment": [
+      "network installation",
+      "cabling",
+      "lắp đặt thiết bị mạng"
+    ],
+    "install signal repeaters": [
+      "Wi-Fi",
+      "access point",
+      "repeater",
+      "mesh Wi-Fi"
+    ],
+    "carry out statistical forecasts": [
+      "forecasting",
+      "time series",
+      "dự báo"
+    ],
+    "statistical analysis system software": [
+      "SAS",
+      "SPSS",
+      "Stata",
+      "R"
+    ],
+    "perform resource planning": [
+      "resource planning",
+      "capacity planning"
+    ],
+    "forecast workload": [
+      "capacity planning",
+      "workload forecasting"
+    ],
+    "conduct impact evaluation of ICT processes on business": [
+      "business impact analysis",
+      "BIA"
+    ],
+    "product usage risks analysis": [
+      "risk analysis",
+      "FMEA",
+      "risk assessment"
+    ],
+    "manage staff": [
+      "team lead",
+      "quản lý nhóm",
+      "managed a team",
+      "line manager"
+    ],
+    "train employees": [
+      "conducted training",
+      "onboarding",
+      "đào tạo nội bộ"
+    ],
+    "assist customers": [
+      "customer support",
+      "hỗ trợ khách hàng",
+      "IT support",
+      "helpdesk"
+    ],
+    "compile content": [
+      "content writing",
+      "copywriting",
+      "blog",
+      "viết bài",
+      "biên tập"
+    ],
+    "create content title": [
+      "content writing",
+      "copywriting",
+      "blog",
+      "viết bài",
+      "biên tập"
+    ],
+    "provide written content": [
+      "content writing",
+      "copywriting",
+      "blog",
+      "viết bài",
+      "biên tập"
+    ],
+    "conduct content quality assurance": [
+      "proofreading",
+      "content review",
+      "kiểm duyệt nội dung"
+    ],
+    "manage content metadata": [
+      "metadata",
+      "meta tags",
+      "schema markup"
+    ],
+    "provide multimedia content": [
+      "video",
+      "Canva",
+      "Premiere",
+      "multimedia"
+    ],
+    "integrate content into output media": [
+      "CMS",
+      "WordPress",
+      "content management"
+    ],
+    "manage online content": [
+      "CMS",
+      "WordPress",
+      "content management",
+      "quản trị nội dung"
+    ],
+    "content development processes": [
+      "content workflow",
+      "editorial calendar",
+      "content calendar",
+      "CMS"
+    ],
+    "manage content development projects": [
+      "content calendar",
+      "content plan",
+      "editorial calendar"
+    ],
+    "interactive media": [
+      "interactive prototype",
+      "animation",
+      "motion design",
+      "Lottie"
+    ],
+    "test for behavioural patterns": [
+      "user behavior",
+      "heatmap",
+      "session recording",
+      "eye tracking"
+    ],
+    "industrial software": [
+      "industrial software",
+      "SCADA",
+      "MES",
+      "PLC",
+      "HMI"
+    ],
+    "common aviation safety regulations": [
+      "ICAO",
+      "EASA",
+      "aviation safety"
+    ],
+    "communicate in air traffic services": [
+      "air traffic",
+      "ATC",
+      "ATS"
+    ],
+    "manage flight data communications programme": [
+      "ACARS",
+      "CPDLC",
+      "flight data"
+    ],
+    "monitor communication channels' performance": [
+      "network monitoring",
+      "link monitoring",
+      "SNMP"
+    ],
+    "have computer literacy": [
+      "Microsoft Office",
+      "MS Office",
+      "Excel",
+      "tin học văn phòng"
+    ],
+    "ICT environmental policies": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "ensure compliance with environmental legislation": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "manage environmental impact of operations": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "promote environmental awareness": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "report on environmental issues": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "sustainability consulting": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "sustainable technologies": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "resource-efficient technologies": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "green building standards": [
+      "Green IT",
+      "sustainability",
+      "energy efficiency",
+      "carbon footprint",
+      "ISO 14001",
+      "ESG",
+      "PUE",
+      "LEED"
+    ],
+    "blueprints": [
+      "blueprint",
+      "technical drawing",
+      "bản vẽ kỹ thuật"
+    ],
+    "read standard blueprints": [
+      "blueprint",
+      "technical drawing",
+      "bản vẽ kỹ thuật"
+    ],
+    "set up the controller of a machine": [
+      "CNC",
+      "PLC",
+      "controller setup"
+    ],
+    "use measurement instruments": [
+      "caliper",
+      "micrometer",
+      "CMM"
+    ],
+    "quality and cycle time optimisation": [
+      "cycle time",
+      "OEE",
+      "lean manufacturing"
+    ],
+    "blockchain applications": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "blockchain design patterns": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "design process for blockchain-based systems": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "develop blockchain innovative architectures": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "evaluate blockchain architectures": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "develop blockchain technology": [
+      "blockchain",
+      "distributed ledger",
+      "Ethereum",
+      "Hyperledger"
+    ],
+    "outline blockchain-based identity management": [
+      "DID",
+      "decentralized identity",
+      "self-sovereign identity",
+      "SSI"
+    ],
+    "analyse blockchain use cases": [
+      "blockchain use case",
+      "dApp",
+      "DeFi"
+    ],
+    "data security principles": [
+      "encryption",
+      "cryptography",
+      "data security",
+      "mã hóa"
+    ],
+    "analyse staff capacity": [
+      "staffing plan",
+      "shift scheduling",
+      "workforce planning"
+    ],
+    "give live presentation": [
+      "presentation",
+      "presented",
+      "thuyết trình",
+      "speaker",
+      "demo day"
+    ],
+    "ICT power consumption": [
+      "power consumption",
+      "energy efficiency",
+      "PUE",
+      "low-power"
+    ],
+    "copyright legislation": [
+      "copyright",
+      "bản quyền",
+      "DMCA",
+      "open-source license"
+    ],
+    "manage ICT change request process": [
+      "change request",
+      "CAB",
+      "ITIL",
+      "change management"
+    ],
+    "provide technical training": [
+      "conducted training",
+      "workshop",
+      "onboarding",
+      "đào tạo nội bộ"
+    ],
+    "provide ICT system training": [
+      "conducted training",
+      "workshop",
+      "onboarding",
+      "đào tạo nội bộ"
+    ],
+    "design interaction model": [
+      "interaction design",
+      "user flow",
+      "state machine",
+      "sequence diagram"
+    ],
+    "manage digital documents": [
+      "document management",
+      "SharePoint",
+      "Google Drive",
+      "DMS"
+    ],
+    "manage ICT data classification": [
+      "data classification",
+      "data labeling",
+      "sensitivity labels"
+    ],
+    "marketing analytics": [
+      "marketing analytics",
+      "Google Analytics",
+      "GA4",
+      "campaign analysis",
+      "attribution"
+    ],
+    "operational research": [
+      "operations research",
+      "linear programming",
+      "optimization",
+      "ortools",
+      "quy hoạch tuyến tính"
+    ],
+    "perform market research": [
+      "market research",
+      "nghiên cứu thị trường",
+      "competitor analysis",
+      "survey"
+    ],
+    "research design": [
+      "research design",
+      "experiment design",
+      "A/B testing",
+      "survey design"
+    ],
+    "social network analysis": [
+      "social network analysis",
+      "NetworkX",
+      "graph analysis",
+      "Gephi"
+    ],
+    "analyse pipeline database information": [
+      "data pipeline",
+      "pipeline monitoring",
+      "data lineage"
+    ],
+    "answer incoming calls": [
+      "call center",
+      "hotline",
+      "phone support",
+      "tổng đài"
+    ],
+    "augmented reality": [
+      "augmented reality",
+      "AR",
+      "ARKit",
+      "ARCore",
+      "Vuforia"
+    ],
+    "call quality assurance management": [
+      "call quality",
+      "QA monitoring",
+      "CSAT"
+    ],
+    "compose digital game story": [
+      "game design",
+      "narrative design",
+      "storyboard"
+    ],
+    "create concept of digital game": [
+      "game design",
+      "game concept",
+      "GDD"
+    ],
+    "create game testing software": [
+      "game testing",
+      "test automation",
+      "Unity Test Framework"
+    ],
+    "demonstrate functionality of video games": [
+      "game demo",
+      "gameplay",
+      "playtest"
+    ],
+    "principles of animation": [
+      "animation",
+      "Spine",
+      "keyframe",
+      "Blender"
+    ],
+    "develop virtual game engine": [
+      "Unity",
+      "Unreal Engine",
+      "Godot",
+      "game engine"
+    ],
+    "trigonometry": [
+      "trigonometry",
+      "linear algebra",
+      "vector math",
+      "lượng giác"
+    ],
+    "database quality standards": [
+      "data quality",
+      "database standards",
+      "naming conventions"
+    ],
+    "design digital call to action": [
+      "call to action",
+      "CTA",
+      "landing page",
+      "conversion rate"
+    ],
+    "develop reporting software": [
+      "reporting",
+      "SSRS",
+      "Power BI",
+      "Crystal Reports",
+      "report generator"
+    ],
+    "digital curation": [
+      "digital curation",
+      "digital archive",
+      "metadata",
+      "data curation"
+    ],
+    "digital marketing techniques": [
+      "digital marketing",
+      "Google Ads",
+      "Facebook Ads",
+      "SEO",
+      "SEM"
+    ],
+    "execute email marketing": [
+      "email marketing",
+      "Mailchimp",
+      "newsletter"
+    ],
+    "mobile marketing": [
+      "mobile marketing",
+      "push notification",
+      "ASO",
+      "SMS marketing"
+    ],
+    "plan digital marketing": [
+      "digital marketing plan",
+      "marketing plan",
+      "Google Ads",
+      "Facebook Ads"
+    ],
+    "image formation": [
+      "camera calibration",
+      "image formation",
+      "optics",
+      "pinhole camera"
+    ],
+    "lathe machine parts": [
+      "lathe",
+      "CNC turning",
+      "máy tiện"
+    ],
+    "tend lathe": [
+      "lathe",
+      "CNC turning",
+      "máy tiện"
+    ],
+    "mathematics": [
+      "mathematics",
+      "toán",
+      "linear algebra",
+      "calculus"
+    ],
+    "online moderation techniques": [
+      "moderation",
+      "community management",
+      "content moderation"
+    ],
+    "perform copywriting": [
+      "copywriting",
+      "content writing",
+      "viết bài"
+    ],
+    "proofread text": [
+      "proofreading",
+      "editing",
+      "biên tập"
+    ],
+    "perform escalation procedure": [
+      "escalation",
+      "L1",
+      "L2",
+      "tier 1",
+      "tier 2"
+    ],
+    "prepare licence agreements": [
+      "license agreement",
+      "licensing",
+      "EULA"
+    ],
+    "product data management": [
+      "PDM",
+      "PLM",
+      "product data",
+      "master data"
+    ],
+    "telecom regulations": [
+      "telecom regulations",
+      "viễn thông",
+      "VNTA"
+    ],
+    "usability engineering": [
+      "usability",
+      "usability testing",
+      "UX research"
+    ],
+    "use CAM software": [
+      "CAM",
+      "Mastercam",
+      "Fusion 360",
+      "CNC programming"
+    ],
+    "use computer-aided engineering systems": [
+      "CAE",
+      "ANSYS",
+      "FEA",
+      "simulation"
+    ]
+  }
+}

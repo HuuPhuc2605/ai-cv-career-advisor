@@ -21,6 +21,9 @@ class RuntimeSettings(BaseSettings):
     model_path: str = "../../.local/models/multilingual-e5-small"
     model_cpu_threads: int = Field(default=2, ge=1, le=16)
     jd_related_threshold: float = Field(default=.82, ge=0, le=1)
+    # Retrieved line must beat the CV's next-best line by this cosine margin (calibrated, see
+    # docs/benchmark-plan.md); 0 disables it.
+    jd_related_margin: float = Field(default=.02, ge=0, le=1)
     recovery_interval_seconds: float = Field(default=3, ge=1, le=60)
 
     @model_validator(mode="after")

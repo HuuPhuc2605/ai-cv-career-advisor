@@ -1,0 +1,16 @@
+{
+  "items": 72,
+  "coverage": {
+    "CLAUDE": 72
+  },
+  "pairs": {},
+  "disagreements": [],
+  "pending": [],
+  "goldDistribution": {
+    "met": 25,
+    "partial": 14,
+    "not_evidenced": 33
+  },
+  "protocol": "llm-silver",
+  "casesSha256": "5696cfa6c52f9ca67a2dc874f9121c29c27ddcf95bf28ddf4d1e8e391a8ebc21"
+}

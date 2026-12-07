@@ -140,9 +140,9 @@
 .match-score-panel h2 { font-size: 30px; line-height: 1.4; margin: 12px 0; }
 .match-score-panel > div:first-child > p { font-size: 13px; }
 .match-score { background: none; padding: 0; display: grid; justify-items: center; gap: 10px; }
-.match-score-ring { display: grid; place-items: center; width: 138px; height: 138px; border-radius: 50%; background: conic-gradient(var(--primary) var(--score-angle), var(--surface-alt) 0); position: relative; isolation: isolate; }
-.match-score-ring::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface); z-index: -1; }
-.match-score strong { display: grid; font-size: 38px; line-height: 1.1; font-family: var(--font-headline); }
+.match-score-ring { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: conic-gradient(var(--primary) var(--score-angle), var(--surface-alt) 0); position: relative; isolation: isolate; }
+.match-score-ring::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--surface); z-index: -1; }
+.match-score strong { display: grid; font-size: 28px; line-height: 1.1; font-family: var(--font-headline); }
 .match-score strong > span { font: 11px Inter, sans-serif; margin-top: 6px; }
 .match-score p { margin: 0; font-size: 11px; }
 .match-score-disclaimer { font-size: 11px; padding-top: 16px; border-top: 1px solid var(--line); }

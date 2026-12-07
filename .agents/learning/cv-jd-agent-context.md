@@ -298,6 +298,8 @@ Baseline và mô hình tinh chỉnh dùng cùng tập test. Kiểm thử thêm q
 | Lưu/xóa CV, consent riêng cho training | Chỉ phiên; chỉ dữ liệu giả lập | Cho xem lại và bảo vệ quyền người dùng |
 | Demo nhỏ, không OCR | Pilot rộng, có OCR | Phù hợp thời gian/tài nguyên |
 | Hai nhiệm vụ với đánh giá riêng | Huấn luyện một nhiệm vụ | Chứng minh đóng góp từng mô hình |
+| RAG trên kho tri thức nghề nghiệp offline đã duyệt | Fine-tune LLM/scrape CV tự do | Đo được grounding so với baseline; truy xuất không làm model tự học; CV chỉ dùng khi có quyền/consent |
+| Benchmark Matcher có người gán nhãn trước, fine-tune E5 sau | Thêm tính năng mới; tự train LLM/agent | Hệ thống đã đủ rộng; thiếu số liệu chất lượng; E5-small fine-tune được trên GPU miễn phí và so sánh được trên cùng tập test |
 
 ## 10. Rủi ro và việc còn mở
 
@@ -816,3 +818,150 @@ The authenticated screens share the approved CVision light direction: a pale blu
 
 ## Dự án nổi bật từ repo — 2026-10-21
 
+## RAG tri thức nghề nghiệp — phạm vi nghiên cứu ngày 2026-12-04
+
+Repo đã tích hợp Gemini cho Parser/Advisor và multilingual-E5 cục bộ cho Matcher;
+đây là inference bằng model có sẵn, không phải tự huấn luyện LLM. Độ rộng hệ thống
+đã đáng kể; khoảng trống khóa luận là dữ liệu có quyền sử dụng và đánh giá độc lập.
+Hướng nghiên cứu được chọn là so sánh Advisor Gemini hiện tại với RAG trên corpus
+nghề nghiệp/tin tuyển dụng offline đã duyệt, đo retrieval, grounding, chất lượng
+tư vấn song ngữ và độ trễ. RAG không cập nhật trọng số model; fine-tune chỉ cân
+nhắc nếu có dữ liệu hợp lệ và đủ điều kiện đánh giá.
+
+Không crawl CV người thật tùy tiện. CV chỉ dùng nếu license hoặc consent cho phép
+riêng nghiên cứu; nếu chưa có thì dùng mẫu synthetic có người rà soát. JD cụ thể
+vẫn là nguồn yêu cầu chính, RAG không thêm tiêu chí hay thay score Matcher. Hiện
+có prototype offline xác thực JSONL, snapshot hash, lexical retrieval và Recall@k/MRR.
+Đường RAG đã nối với Advisor/UI citations nhưng mặc định tắt bằng
+`ADVISOR_RAG_ENABLED=false`; chỉ general/CV/career_reference, không dùng cho JD
+cụ thể, bằng chứng CV hay GitHub. O*NET 31.0 CC BY 4.0 được tải cục bộ; ứng viên
+nháp hiện ánh xạ 4 nhãn frontend sang 2 nghề Job Zone 1–3, chưa được duyệt và chưa
+đánh giá. Dữ liệu là tiếng Anh/thị trường Hoa Kỳ, không phải chuẩn tuyển dụng Việt
+Nam; không fine-tune hoặc thu thập CV thật. Chi tiết và nguồn tham khảo:
+[career-knowledge-rag-design.md](../../architecture/career-knowledge-rag-design.md).
+
+Trạng thái 2026-12-06: ghi chú này chỉ có ở bản local trước khi đồng bộ GitHub; prototype,
+cờ `ADVISOR_RAG_ENABLED`, thư mục `research/` và `architecture/career-knowledge-rag-design.md`
+không có trong repo local lẫn `origin/main`. Coi là hướng đã cân nhắc, chưa phải code hiện có.
+
+## Benchmark Matcher có người gán nhãn — 2026-12-06
+
+Người dùng chọn đào sâu thay vì mở rộng tính năng: bước 1 xây benchmark CV–JD có hai
+người gán nhãn độc lập, bước 2 fine-tune multilingual-E5-small và so sánh trên cùng
+tập test. Không tự train LLM/agent. Matcher v3 quyết định `met` bằng luật; E5 chỉ truy
+xuất đoạn liên quan, nên đo riêng phân loại (macro-F1, κ, tỷ lệ met sai, evidence hit) và
+truy xuất dòng dẫn chứng (Recall@1/3, MRR); bootstrap theo CV, so cặp với
+`matcher-v3@e5-base`. Gold có `basis` explicit/implied để báo cáo hai góc nhìn lenient/strict.
+Đơn vị dẫn chứng là dòng CV `<sourceId>#L<n>`. Chia dev/test theo family; nhãn LLM không
+làm gold; `anonymized-real` cần `--allow-real` và không vào Git. Script nằm ở
+`services/5.matching_gap-analysis/scripts/bench/` cạnh `evaluate_matching.py` vì gọi lõi
+runtime; bộ 16+10 ca cũ giữ làm regression. Chưa có dữ liệu dev/test, chưa có người gán
+nhãn thứ hai, chưa chạy với E5 thật. Kế hoạch và hướng dẫn:
+`services/5.matching_gap-analysis/docs/benchmark-plan.md`, `benchmark-labeling-guideline.md`.
+
+Cập nhật cùng ngày: thêm hệ truy xuất `hybrid@<encoder>` (BM25 + E5, RRF k=60) chỉ để so sánh
+offline, cờ `--rules-only` (matcher không E5, `met` giống runtime) và `robustness.py` (thử độ
+bền không cần nhãn: đảo dòng, dòng nhiễu, bỏ dấu, phủ định dòng dẫn chứng). Lượt đầu trên 30 CV:
+bất biến/phủ định đạt, riêng bỏ dấu đổi 5–7% item vì `denied()` không nhận phủ định tiếng Việt
+không dấu. Chưa sửa runtime vì đổi kết quả chấm, cần phiên bản rubric mới và người dùng đồng ý.
+
+Người dùng xác nhận chỉ có một người gán nhãn (2026-12-06). Quy trình đổi sang một người +
+test–retest: A1 gán toàn bộ, sau ≥7 ngày A1R gán lại 20 item cố định (`annotate.py --sample`),
+`agreement.py --primary A1` tính κ nội bộ, item lệch tự phân xử ADJ có ghi chú. Gold ghi
+`protocol: single-annotator-retest`; luận văn phải nêu đây là bằng chứng yếu hơn κ hai người.
+Claude không gán nhãn gold thay người dùng (tác giả case, và LLM là hệ được so sánh).
+
+Người dùng yêu cầu Claude gán pilot thay (2026-12-06). Đã gán dưới tên `CLAUDE`
+(`annotations/dev.CLAUDE.jsonl`), gold `dev.silver.gold.json` có `protocol: llm-silver`
+(`agreement.py --silver`); `evaluate.py` in cảnh báo silver trên báo cáo. Không ghi là A1, không
+báo cáo như nhãn người. Silver chỉ để chạy thử quy trình và định hướng sửa luật; kết quả chính
+thức vẫn cần người gán. Lượt đầu (`--rules-only`): v3 P(met) 0.80 nhưng R(met) 0.13; yếu ở
+degree/soft/single/OR; keyword macro-F1 0.41 > v3 0.34.
+
+Ứng viên rubric `condition-evidence-v3.1` (2026-12-06, người dùng đồng ý): module riêng
+`requirement_verifier_v31.py`/`jd_matcher_v31.py`; runtime vẫn v3, `JdMatcher` chỉ thêm thuộc tính
+lớp để lớp con thay luật. Gán silver đợt 2 trước khi viết luật, sửa luật chỉ theo pilot. Đợt 2 giữ
+riêng (rules-only, silver): macro-F1 v3 0.354 → v3.1 0.630, R(met) 0.16 → 0.65, met sai 0%; thử
+độ bền 0%. Chưa rollout: cần nhãn người, E5 thật, test chưa nhìn, cập nhật danh sách scoreVersion
+frontend và import `app/jd_main.py`. Chi tiết `docs/benchmark-plan.md`.
+
+E5 thật (2026-12-06): môi trường đánh giá `C:\cvision-bench` (venv Python 3.11 + model pin, ngoài
+OneDrive, không trong repo). v3.1 khóa ngưỡng related 0.87 (chọn trên pilot); runtime v3 giữ 0.82.
+Đợt 2 silver: v3@e5 0.339 → v3.1@e5 0.675 macro-F1, met sai 0%. Hybrid BM25+E5 kém E5 thuần
+(R@1 0.678 vs 0.800) nên không tích hợp. Cosine E5 nhạy với dấu (7.3% đổi partial/not_evidenced).
+Script bench phải chạy được trên Python 3.11 (không dùng f-string lồng cùng loại nháy).
+
+Giải thích kết quả (2026-12-06, người dùng đồng ý): `RequirementResult` thêm trường tùy chọn
+`gap/gapDetail/basis/basisDetail` (chỉ v3.1 điền; v3 runtime trả null), hợp đồng ở
+`services/5.matching_gap-analysis/architecture/05-matcher-gap-contract.md`. Frontend
+`MatchingResults` sắp yêu cầu bắt buộc chưa đạt lên đầu, hiện "Còn thiếu/Chưa đủ số năm/…" và
+"Suy ra từ CV", thêm `condition-evidence-v3.1` vào danh sách scoreVersion; Advisor đưa các trường
+này vào ngữ cảnh match. Qualifier tiếng Việt so theo cụm ("triển khai"), không theo âm tiết.
+Kiểm chứng: Matcher 102, Advisor 48/2 skip, frontend 23 unit + build, e2e matching 9/10; test
+390px "Chế độ tối" hỏng sẵn trên code gốc (nút không hiện ở mobile), không do thay đổi này.
+
+Nối Matcher → Advisor (2026-12-06): mỗi yêu cầu chưa `met` có nút "Hỏi Tư vấn AI cách bổ sung".
+`CvWorkspacePage.askAdvisor` tạo phiên chat `context {kind:'matching', taskId}` (tiêu đề "Bổ sung: …"),
+chuyển sang tab Tư vấn AI và điền sẵn câu hỏi do `advisorQuestion()` soạn (yêu cầu + mức/khoảng trống,
+chỉ dựa trên kinh nghiệm thật). Người dùng tự bấm gửi; không gửi tự động. `LiveChatPanel` nhận
+`initialQuestion`, key gắn `chatId` để mount lại đúng phiên. Khung điểm ưu tiên dòng tóm tắt
+"X/Y yêu cầu có bằng chứng đáp ứng · Z yêu cầu bắt buộc còn thiếu"; vòng điểm thu từ 138px xuống 104px.
+E2E chạy trên `vite preview` nên phải `npm run build` trước khi chạy Playwright. Spec
+`advisor.spec.ts` (nút "Tư vấn AI") hỏng sẵn trên code gốc, không do thay đổi này.
+Sửa 2 lỗi e2e có sẵn (2026-12-07): (1) `workspace-refresh.css` ẩn hẳn nút giao diện ở ≤550px nên mobile
+không đổi được sáng/tối; nay hiện dạng chỉ icon (nhãn truy cập giữ "Chế độ tối"). (2) `advisor.spec.ts`
+cập nhật theo điều hướng hiện tại: nav "Lịch sử tư vấn AI" → tab "Tư vấn AI". E2E matching + advisor: 20/20.
+
+Dẫn chứng không liên quan (2026-12-07, người dùng đồng ý mục 1, 2, 5): runtime rubric
+`condition-evidence-v3.0.1` loại dòng liên hệ/định danh khỏi truy xuất và xác minh
+(`app/services/passage_filter.py`, dùng thêm `name`/`contact` của Parser nếu có), thêm
+`evidenceKind` verified/related; frontend gọi đoạn `related` là "Đoạn có thể liên quan (chưa xác
+minh)" và bỏ glyph icon font khi hiển thị. Partial vẫn nghĩa "liên quan nhưng chưa đủ" theo thiết kế
+nhãn. Ngưỡng tương đối (z-score/margin) để sau khi có nhãn người. Docker: Matcher dựng bằng
+Dockerfile chỉ chép `app/` lên image đang chạy (giữ model, không chép model vào OneDrive), image cũ
+tag `cvision-matcher:pre-v3.0.1` để quay lại. Kiểm chứng: Matcher 126 PASS, frontend 23 unit/build,
+e2e matching+advisor+history 22/22; các spec github/parser/repo-preparation/ui-review/
+workspace-design hỏng 17/20 cả trên code gốc (lỗi có sẵn, chưa sửa).
+
+Ngưỡng tương đối (2026-12-07, người dùng yêu cầu Claude gán nhãn): đợt 3 "ca khó" 12 CV/72 item silver
+(`build_batch3.py`, nhãn viết trước khi chạy hệ thống), hiệu chỉnh trên pilot+đợt 2 bằng
+`calibrate_relative.py`. Runtime `condition-evidence-v3.0.2`: bỏ tiêu đề mục, margin 0.02
+(`JD_RELATED_MARGIN`); đợt 3 macro-F1 0.242 → 0.386, điểm không đổi. Đánh đổi: bỏ dấu đổi
+partial↔not_evidenced 18.2%. Luật tiêu đề xuất phát từ lỗi đợt 3 (đã ghi rõ). Docker Matcher đã
+cập nhật; image `cvision-matcher:pre-v3.0.1` để quay lại. Vẫn là nhãn silver, cần người gán xác nhận.
+
+## Lọc tiêu chí nghề ESCO — 2026-12-07
+
+Người dùng yêu cầu lọc yêu cầu không phù hợp thực tế nghề. Bảng nguồn giữ nguyên; quy tắc có lý do
+trong `services/5.matching_gap-analysis/catalog/career_curation.json` (`it-vn-curation-2026-12-07`),
+áp dụng khi `sync_career_catalog.py` dựng snapshot (`--dry-run --report` chỉ đọc). 83 nghề chia 12 nhóm;
+công nghệ ngoài nhóm bị loại, cùng RDF/SPARQL (trừ knowledge engineer), nghiên cứu học thuật (trừ
+computer scientist/ICT research consultant), quản lý nhân sự (trừ nghề quản lý), miền ngoài ICT và mục
+riêng từng nghề (vd. technical drawings cho software developer, Joomla cho web developer). Dry-run:
+5322 → 3772 liên kết (loại 1550, 90 ESSENTIAL), 73 nghề sẽ có version mới. Báo cáo
+`services/5.matching_gap-analysis/docs/career-curation-report.md`. Đo E5 trên 12 CV synthetic: điểm vẫn
+gần 0 vì nhãn ESCO trừu tượng hiếm khi qua luật xác minh; lọc giảm nhiễu/mandatory gaps, không sửa
+được giới hạn đó. Người dùng xác nhận Admin active duy nhất là tài khoản của họ; đã publish 73
+version mới (v2) qua RPC audit, catalog phục vụ 83 nghề/3772 yêu cầu, dry-run lại không còn thay đổi.
+
+## Nhãn tiêu chí nghề cụ thể + v3.0.3 — 2026-12-07
+
+Người dùng yêu cầu thay nhãn ESCO trừu tượng bằng nhãn hợp lý hơn. Bộ xác minh chỉ cho met khi mọi từ
+của nhãn là kỹ năng khai báo, nên nhãn mới là danh sách từ khóa CV nối "or" (không "and", không từ đổi
+loại/bắt buộc), `services/5.matching_gap-analysis/catalog/career_labels.json`; 485 nhãn, 2971/3772 tiêu chí,
+336 kỹ năng mềm giữ nguyên. Phát hiện từ khóa lồng ("CSS" trong "LESS CSS") gây met sai → runtime
+`condition-evidence-v3.0.3` khớp tên dài nhất; benchmark JD đợt 1–3 không đổi; v3.1 giữ quy tắc cũ.
+Đo 20 CV synthetic: software developer trung vị 1.8 → 9.6, met 0.9 → 5.7. Docker Matcher rebuild
+(`cvision-matcher:pre-v3.0.3` để quay lại), frontend nhận v3.0.3; đã publish 83 nghề (v2/v3). Matcher cloud
+nếu còn v3.0.2 sẽ gặp met sai do từ khóa lồng — cần deploy v3.0.3 trước khi dùng catalog mới ở cloud.
+
+## Bỏ/thay yêu cầu bắt buộc mơ hồ — 2026-12-07
+
+Người dùng yêu cầu xóa hoặc thay required mơ hồ. Quy tắc `vague-soft-skill` (curation
+`it-vn-curation-2026-12-07b`) loại 109 kỹ năng mềm/chính sách/chiến lược không kiểm chứng được từ CV (cả
+ESSENTIAL lẫn OPTIONAL của cùng kỹ năng); 132 kỹ năng khác được gắn từ khóa (labels `…-07b`: nghiên cứu,
+xuất bản, ngoại ngữ, audit, chất lượng, pháp lý, green IT, nội dung web, blockchain…). Không còn ESSENTIAL
+nào giữ nhãn ESCO mơ hồ; 95 kỹ năng OPTIONAL (142 liên kết) vẫn giữ nhãn ESCO. Catalog 3425 liên kết,
+3283 có nhãn cụ thể; đã publish 83 nghề, dry-run không còn khác biệt. Không đổi code Matcher.
+Tiếp theo (curation/labels `…-07c`): 95 kỹ năng OPTIONAL còn lại — 48 bỏ (mềm/không đúng nghề), 47 gắn từ
+khóa. Catalog 3352 liên kết, 100% có nhãn cụ thể; đã publish 83 nghề, dry-run không còn khác biệt.

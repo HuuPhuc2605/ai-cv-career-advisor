@@ -1,0 +1,2412 @@
+{
+  "version": "cvjd-bench-dev-batch2-v0.1",
+  "split": "dev",
+  "cases": [
+    {
+      "id": "b2-be-vi-02",
+      "family": "b2-backend-dotnet",
+      "language": "vi",
+      "domain": "backend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "level",
+        "single",
+        "or",
+        "single",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "C#",
+          "ASP.NET Core",
+          "Entity Framework",
+          "SQL Server",
+          "Git",
+          "xUnit",
+          "Python"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên K — Lập trình viên .NET\nEmail: ungvien.k@example.com\nKỹ năng: C#, ASP.NET Core, Entity Framework, SQL Server, Git\nKinh nghiệm: Lập trình viên .NET tại công ty T (08/2023 – 11/2025)\n- Phát triển Web API cho hệ thống quản lý kho bằng ASP.NET Core.\n- Tối ưu truy vấn SQL Server, giảm thời gian báo cáo từ 40 giây xuống 6 giây.\n- Viết unit test bằng xUnit, độ phủ khoảng 70%.\nCó 2 năm kinh nghiệm C#.\nDự án cá nhân: bot Telegram nhắc lịch học viết bằng Python.\nTốt nghiệp cử nhân Công nghệ thông tin năm 2023."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "C#",
+          "ASP.NET Core",
+          "Entity Framework",
+          "SQL Server",
+          "Azure",
+          "AWS",
+          "microservices",
+          "unit test"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có từ 2 năm kinh nghiệm C# trở lên\n- Thành thạo ASP.NET Core và Entity Framework\n- Có kinh nghiệm tối ưu cơ sở dữ liệu SQL Server\n- Biết Azure hoặc AWS\n- Có kinh nghiệm viết unit test\n- Hiểu biết về microservices là lợi thế"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có từ 2 năm kinh nghiệm C# trở lên",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có từ 2 năm kinh nghiệm C# trở lên"
+              }
+            ]
+          },
+          {
+            "description": "Thành thạo ASP.NET Core và Entity Framework",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Thành thạo ASP.NET Core và Entity Framework"
+              }
+            ]
+          },
+          {
+            "description": "Có kinh nghiệm tối ưu cơ sở dữ liệu SQL Server",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm tối ưu cơ sở dữ liệu SQL Server"
+              }
+            ]
+          },
+          {
+            "description": "Biết Azure hoặc AWS",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết Azure hoặc AWS"
+              }
+            ]
+          },
+          {
+            "description": "Có kinh nghiệm viết unit test",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm viết unit test"
+              }
+            ]
+          },
+          {
+            "description": "Hiểu biết về microservices là lợi thế",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Hiểu biết về microservices là lợi thế"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-be-en-02",
+      "family": "b2-backend-go",
+      "language": "en",
+      "domain": "backend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "level",
+        "or",
+        "and",
+        "single",
+        "degree",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Go",
+          "gRPC",
+          "PostgreSQL",
+          "Redis",
+          "Kafka",
+          "Docker",
+          "PHP",
+          "Laravel"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate L — Backend Engineer\nSkills: Go, gRPC, PostgreSQL, Redis, Kafka, Docker\nSoftware Engineer, Company S (Mar 2022 – Present)\n- Built payment reconciliation services in Go handling 2 million transactions per day.\n- Designed gRPC APIs between 6 internal services.\n- Introduced Redis caching, cutting p95 latency by 35%.\n- Joined the on-call rotation for production incidents.\n3 years of Go experience.\nPreviously: 1 year of PHP (Laravel) at a web agency.\nB.Eng. in Computer Engineering (2021)"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Go",
+          "Kafka",
+          "RabbitMQ",
+          "PostgreSQL",
+          "Redis",
+          "Kubernetes"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- 4+ years of backend experience\n- Strong Go skills\n- Experience with message queues such as Kafka or RabbitMQ\n- PostgreSQL and Redis\n- Experience with Kubernetes\n- Bachelor's degree in Computer Science or Computer Engineering\n- Production support experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "4+ years of backend experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "4+ years of backend experience"
+              }
+            ]
+          },
+          {
+            "description": "Strong Go skills",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Strong Go skills"
+              }
+            ]
+          },
+          {
+            "description": "Experience with message queues such as Kafka or RabbitMQ",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with message queues such as Kafka or RabbitMQ"
+              }
+            ]
+          },
+          {
+            "description": "PostgreSQL and Redis",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "PostgreSQL and Redis"
+              }
+            ]
+          },
+          {
+            "description": "Experience with Kubernetes",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with Kubernetes"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in Computer Science or Computer Engineering",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in Computer Science or Computer Engineering"
+              }
+            ]
+          },
+          {
+            "description": "Production support experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Production support experience"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-be-vi-03",
+      "family": "b2-backend-php",
+      "language": "vi",
+      "domain": "backend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "single",
+        "or",
+        "single",
+        "degree",
+        "single",
+        "and"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "PHP",
+          "Laravel",
+          "MySQL",
+          "jQuery",
+          "Bootstrap",
+          "Vue.js",
+          "VNPay",
+          "MoMo"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên M — PHP Developer\nKỹ năng: PHP, Laravel, MySQL, jQuery, Bootstrap\nKinh nghiệm: Lập trình viên PHP tại công ty R (01/2024 – 09/2025)\n- Phát triển website thương mại điện tử bằng Laravel, hơn 10.000 đơn hàng mỗi tháng.\n- Tích hợp cổng thanh toán VNPay và MoMo.\n- Viết RESTful API cho ứng dụng di động của khách hàng.\nBiết cơ bản Vue.js.\nKhông có kinh nghiệm với Docker.\nCao đẳng Công nghệ thông tin, tốt nghiệp 2023."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Laravel",
+          "Vue.js",
+          "React",
+          "Docker",
+          "RESTful API",
+          "MySQL",
+          "Redis"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có kinh nghiệm Laravel từ 1 năm\n- Từng tích hợp cổng thanh toán\n- Biết Vue.js hoặc React\n- Sử dụng Docker trong phát triển\n- Tốt nghiệp đại học ngành CNTT\n- Thiết kế RESTful API\n- MySQL và Redis"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có kinh nghiệm Laravel từ 1 năm",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm Laravel từ 1 năm"
+              }
+            ]
+          },
+          {
+            "description": "Từng tích hợp cổng thanh toán",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Từng tích hợp cổng thanh toán"
+              }
+            ]
+          },
+          {
+            "description": "Biết Vue.js hoặc React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết Vue.js hoặc React"
+              }
+            ]
+          },
+          {
+            "description": "Sử dụng Docker trong phát triển",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sử dụng Docker trong phát triển"
+              }
+            ]
+          },
+          {
+            "description": "Tốt nghiệp đại học ngành CNTT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Tốt nghiệp đại học ngành CNTT"
+              }
+            ]
+          },
+          {
+            "description": "Thiết kế RESTful API",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Thiết kế RESTful API"
+              }
+            ]
+          },
+          {
+            "description": "MySQL và Redis",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "MySQL và Redis"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-be-en-03",
+      "family": "b2-backend-django",
+      "language": "en",
+      "domain": "backend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "mixed",
+        "or",
+        "single",
+        "single",
+        "years",
+        "soft",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Python",
+          "Django",
+          "Django REST Framework",
+          "Celery",
+          "PostgreSQL",
+          "AWS",
+          "FastAPI"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate N — Python Developer\nSkills: Python, Django, Django REST Framework, Celery, PostgreSQL, AWS\nBackend Developer Intern, Company Q (Jun 2025 – Nov 2025)\n- Added REST endpoints with Django REST Framework for a booking platform.\n- Moved report generation to Celery background tasks.\n- Deployed the staging environment on AWS Elastic Beanstalk.\nHackathon 2024: second prize for a FastAPI-based chatbot.\nVolunteer: taught basic programming to high school students.\nB.Sc. Computer Science, expected 2026."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python",
+          "Django",
+          "Flask",
+          "Celery",
+          "RQ",
+          "Docker",
+          "AWS",
+          "FastAPI"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Python with Django or Flask\n- Asynchronous task processing (Celery or RQ)\n- Experience with Docker\n- Cloud deployment on AWS\n- 1 year of professional Python experience\n- Mentoring or teaching ability\n- FastAPI experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python with Django or Flask",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python with Django or Flask"
+              }
+            ]
+          },
+          {
+            "description": "Asynchronous task processing (Celery or RQ)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Asynchronous task processing (Celery or RQ)"
+              }
+            ]
+          },
+          {
+            "description": "Experience with Docker",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with Docker"
+              }
+            ]
+          },
+          {
+            "description": "Cloud deployment on AWS",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Cloud deployment on AWS"
+              }
+            ]
+          },
+          {
+            "description": "1 year of professional Python experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "1 year of professional Python experience"
+              }
+            ]
+          },
+          {
+            "description": "Mentoring or teaching ability",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Mentoring or teaching ability"
+              }
+            ]
+          },
+          {
+            "description": "FastAPI experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "FastAPI experience"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-fe-vi-02",
+      "family": "b2-frontend-angular",
+      "language": "vi",
+      "domain": "frontend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "level",
+        "single",
+        "single",
+        "single",
+        "or",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Angular",
+          "TypeScript",
+          "RxJS",
+          "SCSS",
+          "Git",
+          "Figma",
+          "React"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên O — Frontend Developer\nKỹ năng: Angular, TypeScript, RxJS, SCSS, Git\nKinh nghiệm: Frontend Developer tại công ty P (05/2023 – 12/2025)\n- Xây dựng hệ thống quản trị nội bộ bằng Angular 15, hơn 40 màn hình.\n- Chuyển các component cũ sang standalone component.\n- Phối hợp với designer qua Figma để triển khai giao diện.\n- Cải thiện điểm Lighthouse performance từ 58 lên 87.\nCó 2 năm kinh nghiệm Angular.\nTừng làm một dự án nhỏ bằng React trong khóa học online.\nTốt nghiệp kỹ sư Kỹ thuật phần mềm năm 2023."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Angular",
+          "TypeScript",
+          "RxJS",
+          "React",
+          "Figma",
+          "Jasmine",
+          "Jest"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có ít nhất 2 năm kinh nghiệm Angular\n- Thành thạo TypeScript và RxJS\n- Có kinh nghiệm tối ưu hiệu năng web\n- Biết React là một lợi thế\n- Làm việc với Figma\n- Kinh nghiệm viết unit test với Jasmine hoặc Jest\n- Tốt nghiệp đại học ngành Kỹ thuật phần mềm hoặc CNTT"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có ít nhất 2 năm kinh nghiệm Angular",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có ít nhất 2 năm kinh nghiệm Angular"
+              }
+            ]
+          },
+          {
+            "description": "Thành thạo TypeScript và RxJS",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Thành thạo TypeScript và RxJS"
+              }
+            ]
+          },
+          {
+            "description": "Có kinh nghiệm tối ưu hiệu năng web",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm tối ưu hiệu năng web"
+              }
+            ]
+          },
+          {
+            "description": "Biết React là một lợi thế",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết React là một lợi thế"
+              }
+            ]
+          },
+          {
+            "description": "Làm việc với Figma",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Làm việc với Figma"
+              }
+            ]
+          },
+          {
+            "description": "Kinh nghiệm viết unit test với Jasmine hoặc Jest",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm viết unit test với Jasmine hoặc Jest"
+              }
+            ]
+          },
+          {
+            "description": "Tốt nghiệp đại học ngành Kỹ thuật phần mềm hoặc CNTT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Tốt nghiệp đại học ngành Kỹ thuật phần mềm hoặc CNTT"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-fe-en-02",
+      "family": "b2-frontend-vue",
+      "language": "en",
+      "domain": "frontend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "or",
+        "single",
+        "single",
+        "or",
+        "degree",
+        "years",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "Vue 3",
+          "Pinia",
+          "Vite"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate R — Junior Web Developer\nSkills: HTML, CSS, JavaScript, Vue 3, Pinia, Vite\nFreelance projects (2024 – 2025)\n- Built landing pages for 5 local businesses using Vue 3 and Vite.\n- Implemented a multi-step booking form with client-side validation.\nBootcamp: 12-week full-stack web development course (2024).\nBasic accessibility knowledge: semantic HTML and ARIA labels.\nI have not worked with TypeScript yet.\nNo university degree."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Vue.js",
+          "React",
+          "TypeScript",
+          "WCAG",
+          "Pinia",
+          "Vuex",
+          "Redux"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Vue.js or React\n- TypeScript\n- Web accessibility (WCAG)\n- State management with Pinia, Vuex or Redux\n- Bachelor's degree in IT\n- 1+ year of commercial experience\n- Responsive web design"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Vue.js or React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Vue.js or React"
+              }
+            ]
+          },
+          {
+            "description": "TypeScript",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "TypeScript"
+              }
+            ]
+          },
+          {
+            "description": "Web accessibility (WCAG)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Web accessibility (WCAG)"
+              }
+            ]
+          },
+          {
+            "description": "State management with Pinia, Vuex or Redux",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "State management with Pinia, Vuex or Redux"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in IT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in IT"
+              }
+            ]
+          },
+          {
+            "description": "1+ year of commercial experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "1+ year of commercial experience"
+              }
+            ]
+          },
+          {
+            "description": "Responsive web design",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Responsive web design"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-mobile-en-02",
+      "family": "b2-mobile-react-native",
+      "language": "en",
+      "domain": "mobile",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "and",
+        "or",
+        "single",
+        "single",
+        "level",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "React Native",
+          "JavaScript",
+          "TypeScript",
+          "Expo",
+          "Redux",
+          "Firebase",
+          "Swift",
+          "HealthKit"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate S — Mobile Developer\nSkills: React Native, JavaScript, TypeScript, Expo, Redux, Firebase\nMobile Developer, Company N (Feb 2023 – Oct 2025)\n- Shipped a fitness tracking app to both the App Store and Google Play (50k+ downloads).\n- Implemented push notifications with Firebase Cloud Messaging.\n- Wrote native modules in Swift for HealthKit integration.\n- Set up over-the-air updates with Expo EAS.\n2.5 years of React Native experience.\nBachelor of Computer Science (2022)"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React Native",
+          "App Store",
+          "Google Play",
+          "Swift",
+          "Kotlin",
+          "GraphQL"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- 2+ years of React Native\n- Published apps on the App Store and Google Play\n- Native iOS (Swift) or Android (Kotlin) knowledge\n- Experience with GraphQL\n- Push notifications\n- Expert in mobile performance optimization\n- Bachelor's degree in Computer Science"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "2+ years of React Native",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "2+ years of React Native"
+              }
+            ]
+          },
+          {
+            "description": "Published apps on the App Store and Google Play",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Published apps on the App Store and Google Play"
+              }
+            ]
+          },
+          {
+            "description": "Native iOS (Swift) or Android (Kotlin) knowledge",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Native iOS (Swift) or Android (Kotlin) knowledge"
+              }
+            ]
+          },
+          {
+            "description": "Experience with GraphQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with GraphQL"
+              }
+            ]
+          },
+          {
+            "description": "Push notifications",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Push notifications"
+              }
+            ]
+          },
+          {
+            "description": "Expert in mobile performance optimization",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Expert in mobile performance optimization"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in Computer Science",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in Computer Science"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-mobile-vi-02",
+      "family": "b2-mobile-android",
+      "language": "vi",
+      "domain": "mobile",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "single",
+        "or",
+        "single",
+        "and",
+        "years",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Kotlin",
+          "Java",
+          "Jetpack Compose",
+          "Room",
+          "Retrofit",
+          "MVVM"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên T — Android Developer\nKỹ năng: Kotlin, Java, Jetpack Compose, Room, Retrofit\nDự án: Ứng dụng quản lý chi tiêu (cá nhân, 2025)\n- Viết bằng Kotlin và Jetpack Compose, lưu dữ liệu với Room.\n- Gọi API tỷ giá bằng Retrofit.\nThực tập Android tại công ty M (06/2025 – 09/2025): sửa lỗi giao diện và viết màn hình cài đặt.\nÁp dụng kiến trúc MVVM trong cả hai dự án.\nChưa từng đưa ứng dụng lên Google Play.\nSinh viên năm cuối ngành Khoa học máy tính."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Android",
+          "Kotlin",
+          "MVVM",
+          "MVI",
+          "Google Play",
+          "Jetpack Compose",
+          "Coroutines"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Lập trình Android bằng Kotlin\n- Hiểu kiến trúc MVVM hoặc MVI\n- Có ứng dụng đã phát hành trên Google Play\n- Kinh nghiệm Jetpack Compose và Coroutines\n- Có 1 năm kinh nghiệm Android\n- Sinh viên năm cuối hoặc đã tốt nghiệp ngành CNTT hoặc Khoa học máy tính"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Lập trình Android bằng Kotlin",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Lập trình Android bằng Kotlin"
+              }
+            ]
+          },
+          {
+            "description": "Hiểu kiến trúc MVVM hoặc MVI",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Hiểu kiến trúc MVVM hoặc MVI"
+              }
+            ]
+          },
+          {
+            "description": "Có ứng dụng đã phát hành trên Google Play",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có ứng dụng đã phát hành trên Google Play"
+              }
+            ]
+          },
+          {
+            "description": "Kinh nghiệm Jetpack Compose và Coroutines",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm Jetpack Compose và Coroutines"
+              }
+            ]
+          },
+          {
+            "description": "Có 1 năm kinh nghiệm Android",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 1 năm kinh nghiệm Android"
+              }
+            ]
+          },
+          {
+            "description": "Sinh viên năm cuối hoặc đã tốt nghiệp ngành CNTT hoặc Khoa học máy tính",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sinh viên năm cuối hoặc đã tốt nghiệp ngành CNTT hoặc Khoa học máy tính"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-data-en-02",
+      "family": "b2-data-engineer",
+      "language": "en",
+      "domain": "data",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "and",
+        "years",
+        "or",
+        "single",
+        "single",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Python",
+          "SQL",
+          "Apache Airflow",
+          "Spark",
+          "PySpark",
+          "BigQuery",
+          "dbt",
+          "Great Expectations"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate U — Data Engineer\nSkills: Python, SQL, Apache Airflow, Spark (PySpark), BigQuery, dbt\nData Engineer, Company L (Jul 2022 – Present)\n- Built daily ETL pipelines in Airflow loading 200 GB into BigQuery.\n- Rewrote legacy Pandas jobs in PySpark, reducing runtime from 3 hours to 25 minutes.\n- Modeled marketing data marts with dbt.\n- Added data quality checks with Great Expectations.\n3 years of SQL and Python experience.\nGoogle Cloud Professional Data Engineer certificate (2024)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Spark",
+          "Airflow",
+          "BigQuery",
+          "Snowflake",
+          "Redshift",
+          "Kafka"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Spark and Airflow\n- 3+ years of data engineering experience\n- Cloud data warehouse such as BigQuery, Snowflake or Redshift\n- Data quality monitoring\n- Streaming with Kafka\n- Cloud certification is a plus"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Spark and Airflow",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Spark and Airflow"
+              }
+            ]
+          },
+          {
+            "description": "3+ years of data engineering experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3+ years of data engineering experience"
+              }
+            ]
+          },
+          {
+            "description": "Cloud data warehouse such as BigQuery, Snowflake or Redshift",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Cloud data warehouse such as BigQuery, Snowflake or Redshift"
+              }
+            ]
+          },
+          {
+            "description": "Data quality monitoring",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Data quality monitoring"
+              }
+            ]
+          },
+          {
+            "description": "Streaming with Kafka",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Streaming with Kafka"
+              }
+            ]
+          },
+          {
+            "description": "Cloud certification is a plus",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Cloud certification is a plus"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-data-vi-02",
+      "family": "b2-data-bi",
+      "language": "vi",
+      "domain": "data",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "level",
+        "years",
+        "single",
+        "single",
+        "soft",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Excel",
+          "SQL",
+          "Tableau",
+          "Google Analytics",
+          "Oracle",
+          "Python"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên V — Chuyên viên phân tích dữ liệu\nKỹ năng: Excel nâng cao, SQL, Tableau, Google Analytics\nKinh nghiệm: Nhân viên phân tích kinh doanh tại công ty K (2022 – 2025)\n- Xây dựng 15 dashboard Tableau theo dõi doanh số theo vùng.\n- Viết truy vấn SQL trên Oracle để tổng hợp dữ liệu bán hàng.\n- Trình bày báo cáo tháng cho ban giám đốc.\nĐã hoàn thành khóa học Python cho phân tích dữ liệu (Coursera, 2025).\nChưa sử dụng Power BI.\nCử nhân Kinh tế, chuyên ngành Hệ thống thông tin quản lý (2022)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Power BI",
+          "Tableau",
+          "SQL",
+          "Python"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Sử dụng thành thạo Power BI hoặc Tableau\n- Có 3 năm kinh nghiệm phân tích dữ liệu\n- Viết truy vấn SQL\n- Biết Python là lợi thế\n- Kỹ năng trình bày với cấp quản lý\n- Tốt nghiệp đại học khối Kinh tế hoặc CNTT"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Sử dụng thành thạo Power BI hoặc Tableau",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sử dụng thành thạo Power BI hoặc Tableau"
+              }
+            ]
+          },
+          {
+            "description": "Có 3 năm kinh nghiệm phân tích dữ liệu",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 3 năm kinh nghiệm phân tích dữ liệu"
+              }
+            ]
+          },
+          {
+            "description": "Viết truy vấn SQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Viết truy vấn SQL"
+              }
+            ]
+          },
+          {
+            "description": "Biết Python là lợi thế",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết Python là lợi thế"
+              }
+            ]
+          },
+          {
+            "description": "Kỹ năng trình bày với cấp quản lý",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kỹ năng trình bày với cấp quản lý"
+              }
+            ]
+          },
+          {
+            "description": "Tốt nghiệp đại học khối Kinh tế hoặc CNTT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Tốt nghiệp đại học khối Kinh tế hoặc CNTT"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-ml-mixed-01",
+      "family": "b2-ml-engineer",
+      "language": "mixed",
+      "domain": "ai",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "single",
+        "or",
+        "or",
+        "single",
+        "degree",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Python",
+          "TensorFlow",
+          "Keras",
+          "scikit-learn",
+          "MLflow",
+          "Docker",
+          "LightGBM",
+          "FastAPI"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên W — Kỹ sư Machine Learning\nKỹ năng: Python, TensorFlow, Keras, scikit-learn, MLflow, Docker\nKinh nghiệm: Kỹ sư ML tại công ty J (09/2023 – 10/2025)\n- Huấn luyện mô hình dự báo nhu cầu bằng LightGBM, giảm sai số MAPE 18%.\n- Đóng gói mô hình bằng Docker và phục vụ qua FastAPI.\n- Theo dõi thí nghiệm bằng MLflow.\nLuận văn: phân loại ảnh X-quang bằng CNN (TensorFlow).\nChưa làm việc với LLM.\nThạc sĩ Khoa học dữ liệu (2023)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "TensorFlow",
+          "PyTorch",
+          "MLflow",
+          "Kubeflow",
+          "LLM"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Deploying ML models to production\n- Experience with TensorFlow or PyTorch\n- MLOps tools such as MLflow or Kubeflow\n- Large language model applications\n- Master's degree in Data Science, Computer Science or a related field\n- Time series forecasting"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Deploying ML models to production",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Deploying ML models to production"
+              }
+            ]
+          },
+          {
+            "description": "Experience with TensorFlow or PyTorch",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with TensorFlow or PyTorch"
+              }
+            ]
+          },
+          {
+            "description": "MLOps tools such as MLflow or Kubeflow",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "MLOps tools such as MLflow or Kubeflow"
+              }
+            ]
+          },
+          {
+            "description": "Large language model applications",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Large language model applications"
+              }
+            ]
+          },
+          {
+            "description": "Master's degree in Data Science, Computer Science or a related field",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Master's degree in Data Science, Computer Science or a related field"
+              }
+            ]
+          },
+          {
+            "description": "Time series forecasting",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Time series forecasting"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-devops-vi-02",
+      "family": "b2-devops-onprem",
+      "language": "vi",
+      "domain": "devops",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "level",
+        "or",
+        "and",
+        "or",
+        "or"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Linux",
+          "Bash",
+          "Nginx",
+          "Docker",
+          "Kubernetes",
+          "Prometheus",
+          "Grafana",
+          "CKA"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên X — Kỹ sư hệ thống\nKỹ năng: Linux, Bash, Nginx, Docker, Kubernetes, Prometheus, Grafana\nKinh nghiệm: Quản trị hệ thống tại công ty H (2021 – 2025)\n- Quản trị hơn 80 máy chủ Linux (CentOS, Ubuntu).\n- Triển khai cụm Kubernetes on-premise cho 12 dịch vụ.\n- Thiết lập giám sát với Prometheus và Grafana, gửi cảnh báo qua Telegram.\nCó 4 năm kinh nghiệm quản trị Linux.\nChứng chỉ CKA (Certified Kubernetes Administrator) năm 2024.\nKhông có kinh nghiệm với cloud công cộng (AWS, GCP, Azure)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Linux",
+          "Kubernetes",
+          "AWS",
+          "GCP",
+          "GitLab CI",
+          "Jenkins",
+          "CKA"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có 3 năm kinh nghiệm quản trị Linux\n- Thành thạo Kubernetes\n- Kinh nghiệm với AWS hoặc GCP\n- Thiết lập hệ thống giám sát và cảnh báo\n- Viết CI/CD với GitLab CI hoặc Jenkins\n- Có chứng chỉ CKA hoặc tương đương"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có 3 năm kinh nghiệm quản trị Linux",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 3 năm kinh nghiệm quản trị Linux"
+              }
+            ]
+          },
+          {
+            "description": "Thành thạo Kubernetes",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Thành thạo Kubernetes"
+              }
+            ]
+          },
+          {
+            "description": "Kinh nghiệm với AWS hoặc GCP",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm với AWS hoặc GCP"
+              }
+            ]
+          },
+          {
+            "description": "Thiết lập hệ thống giám sát và cảnh báo",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Thiết lập hệ thống giám sát và cảnh báo"
+              }
+            ]
+          },
+          {
+            "description": "Viết CI/CD với GitLab CI hoặc Jenkins",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Viết CI/CD với GitLab CI hoặc Jenkins"
+              }
+            ]
+          },
+          {
+            "description": "Có chứng chỉ CKA hoặc tương đương",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có chứng chỉ CKA hoặc tương đương"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-qa-en-02",
+      "family": "b2-qa-automation",
+      "language": "en",
+      "domain": "qa",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "or",
+        "or",
+        "single",
+        "single",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Cypress",
+          "Playwright",
+          "JavaScript",
+          "Postman",
+          "JMeter",
+          "GitHub Actions",
+          "ISTQB"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate Y — QA Automation Engineer\nSkills: Cypress, Playwright, JavaScript, Postman, JMeter, GitHub Actions\nQA Engineer, Company G (Apr 2023 – Present)\n- Built an end-to-end test suite of 350 Cypress tests for a SaaS dashboard.\n- Migrated flaky tests to Playwright and cut CI failures by half.\n- Ran load tests with JMeter before each major release.\n- Integrated automated test runs into GitHub Actions.\n2 years of test automation experience.\nISTQB Foundation Level (2023)"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Cypress",
+          "Playwright",
+          "JMeter",
+          "k6",
+          "Appium",
+          "ISTQB"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- 3+ years of test automation\n- Cypress or Playwright\n- Performance testing with JMeter or k6\n- CI integration of automated tests\n- Mobile app testing with Appium\n- ISTQB certification"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "3+ years of test automation",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3+ years of test automation"
+              }
+            ]
+          },
+          {
+            "description": "Cypress or Playwright",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Cypress or Playwright"
+              }
+            ]
+          },
+          {
+            "description": "Performance testing with JMeter or k6",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Performance testing with JMeter or k6"
+              }
+            ]
+          },
+          {
+            "description": "CI integration of automated tests",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "CI integration of automated tests"
+              }
+            ]
+          },
+          {
+            "description": "Mobile app testing with Appium",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Mobile app testing with Appium"
+              }
+            ]
+          },
+          {
+            "description": "ISTQB certification",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "ISTQB certification"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-sec-en-01",
+      "family": "b2-security-soc",
+      "language": "en",
+      "domain": "security",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "or",
+        "single",
+        "or",
+        "single",
+        "single",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Burp Suite",
+          "Nmap",
+          "Wireshark",
+          "Python",
+          "Linux",
+          "Splunk",
+          "Nessus"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate Z — Junior Security Analyst\nSkills: Burp Suite, Nmap, Wireshark, Python, Linux\nSOC Intern, Company F (Jan 2025 – Jul 2025)\n- Triaged SIEM alerts in Splunk and escalated confirmed incidents.\n- Performed vulnerability scans with Nessus on internal servers.\nCTF: top 10 in a national student CTF (2024), web exploitation category.\nWrote Python scripts to parse firewall logs.\nCurrently studying for CompTIA Security+.\nB.Sc. in Information Security (2025)"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "SIEM",
+          "Splunk",
+          "QRadar",
+          "Security+",
+          "CEH",
+          "OSCP",
+          "Python"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Experience with SIEM tools such as Splunk or QRadar\n- Web application penetration testing\n- Security certification (Security+, CEH or OSCP)\n- Scripting in Python\n- Incident response experience\n- Bachelor's degree in Information Security or Computer Science"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Experience with SIEM tools such as Splunk or QRadar",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with SIEM tools such as Splunk or QRadar"
+              }
+            ]
+          },
+          {
+            "description": "Web application penetration testing",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Web application penetration testing"
+              }
+            ]
+          },
+          {
+            "description": "Security certification (Security+, CEH or OSCP)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Security certification (Security+, CEH or OSCP)"
+              }
+            ]
+          },
+          {
+            "description": "Scripting in Python",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Scripting in Python"
+              }
+            ]
+          },
+          {
+            "description": "Incident response experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Incident response experience"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in Information Security or Computer Science",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in Information Security or Computer Science"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-embedded-vi-01",
+      "family": "b2-embedded-stm32",
+      "language": "vi",
+      "domain": "embedded",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "single",
+        "single",
+        "and",
+        "or",
+        "degree",
+        "years"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "C",
+          "C++",
+          "STM32",
+          "FreeRTOS",
+          "UART",
+          "I2C",
+          "SPI"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên AA — Kỹ sư nhúng\nKỹ năng: C, C++, STM32, FreeRTOS, UART, I2C, SPI\nĐồ án: Hệ thống giám sát nhiệt độ kho lạnh dùng STM32 và cảm biến DS18B20.\nThực tập tại công ty E (06/2024 – 12/2024): viết driver I2C cho cảm biến áp suất.\nSử dụng FreeRTOS để chia tác vụ đọc cảm biến và gửi dữ liệu.\nCó kinh nghiệm đọc datasheet và dùng oscilloscope để debug phần cứng.\nChưa làm việc với Linux nhúng.\nKỹ sư Điện tử – Viễn thông (2025)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "C/C++",
+          "RTOS",
+          "UART",
+          "SPI",
+          "I2C",
+          "Yocto",
+          "Buildroot"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Lập trình C/C++ cho vi điều khiển\n- Có kinh nghiệm với RTOS\n- Giao tiếp UART, SPI và I2C\n- Linux nhúng (Yocto hoặc Buildroot)\n- Tốt nghiệp ngành Điện tử, Tự động hóa hoặc CNTT\n- Có 2 năm kinh nghiệm lập trình nhúng"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Lập trình C/C++ cho vi điều khiển",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Lập trình C/C++ cho vi điều khiển"
+              }
+            ]
+          },
+          {
+            "description": "Có kinh nghiệm với RTOS",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm với RTOS"
+              }
+            ]
+          },
+          {
+            "description": "Giao tiếp UART, SPI và I2C",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Giao tiếp UART, SPI và I2C"
+              }
+            ]
+          },
+          {
+            "description": "Linux nhúng (Yocto hoặc Buildroot)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Linux nhúng (Yocto hoặc Buildroot)"
+              }
+            ]
+          },
+          {
+            "description": "Tốt nghiệp ngành Điện tử, Tự động hóa hoặc CNTT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Tốt nghiệp ngành Điện tử, Tự động hóa hoặc CNTT"
+              }
+            ]
+          },
+          {
+            "description": "Có 2 năm kinh nghiệm lập trình nhúng",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 2 năm kinh nghiệm lập trình nhúng"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-game-en-01",
+      "family": "b2-game-unity",
+      "language": "en",
+      "domain": "game",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "and",
+        "single",
+        "single",
+        "single",
+        "degree",
+        "level"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "C#",
+          "Unity",
+          "Blender",
+          "Git",
+          "Photon"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate AB — Game Developer\nSkills: C#, Unity, Blender, Git, Photon\nIndie projects\n- Released a 2D puzzle game on Steam (3,000+ copies sold), built with Unity.\n- Implemented online multiplayer with Photon for a party game prototype.\nGame jams: Global Game Jam 2024 and 2025 participant.\nUnity Certified User: Programmer (2024).\nNever used Unreal Engine.\nCollege diploma in Multimedia Design (2022)"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Unity",
+          "C#",
+          "Unreal Engine",
+          "shader"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Unity with C#\n- Shipped at least one commercial game\n- Multiplayer networking\n- Unreal Engine experience is a plus\n- Bachelor's degree in Computer Science or Game Development\n- Advanced shader programming"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Unity with C#",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Unity with C#"
+              }
+            ]
+          },
+          {
+            "description": "Shipped at least one commercial game",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Shipped at least one commercial game"
+              }
+            ]
+          },
+          {
+            "description": "Multiplayer networking",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Multiplayer networking"
+              }
+            ]
+          },
+          {
+            "description": "Unreal Engine experience is a plus",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Unreal Engine experience is a plus"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in Computer Science or Game Development",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in Computer Science or Game Development"
+              }
+            ]
+          },
+          {
+            "description": "Advanced shader programming",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Advanced shader programming"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-ba-vi-01",
+      "family": "b2-business-analyst",
+      "language": "vi",
+      "domain": "ba",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "or",
+        "and",
+        "or",
+        "other",
+        "years",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "BPMN",
+          "UML",
+          "Jira",
+          "Confluence",
+          "SQL",
+          "Balsamiq",
+          "Figma"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên AC — Business Analyst\nKỹ năng: Phân tích nghiệp vụ, BPMN, UML, Jira, Confluence, SQL cơ bản\nKinh nghiệm: BA tại công ty D (03/2023 – 11/2025)\n- Thu thập yêu cầu từ khách hàng ngân hàng, viết hơn 60 user story.\n- Vẽ quy trình nghiệp vụ bằng BPMN cho mảng cho vay.\n- Thiết kế wireframe bằng Balsamiq và Figma.\n- Tham gia kiểm thử chấp nhận (UAT) cùng khách hàng.\nIELTS 7.0.\nCử nhân Hệ thống thông tin quản lý (2022)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "UML",
+          "BPMN",
+          "BRD",
+          "SRS",
+          "Agile",
+          "Scrum",
+          "IELTS"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Kinh nghiệm BA trong lĩnh vực ngân hàng hoặc tài chính\n- Viết user story và tài liệu yêu cầu (BRD/SRS)\n- Sử dụng UML hoặc BPMN\n- Tiếng Anh giao tiếp tốt (IELTS 6.5 trở lên)\n- Có 3 năm kinh nghiệm BA\n- Hiểu biết về Agile/Scrum"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Kinh nghiệm BA trong lĩnh vực ngân hàng hoặc tài chính",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm BA trong lĩnh vực ngân hàng hoặc tài chính"
+              }
+            ]
+          },
+          {
+            "description": "Viết user story và tài liệu yêu cầu (BRD/SRS)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Viết user story và tài liệu yêu cầu (BRD/SRS)"
+              }
+            ]
+          },
+          {
+            "description": "Sử dụng UML hoặc BPMN",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sử dụng UML hoặc BPMN"
+              }
+            ]
+          },
+          {
+            "description": "Tiếng Anh giao tiếp tốt (IELTS 6.5 trở lên)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Tiếng Anh giao tiếp tốt (IELTS 6.5 trở lên)"
+              }
+            ]
+          },
+          {
+            "description": "Có 3 năm kinh nghiệm BA",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 3 năm kinh nghiệm BA"
+              }
+            ]
+          },
+          {
+            "description": "Hiểu biết về Agile/Scrum",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Hiểu biết về Agile/Scrum"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-fullstack-en-02",
+      "family": "b2-fullstack-rails",
+      "language": "en",
+      "domain": "fullstack",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "and",
+        "single",
+        "single",
+        "single",
+        "or"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Ruby",
+          "Ruby on Rails",
+          "PostgreSQL",
+          "React",
+          "RSpec",
+          "Heroku",
+          "AWS ECS"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate AD — Software Engineer\nSkills: Ruby, Ruby on Rails, PostgreSQL, React, RSpec, Heroku\nSoftware Engineer, Company C (Sep 2021 – Aug 2025)\n- Maintained a Rails monolith serving 30k daily users.\n- Built React front-end features for subscription billing.\n- Wrote RSpec tests and kept coverage above 85%.\n- Led the migration from Heroku to AWS ECS.\n4 years of Ruby on Rails experience.\nWorked remotely with a team across 3 time zones."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Ruby on Rails",
+          "React",
+          "TypeScript",
+          "RSpec",
+          "AWS"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- 3+ years of Ruby on Rails\n- React and TypeScript\n- Test-driven development with RSpec\n- AWS experience\n- Experience working remotely\n- Billing or payments domain knowledge"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "3+ years of Ruby on Rails",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3+ years of Ruby on Rails"
+              }
+            ]
+          },
+          {
+            "description": "React and TypeScript",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "React and TypeScript"
+              }
+            ]
+          },
+          {
+            "description": "Test-driven development with RSpec",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Test-driven development with RSpec"
+              }
+            ]
+          },
+          {
+            "description": "AWS experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "AWS experience"
+              }
+            ]
+          },
+          {
+            "description": "Experience working remotely",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience working remotely"
+              }
+            ]
+          },
+          {
+            "description": "Billing or payments domain knowledge",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Billing or payments domain knowledge"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-be-mixed-02",
+      "family": "b2-backend-spring-insurance",
+      "language": "mixed",
+      "domain": "backend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "single",
+        "and",
+        "or",
+        "single",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Java",
+          "Spring Boot",
+          "Spring Security",
+          "Hibernate",
+          "Oracle",
+          "Maven",
+          "OAuth2",
+          "Keycloak",
+          "Kafka"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate AE — Java Developer\nSkills: Java 17, Spring Boot, Spring Security, Hibernate, Oracle, Maven\nJava Developer, Company B (Jan 2022 – Present)\n- Developed microservices for an insurance claims system with Spring Boot.\n- Implemented OAuth2 login with Spring Security and Keycloak.\n- Tuned Hibernate queries on Oracle to fix N+1 problems.\n- Wrote Kafka consumers for policy events.\n3 years of Java experience.\nBachelor of Information Technology (2021)"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Java",
+          "microservices",
+          "Spring Security",
+          "OAuth2",
+          "Oracle",
+          "PostgreSQL",
+          "RabbitMQ",
+          "CI/CD"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có 3 năm kinh nghiệm Java\n- Kiến trúc microservices\n- Spring Security và OAuth2\n- Kinh nghiệm với Oracle hoặc PostgreSQL\n- Biết RabbitMQ\n- Có kinh nghiệm CI/CD"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có 3 năm kinh nghiệm Java",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 3 năm kinh nghiệm Java"
+              }
+            ]
+          },
+          {
+            "description": "Kiến trúc microservices",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kiến trúc microservices"
+              }
+            ]
+          },
+          {
+            "description": "Spring Security và OAuth2",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Spring Security và OAuth2"
+              }
+            ]
+          },
+          {
+            "description": "Kinh nghiệm với Oracle hoặc PostgreSQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm với Oracle hoặc PostgreSQL"
+              }
+            ]
+          },
+          {
+            "description": "Biết RabbitMQ",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết RabbitMQ"
+              }
+            ]
+          },
+          {
+            "description": "Có kinh nghiệm CI/CD",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm CI/CD"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-mobile-mixed-01",
+      "family": "b2-mobile-ios",
+      "language": "mixed",
+      "domain": "mobile",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "and",
+        "single",
+        "or",
+        "single",
+        "single",
+        "years"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Swift",
+          "SwiftUI",
+          "UIKit",
+          "Combine",
+          "Core Data",
+          "XCTest",
+          "Face ID"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên AF — iOS Developer\nKỹ năng: Swift, SwiftUI, UIKit, Combine, Core Data\nKinh nghiệm: iOS Developer tại công ty A (2023 – 2025)\n- Phát triển ứng dụng ngân hàng số bằng SwiftUI, hơn 200.000 người dùng.\n- Tích hợp xác thực Face ID và mã hóa dữ liệu nhạy cảm trên thiết bị.\n- Viết unit test với XCTest.\nĐã phát hành 2 ứng dụng cá nhân trên App Store.\nChưa có kinh nghiệm Flutter hay React Native.\nKỹ sư Công nghệ thông tin (2023)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "SwiftUI",
+          "UIKit",
+          "App Store",
+          "Flutter",
+          "React Native",
+          "XCTest",
+          "iOS"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- SwiftUI and UIKit\n- Published apps on the App Store\n- Cross-platform experience (Flutter or React Native)\n- Mobile security best practices\n- Unit testing with XCTest\n- 3 years of iOS development"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "SwiftUI and UIKit",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "SwiftUI and UIKit"
+              }
+            ]
+          },
+          {
+            "description": "Published apps on the App Store",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Published apps on the App Store"
+              }
+            ]
+          },
+          {
+            "description": "Cross-platform experience (Flutter or React Native)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Cross-platform experience (Flutter or React Native)"
+              }
+            ]
+          },
+          {
+            "description": "Mobile security best practices",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Mobile security best practices"
+              }
+            ]
+          },
+          {
+            "description": "Unit testing with XCTest",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Unit testing with XCTest"
+              }
+            ]
+          },
+          {
+            "description": "3 years of iOS development",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3 years of iOS development"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-ds-vi-01",
+      "family": "b2-data-science-nlp",
+      "language": "vi",
+      "domain": "ai",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "single",
+        "or",
+        "and",
+        "single",
+        "level",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Python",
+          "PyTorch",
+          "Hugging Face",
+          "SQL",
+          "Git",
+          "Matplotlib",
+          "ViT5"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên AG — Thực tập sinh Data Science\nKỹ năng: Python, PyTorch, Hugging Face, SQL, Git\nĐồ án: Tóm tắt văn bản tiếng Việt bằng mô hình ViT5, đạt ROUGE-L 0,42.\nNghiên cứu sinh viên: gán nhãn 5.000 bình luận để phân tích cảm xúc.\nThực tập tại công ty Z2 (07/2025 – 09/2025): làm sạch dữ liệu và trực quan hóa bằng Matplotlib.\nĐang học khóa Deep Learning Specialization.\nSinh viên năm 4 ngành Khoa học dữ liệu."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "PyTorch",
+          "TensorFlow",
+          "API",
+          "NLP"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Xử lý ngôn ngữ tự nhiên tiếng Việt\n- Sử dụng PyTorch hoặc TensorFlow\n- Có kinh nghiệm gán nhãn và xây dựng bộ dữ liệu\n- Triển khai mô hình thành API\n- Kiến thức thống kê vững\n- Sinh viên năm cuối ngành Khoa học dữ liệu, Toán tin hoặc CNTT"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Xử lý ngôn ngữ tự nhiên tiếng Việt",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Xử lý ngôn ngữ tự nhiên tiếng Việt"
+              }
+            ]
+          },
+          {
+            "description": "Sử dụng PyTorch hoặc TensorFlow",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sử dụng PyTorch hoặc TensorFlow"
+              }
+            ]
+          },
+          {
+            "description": "Có kinh nghiệm gán nhãn và xây dựng bộ dữ liệu",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm gán nhãn và xây dựng bộ dữ liệu"
+              }
+            ]
+          },
+          {
+            "description": "Triển khai mô hình thành API",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Triển khai mô hình thành API"
+              }
+            ]
+          },
+          {
+            "description": "Kiến thức thống kê vững",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kiến thức thống kê vững"
+              }
+            ]
+          },
+          {
+            "description": "Sinh viên năm cuối ngành Khoa học dữ liệu, Toán tin hoặc CNTT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sinh viên năm cuối ngành Khoa học dữ liệu, Toán tin hoặc CNTT"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b2-cloud-en-01",
+      "family": "b2-cloud-azure",
+      "language": "en",
+      "domain": "devops",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "and",
+        "or",
+        "or",
+        "or",
+        "single",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Azure",
+          "Terraform",
+          "PowerShell",
+          "Azure DevOps",
+          "Windows Server",
+          "AKS",
+          "AZ-104"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate AH — Cloud Engineer\nSkills: Azure, Terraform, PowerShell, Azure DevOps, Windows Server\nCloud Engineer, Company Y2 (Jun 2022 – Present)\n- Migrated 40 on-premise VMs to Azure with zero data loss.\n- Wrote Terraform modules for networking and AKS clusters.\n- Automated user provisioning with PowerShell scripts.\n- Built release pipelines in Azure DevOps.\nMicrosoft Certified: Azure Administrator Associate (AZ-104).\nNot experienced with AWS."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Azure",
+          "AWS",
+          "Terraform",
+          "Bicep",
+          "Kubernetes",
+          "AKS",
+          "EKS",
+          "AZ-104",
+          "AZ-305",
+          "Python"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Azure and AWS\n- Infrastructure as Code with Terraform or Bicep\n- Kubernetes (AKS or EKS)\n- Azure certification (AZ-104 or AZ-305)\n- Python scripting\n- Cloud migration experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Azure and AWS",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Azure and AWS"
+              }
+            ]
+          },
+          {
+            "description": "Infrastructure as Code with Terraform or Bicep",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Infrastructure as Code with Terraform or Bicep"
+              }
+            ]
+          },
+          {
+            "description": "Kubernetes (AKS or EKS)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kubernetes (AKS or EKS)"
+              }
+            ]
+          },
+          {
+            "description": "Azure certification (AZ-104 or AZ-305)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Azure certification (AZ-104 or AZ-305)"
+              }
+            ]
+          },
+          {
+            "description": "Python scripting",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python scripting"
+              }
+            ]
+          },
+          {
+            "description": "Cloud migration experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Cloud migration experience"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

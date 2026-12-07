@@ -40,3 +40,23 @@ def explicit_years(text: str) -> float | None:
     return float(values[0].replace(",", ".")) if len(values) == 1 else None
 
 
+
+
+def contained_terms(text: str, skills: list[str]) -> list[str]:
+    """Every listed skill named in text (rubrics up to v3.0.2 and the v3.1 candidate)."""
+    return list(dict.fromkeys(normalized(s) for s in skills if contains(text, s)))
+
+
+def named_terms(text: str, skills: list[str]) -> list[str]:
+    """Skills named in text, longest name first: a skill that only occurs inside a longer named
+    skill ("CSS" in "LESS CSS", "SQL" in "SQL Server", "AWS" in "AWS CLI") is part of that name,
+    not a separate condition."""
+    norm = normalized(text)
+    spans = {}
+    for term in dict.fromkeys(normalized(s) for s in skills):
+        found = [m.span() for m in re.finditer(r"(?<!\w)" + re.escape(term) + r"(?!\w)", norm)] if term else []
+        if found:
+            spans[term] = found
+    longer = {term: [span for other, found in spans.items() if len(other) > len(term) for span in found] for term in spans}
+    return [term for term, found in spans.items()
+            if any(not any(a <= start and end <= b for a, b in longer[term]) for start, end in found)]

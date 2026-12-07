@@ -1,0 +1,846 @@
+{
+  "version": "it-vn-curation-2026-12-07c",
+  "description": "Reviewed exclusions applied on top of ESCO career_skills when publishing career references. Source tables stay unchanged; every excluded link is reported with its rule.",
+  "techReason": "Technology not used in practice for this occupation family ({family}); ESCO lists every language/tool for the whole ICT group.",
+  "families": {
+    "software": {
+      "careers": [
+        "software developer",
+        "ICT application developer",
+        "cloud software developer",
+        "ICT system developer",
+        "software architect",
+        "software analyst",
+        "integration engineer",
+        "ICT application configurator",
+        "system configurator",
+        "ICT system architect",
+        "enterprise architect",
+        "ICT system analyst",
+        "ICT system integration consultant"
+      ],
+      "tech": [
+        "Java (computer programming)",
+        "C#",
+        "C++",
+        "Python (computer programming)",
+        "JavaScript",
+        "TypeScript",
+        "PHP",
+        "Ruby (computer programming)",
+        "ASP.NET",
+        "JavaScript Framework",
+        "AJAX",
+        "SQL",
+        "NoSQL",
+        "MySQL",
+        "PostgreSQL",
+        "SQL Server",
+        "Oracle Relational Database",
+        "Apache Maven",
+        "Jenkins (tools for software configuration management)",
+        "Ansible",
+        "Eclipse (integrated development environment software)",
+        "Microsoft Visio"
+      ]
+    },
+    "web": {
+      "careers": [
+        "web developer",
+        "user interface developer"
+      ],
+      "tech": [
+        "JavaScript",
+        "TypeScript",
+        "PHP",
+        "Python (computer programming)",
+        "Java (computer programming)",
+        "C#",
+        "ASP.NET",
+        "Ruby (computer programming)",
+        "CSS",
+        "Sass",
+        "LESS",
+        "AJAX",
+        "JavaScript Framework",
+        "Angular",
+        "WordPress",
+        "SQL",
+        "NoSQL",
+        "MySQL",
+        "PostgreSQL",
+        "Jenkins (tools for software configuration management)",
+        "Adobe Photoshop"
+      ]
+    },
+    "web_content": {
+      "careers": [
+        "webmaster",
+        "web content manager",
+        "search engine optimisation expert"
+      ],
+      "tech": [
+        "JavaScript",
+        "PHP",
+        "CSS",
+        "Sass",
+        "WordPress",
+        "SQL",
+        "MySQL",
+        "Adobe Photoshop",
+        "Adobe Illustrator"
+      ]
+    },
+    "design": {
+      "careers": [
+        "user interface designer",
+        "user experience analyst"
+      ],
+      "tech": [
+        "CSS",
+        "JavaScript",
+        "Adobe Photoshop",
+        "Adobe Illustrator"
+      ]
+    },
+    "mobile": {
+      "careers": [
+        "mobile application developer",
+        "industrial mobile devices software developer"
+      ],
+      "tech": [
+        "Swift (computer programming)",
+        "Objective-C",
+        "Java (computer programming)",
+        "JavaScript",
+        "TypeScript",
+        "C#",
+        "C++",
+        "Xcode",
+        "Android (mobile operating systems)",
+        "iOS",
+        "SQL",
+        "NoSQL"
+      ]
+    },
+    "embedded": {
+      "careers": [
+        "embedded system designer",
+        "embedded systems software developer",
+        "embedded systems security engineer",
+        "IoT developer",
+        "numerical tool and process control programmer"
+      ],
+      "tech": [
+        "C++",
+        "Python (computer programming)",
+        "Assembly (computer programming)",
+        "Java (computer programming)",
+        "MATLAB"
+      ]
+    },
+    "data": {
+      "careers": [
+        "data analyst",
+        "data scientist",
+        "data engineer",
+        "data quality specialist",
+        "data warehouse designer",
+        "database administrator",
+        "database designer",
+        "database developer",
+        "database integrator",
+        "artificial intelligence engineer",
+        "computer vision engineer",
+        "computer scientist",
+        "knowledge engineer"
+      ],
+      "tech": [
+        "Python (computer programming)",
+        "R",
+        "SQL",
+        "NoSQL",
+        "Scala",
+        "Java (computer programming)",
+        "C++",
+        "MATLAB",
+        "SPARK",
+        "Hadoop",
+        "MySQL",
+        "PostgreSQL",
+        "SQL Server",
+        "Oracle Relational Database",
+        "SQL Server Integration Services",
+        "Informatica PowerCenter",
+        "Pentaho Data Integration"
+      ]
+    },
+    "testing": {
+      "careers": [
+        "software tester",
+        "ICT test analyst",
+        "ICT system tester",
+        "ICT integration tester",
+        "ICT usability tester",
+        "ICT accessibility tester",
+        "digital games tester",
+        "ICT quality assurance manager"
+      ],
+      "tech": [
+        "Java (computer programming)",
+        "Python (computer programming)",
+        "JavaScript",
+        "TypeScript",
+        "C#",
+        "SQL",
+        "Jenkins (tools for software configuration management)"
+      ]
+    },
+    "games": {
+      "careers": [
+        "digital games developer"
+      ],
+      "tech": [
+        "C#",
+        "C++",
+        "JavaScript",
+        "Python (computer programming)",
+        "Adobe Photoshop"
+      ]
+    },
+    "blockchain": {
+      "careers": [
+        "blockchain developer",
+        "blockchain architect"
+      ],
+      "tech": [
+        "Solidity",
+        "Vyper",
+        "JavaScript",
+        "TypeScript",
+        "Python (computer programming)",
+        "C++",
+        "Java (computer programming)"
+      ]
+    },
+    "infrastructure": {
+      "careers": [
+        "cloud DevOps engineer",
+        "cloud engineer",
+        "cloud architect",
+        "cloud identity manager",
+        "ICT system administrator",
+        "ICT network administrator",
+        "ICT network engineer",
+        "ICT network architect",
+        "ICT network technician",
+        "data centre operator",
+        "ICT capacity planner",
+        "ICT technician",
+        "ICT help desk agent",
+        "ICT help desk manager",
+        "ICT change and configuration manager"
+      ],
+      "tech": [
+        "Python (computer programming)",
+        "Ansible",
+        "Jenkins (tools for software configuration management)",
+        "Cisco",
+        "Wireshark",
+        "LDAP",
+        "SQL",
+        "MySQL",
+        "PostgreSQL",
+        "SQL Server"
+      ]
+    },
+    "security": {
+      "careers": [
+        "ethical hacker",
+        "ICT security administrator",
+        "ICT security technician",
+        "cyber incident responder",
+        "chief ICT security officer",
+        "cybersecurity risk manager",
+        "digital forensics expert",
+        "ICT disaster recovery analyst",
+        "ICT resilience manager"
+      ],
+      "tech": [
+        "Python (computer programming)",
+        "JavaScript",
+        "LDAP",
+        "Cisco",
+        "Kali Linux",
+        "Metasploit",
+        "Wireshark",
+        "Nessus",
+        "OWASP ZAP",
+        "John The Ripper (penetration testing tool)",
+        "Aircrack (penetration testing tool)",
+        "THC Hydra",
+        "Maltego",
+        "SQL"
+      ]
+    },
+    "business": {
+      "careers": [
+        "ICT business analyst",
+        "ICT business analysis manager",
+        "ICT consultant",
+        "IT auditor",
+        "ICT auditor manager",
+        "ICT research consultant",
+        "green ICT consultant",
+        "aviation data communications manager"
+      ],
+      "tech": [
+        "SQL",
+        "Microsoft Visio"
+      ]
+    }
+  },
+  "tech": [
+    "ABAP",
+    "AJAX",
+    "APL",
+    "ASP.NET",
+    "Ajax Framework",
+    "Ansible",
+    "Apache Maven",
+    "Apache Tomcat",
+    "Assembly (computer programming)",
+    "C#",
+    "C++",
+    "COBOL",
+    "CoffeeScript",
+    "Common Lisp",
+    "Drupal",
+    "Eclipse (integrated development environment software)",
+    "Erlang",
+    "Groovy",
+    "Haskell",
+    "IBM WebSphere",
+    "Java (computer programming)",
+    "JavaScript",
+    "JavaScript Framework",
+    "Jenkins (tools for software configuration management)",
+    "KDevelop",
+    "Lisp",
+    "MATLAB",
+    "ML (computer programming)",
+    "Microsoft Visual C++",
+    "NoSQL",
+    "Objective-C",
+    "OpenEdge Advanced Business Language",
+    "Oracle Application Development Framework",
+    "PHP",
+    "Pascal (computer programming)",
+    "Perl",
+    "Prolog (computer programming)",
+    "Puppet (tools for software configuration management)",
+    "Python (computer programming)",
+    "R",
+    "Ruby (computer programming)",
+    "SAP R3",
+    "SAS language",
+    "SPARK",
+    "SQL",
+    "STAF",
+    "Salt (tools for software configuration management)",
+    "Scala",
+    "Scratch (computer programming)",
+    "Smalltalk (computer programming)",
+    "Swift (computer programming)",
+    "TypeScript",
+    "VBScript",
+    "Visual Basic",
+    "WordPress",
+    "Xcode",
+    "Joomla",
+    "JSSS",
+    "LESS",
+    "Sass",
+    "CSS",
+    "WebCMS",
+    "WildFly",
+    "Angular",
+    "Android (mobile operating systems)",
+    "iOS",
+    "BlackBerry",
+    "Chef (tools for software configuration management)",
+    "Vagrant",
+    "Octopus Deploy",
+    "Codenvy",
+    "Hadoop",
+    "LDAP",
+    "LINQ",
+    "MDX",
+    "N1QL",
+    "SPARQL",
+    "XQuery",
+    "CA Datacom/DB",
+    "DB2",
+    "Filemaker (database management systems)",
+    "IBM Informix",
+    "MarkLogic",
+    "Microsoft Access",
+    "MySQL",
+    "ObjectStore",
+    "OpenEdge Database",
+    "Oracle Relational Database",
+    "PostgreSQL",
+    "SQL Server",
+    "Teradata Database",
+    "TripleStore",
+    "IBM InfoSphere DataStage",
+    "IBM InfoSphere Information Server",
+    "Informatica PowerCenter",
+    "Oracle Data Integrator",
+    "Oracle Warehouse Builder",
+    "Pentaho Data Integration",
+    "QlikView Expressor",
+    "SAP Data Services",
+    "SAS Data Management",
+    "SQL Server Integration Services",
+    "Oracle WebLogic",
+    "Solidity",
+    "Vyper",
+    "Adobe Illustrator",
+    "Adobe Photoshop",
+    "GIMP (graphics editor software)",
+    "SketchBook Pro",
+    "Synfig",
+    "Microsoft Visio",
+    "Cisco",
+    "Wireshark",
+    "Kali Linux",
+    "Metasploit",
+    "Nessus",
+    "Nexpose",
+    "OWASP ZAP",
+    "John The Ripper (penetration testing tool)",
+    "Aircrack (penetration testing tool)",
+    "THC Hydra",
+    "Maltego",
+    "Backbox (penetration testing tool)",
+    "BlackArch",
+    "Parrot Security OS",
+    "Cain and Abel (penetration testing tool)",
+    "Samurai Web Testing Framework",
+    "WhiteHat Sentinel"
+  ],
+  "drop": [
+    {
+      "id": "semantic-web-query",
+      "reason": "RDF/semantic-web query languages are used in knowledge-graph work, not in ordinary data, database or forensics jobs.",
+      "skills": [
+        "resource description framework query language",
+        "SPARQL",
+        "TripleStore"
+      ],
+      "exceptCareers": [
+        "knowledge engineer"
+      ]
+    },
+    {
+      "id": "academic-research",
+      "reason": "Academic research activities (funding, publications, research policy) belong to research roles, not industry jobs.",
+      "skills": [
+        "apply for research funding",
+        "apply research ethics and scientific integrity principles in research activities",
+        "develop professional network with researchers and scientists",
+        "disseminate results to the scientific community",
+        "draft scientific or academic papers and technical documentation",
+        "evaluate research activities",
+        "increase the impact of science on policy and society",
+        "integrate gender dimension in research",
+        "interact professionally in research and professional environments",
+        "manage findable accessible interoperable and reusable data",
+        "manage open publications",
+        "promote open innovation in research",
+        "promote the participation of citizens in scientific and research activities",
+        "publish academic research",
+        "write scientific publications",
+        "write research proposals",
+        "synthesise research publications",
+        "manage research data",
+        "conduct scholarly research",
+        "scientific literature"
+      ],
+      "exceptCareers": [
+        "computer scientist",
+        "ICT research consultant"
+      ]
+    },
+    {
+      "id": "people-management",
+      "reason": "Managing staff, budgets or training programmes is a manager duty, not part of an individual contributor role.",
+      "skills": [
+        "manage staff",
+        "manage a team",
+        "manage budgets",
+        "coach employees",
+        "train employees",
+        "teach in academic or vocational contexts",
+        "analyse staff capacity"
+      ],
+      "exceptCareers": [
+        "ICT auditor manager",
+        "ICT business analysis manager",
+        "ICT help desk manager",
+        "ICT quality assurance manager",
+        "ICT resilience manager",
+        "chief ICT security officer",
+        "cybersecurity risk manager",
+        "ICT change and configuration manager",
+        "aviation data communications manager",
+        "web content manager"
+      ]
+    },
+    {
+      "id": "blockchain-only",
+      "reason": "Blockchain/smart-contract knowledge is specific to blockchain roles.",
+      "skills": [
+        "blockchain openness",
+        "blockchain platforms",
+        "smart contract",
+        "cryptocurrency",
+        "decentralized application frameworks"
+      ],
+      "exceptFamilies": [
+        "blockchain"
+      ]
+    },
+    {
+      "id": "iot-only",
+      "reason": "Internet of Things belongs to embedded/IoT roles.",
+      "skills": [
+        "Internet of Things"
+      ],
+      "exceptFamilies": [
+        "embedded"
+      ]
+    },
+    {
+      "id": "ar-only",
+      "reason": "Augmented reality is a games/interactive specialty, not a general requirement.",
+      "skills": [
+        "augmented reality"
+      ],
+      "exceptFamilies": [
+        "games"
+      ]
+    },
+    {
+      "id": "assistive-tech-only",
+      "reason": "Screen reader expertise is expected only from accessibility and UI design roles.",
+      "skills": [
+        "screen reader"
+      ],
+      "exceptCareers": [
+        "ICT accessibility tester",
+        "user interface designer"
+      ]
+    },
+    {
+      "id": "unrelated-domain",
+      "reason": "Domain knowledge outside software/ICT practice for this catalog (finance, defence, health, automotive, food, building).",
+      "skills": [
+        "trading software",
+        "defence standard procedures",
+        "core banking software",
+        "investment analysis",
+        "healthcare analytics",
+        "develop food scanner devices",
+        "provide connected car solutions",
+        "battery management systems",
+        "advise on environmental remediation",
+        "labour legislation",
+        "control of expenses",
+        "computational biology",
+        "mathematical physics",
+        "building systems monitoring technology"
+      ]
+    },
+    {
+      "id": "fringe-or-ambiguous",
+      "reason": "Niche, speculative or ambiguous labels that do not appear as requirements in real job postings.",
+      "skills": [
+        "quantum computing",
+        "cognitive computing",
+        "game theory",
+        "blockchain history",
+        "hybrid model",
+        "Outsourcing model",
+        "Process-based management",
+        "lean project management",
+        "Spiral development",
+        "Rapid application development",
+        "digital twin technology",
+        "crowdsourcing strategy"
+      ]
+    },
+    {
+      "id": "vague-soft-skill",
+      "reason": "Generic soft-skill, policy or business-strategy statement with no CV-verifiable evidence; as a criterion it can only be a gap, never met.",
+      "skills": [
+        "address problems critically",
+        "apply ICT systems theory",
+        "systems theory",
+        "build business relationships",
+        "keep up with the latest information systems solutions",
+        "apply company policies",
+        "apply ICT system usage policies",
+        "assess ICT knowledge",
+        "communicate with stakeholders",
+        "engage with stakeholders",
+        "design process",
+        "develop creative ideas",
+        "ICT safety",
+        "create solutions to problems",
+        "behavioural science",
+        "cognitive psychology",
+        "test for emotional patterns",
+        "communicate with a non-scientific audience",
+        "conduct research across disciplines",
+        "demonstrate disciplinary expertise",
+        "think abstractly",
+        "synthesise information",
+        "promote the transfer of knowledge",
+        "manage personal professional development",
+        "monitor technology trends",
+        "monitor developments in field of expertise",
+        "engineering processes",
+        "engineering principles",
+        "ethics",
+        "digital game genres",
+        "internet governance",
+        "characteristics of products",
+        "characteristics of services",
+        "product comprehension",
+        "communicate with customers",
+        "keep up to date on product knowledge",
+        "guarantee customer satisfaction",
+        "identify customer's needs",
+        "prioritise requests",
+        "keep task records",
+        "provide customer follow-up services",
+        "forecast organisational risks",
+        "ensure cross-department cooperation",
+        "check methods",
+        "use precision tools",
+        "ensure equipment availability",
+        "attend to detail in preparation for audits",
+        "product life-cycle",
+        "organisational policies",
+        "apply system organisational policies",
+        "adhere to organisational guidelines",
+        "follow company standards",
+        "follow work procedures",
+        "liaise with managers",
+        "creatively use digital technologies",
+        "problem-solving with digital tools",
+        "use e-services",
+        "tolerate stress",
+        "work in an aviation team",
+        "publishing strategy",
+        "translate requirement concepts into content",
+        "utilise content types",
+        "apply business acumen",
+        "make strategic business decisions",
+        "coordinate technological activities",
+        "implement strategic planning",
+        "improve business processes",
+        "business strategy concepts",
+        "ICT market",
+        "innovate in ICT",
+        "innovation processes",
+        "insourcing strategy",
+        "outsourcing strategy",
+        "use different communication channels",
+        "apply technical communication skills",
+        "present reports",
+        "write work-related reports",
+        "sales strategies",
+        "ICT sales methodologies",
+        "organisational structure",
+        "supervise data entry",
+        "computer technology",
+        "identify software for warehouse management",
+        "develop financial statistics reports",
+        "identify technological needs",
+        "consult with business clients",
+        "propose ICT solutions to business problems",
+        "acquire system component",
+        "collaborate with engineers",
+        "ensure compliance with company regulations",
+        "use repair manuals",
+        "integrate gender dimension in research",
+        "promote the participation of citizens in scientific and research activities",
+        "increase the impact of science on policy and society",
+        "promote open innovation in research",
+        "develop professional network with researchers and scientists",
+        "interact professionally in research and professional environments",
+        "blockchain terminology",
+        "blockchain openness",
+        "blockchain-based business models",
+        "blockchain-based services regulation",
+        "explain blockchain implications",
+        "explain distributed ledger technologies principles",
+        "identify blockchain innovation opportunities",
+        "recognise blockchain application areas",
+        "blockchain application areas",
+        "define roadmap for blockchain in applications",
+        "blockchain concept application",
+        "design thinking",
+        "adapt to changes in technological development plans",
+        "emergent technologies",
+        "adapt to changing situations",
+        "business ICT systems",
+        "coach employees",
+        "multidisciplinary research",
+        "advise client on technical possibilities",
+        "advise on safety improvements",
+        "advise on strengthening security",
+        "apply conflict management",
+        "assist multimedia operator",
+        "communicate analytical insights",
+        "consultation methods",
+        "cooperate with colleagues",
+        "coordinate engineering teams",
+        "corporate sustainability",
+        "define organisational standards",
+        "define quality standards",
+        "develop professional network",
+        "develop strategy to solve problems",
+        "digitization",
+        "ensure information security",
+        "implement a management system",
+        "inform on workplace safety standards",
+        "install low voltage wiring",
+        "leadership principles",
+        "maintain relationship with customers",
+        "manage budgets",
+        "monitor ICT research",
+        "perform multiple tasks at the same time",
+        "provide information",
+        "provide training on technological business developments",
+        "respond to customers' inquiries",
+        "solder electronics",
+        "systems thinking",
+        "use personal organization software",
+        "apply blended learning",
+        "interfacing techniques",
+        "make data-driven decisions",
+        "provide guidelines for content development",
+        "develop information standards",
+        "compose description for web elements",
+        "mechanics",
+        "manufacturing processes",
+        "use technical documentation",
+        "apply systemic design thinking",
+        "perform procurement processes",
+        "apply risk management processes"
+      ]
+    }
+  ],
+  "careerDrop": {
+    "software developer": [
+      {
+        "id": "not-software-practice",
+        "reason": "Mechanical-engineering and academic items; a software developer is not expected to produce technical drawings, run engineering projects or do scientific research.",
+        "skills": [
+          "technical drawings",
+          "use technical drawing software",
+          "perform scientific research",
+          "manage engineering project",
+          "project management"
+        ]
+      }
+    ],
+    "web developer": [
+      {
+        "id": "obsolete-cms",
+        "reason": "Joomla is a declining CMS; requiring it as essential does not reflect current web developer postings.",
+        "skills": [
+          "Joomla"
+        ]
+      }
+    ],
+    "ICT network engineer": [
+      {
+        "id": "app-dev-items",
+        "reason": "Application-development items that do not apply to network engineering.",
+        "skills": [
+          "mobile operating systems",
+          "collect customer feedback on applications",
+          "develop automated migration methods"
+        ]
+      }
+    ],
+    "mobile application developer": [
+      {
+        "id": "data-migration",
+        "reason": "Automated data-migration tooling is not a mobile developer requirement.",
+        "skills": [
+          "develop automated migration methods"
+        ]
+      }
+    ],
+    "ICT security technician": [
+      {
+        "id": "physical-security",
+        "reason": "CCTV and alarm systems are physical security, not IT security work.",
+        "skills": [
+          "manage closed-circuit television system",
+          "manage alarm system"
+        ]
+      }
+    ],
+    "user interface designer": [
+      {
+        "id": "non-design-items",
+        "reason": "Security legislation and algorithm design are not UI designer requirements.",
+        "skills": [
+          "ICT security legislation",
+          "task algorithmisation"
+        ]
+      }
+    ],
+    "system configurator": [
+      {
+        "id": "psychology",
+        "reason": "Cognitive psychology is not required to configure ICT systems.",
+        "skills": [
+          "cognitive psychology"
+        ]
+      }
+    ],
+    "database designer": [
+      {
+        "id": "web-programming",
+        "reason": "Web programming is outside database design work.",
+        "skills": [
+          "web programming"
+        ]
+      }
+    ],
+    "data warehouse designer": [
+      {
+        "id": "web-programming",
+        "reason": "Web programming is outside data warehouse design work.",
+        "skills": [
+          "web programming"
+        ]
+      }
+    ]
+  },
+  "careerKeep": {
+    "knowledge engineer": [
+      "SPARQL",
+      "TripleStore",
+      "resource description framework query language"
+    ]
+  }
+}

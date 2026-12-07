@@ -1,0 +1,825 @@
+{
+  "view": "lenient",
+  "rubric": "condition-evidence-v3",
+  "items": 57,
+  "cases": 8,
+  "goldDistribution": {
+    "met": 30,
+    "partial": 22,
+    "not_evidenced": 5
+  },
+  "reference": "matcher-v3@e5-base",
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 13,
+    "unit": "case"
+  },
+  "outcome": {
+    "keyword": {
+      "n": 57,
+      "accuracy": 0.47368421052631576,
+      "macroF1": 0.40591768631813124,
+      "cohenKappa": 0.2272932670582919,
+      "falseMetRate": 0.32142857142857145,
+      "perClass": {
+        "met": {
+          "precision": 0.6785714285714286,
+          "recall": 0.6333333333333333,
+          "f1": 0.6551724137931034,
+          "support": 30
+        },
+        "partial": {
+          "precision": 1.0,
+          "recall": 0.13636363636363635,
+          "f1": 0.24,
+          "support": 22
+        },
+        "not_evidenced": {
+          "precision": 0.19230769230769232,
+          "recall": 1.0,
+          "f1": 0.3225806451612903,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "met->met": 19,
+        "partial->met": 9,
+        "met->not_evidenced": 11,
+        "partial->not_evidenced": 10,
+        "not_evidenced->not_evidenced": 5,
+        "partial->partial": 3
+      },
+      "evidenceHitRate": 1.0,
+      "invalidCitations": 0,
+      "groups": {
+        "language": {
+          "en": {
+            "n": 22,
+            "accuracy": 0.4090909090909091,
+            "macroF1": 0.3660818713450292
+          },
+          "mixed": {
+            "n": 14,
+            "accuracy": 0.5,
+            "macroF1": 0.44052287581699345
+          },
+          "vi": {
+            "n": 21,
+            "accuracy": 0.5238095238095238,
+            "macroF1": 0.4424242424242424
+          }
+        },
+        "domain": {
+          "ai": {
+            "n": 7,
+            "accuracy": 0.2857142857142857,
+            "macroF1": 0.2619047619047619
+          },
+          "backend": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.35714285714285715
+          },
+          "data": {
+            "n": 7,
+            "accuracy": 0.5714285714285714,
+            "macroF1": 0.38888888888888884
+          },
+          "devops": {
+            "n": 7,
+            "accuracy": 0.5714285714285714,
+            "macroF1": 0.4166666666666667
+          },
+          "frontend": {
+            "n": 8,
+            "accuracy": 0.375,
+            "macroF1": 0.30158730158730157
+          },
+          "fullstack": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.3333333333333333
+          },
+          "mobile": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.2857142857142857
+          },
+          "qa": {
+            "n": 7,
+            "accuracy": 0.7142857142857143,
+            "macroF1": 0.6944444444444443
+          }
+        },
+        "origin": {
+          "synthetic-llm": {
+            "n": 57,
+            "accuracy": 0.47368421052631576,
+            "macroF1": 0.40591768631813124
+          }
+        },
+        "condition": {
+          "and": {
+            "n": 4,
+            "accuracy": 1.0,
+            "macroF1": 0.6666666666666666
+          },
+          "degree": {
+            "n": 7,
+            "accuracy": 0.0,
+            "macroF1": 0.0
+          },
+          "level": {
+            "n": 4,
+            "accuracy": 0.0,
+            "macroF1": 0.0
+          },
+          "or": {
+            "n": 14,
+            "accuracy": 0.8571428571428571,
+            "macroF1": 0.4855072463768116
+          },
+          "single": {
+            "n": 19,
+            "accuracy": 0.5263157894736842,
+            "macroF1": 0.40100250626566414
+          },
+          "soft": {
+            "n": 4,
+            "accuracy": 0.0,
+            "macroF1": 0.0
+          },
+          "years": {
+            "n": 5,
+            "accuracy": 0.2,
+            "macroF1": 0.16666666666666666
+          }
+        }
+      },
+      "latencySeconds": {
+        "meanPerCase": 0.004472637498110998,
+        "p95PerCase": 0.005717099993489683
+      },
+      "macroF1CI95": [
+        0.3271929824561403,
+        0.49930069930069926
+      ],
+      "deltaVsReference": {
+        "ci95": [
+          -0.12188106011635425,
+          0.2771914771914771
+        ],
+        "shareNotBetter": 0.235
+      }
+    },
+    "matcher-v3@e5-base": {
+      "n": 57,
+      "accuracy": 0.43859649122807015,
+      "macroF1": 0.3307510068704098,
+      "cohenKappa": 0.12054001928640307,
+      "falseMetRate": 0.2,
+      "perClass": {
+        "met": {
+          "precision": 0.8,
+          "recall": 0.13333333333333333,
+          "f1": 0.22857142857142856,
+          "support": 30
+        },
+        "partial": {
+          "precision": 0.4444444444444444,
+          "recall": 0.9090909090909091,
+          "f1": 0.5970149253731343,
+          "support": 22
+        },
+        "not_evidenced": {
+          "precision": 0.14285714285714285,
+          "recall": 0.2,
+          "f1": 0.16666666666666666,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "met->partial": 21,
+        "met->met": 4,
+        "partial->partial": 20,
+        "partial->met": 1,
+        "not_evidenced->partial": 4,
+        "met->not_evidenced": 5,
+        "not_evidenced->not_evidenced": 1,
+        "partial->not_evidenced": 1
+      },
+      "evidenceHitRate": 0.8913043478260869,
+      "invalidCitations": 0,
+      "groups": {
+        "language": {
+          "en": {
+            "n": 22,
+            "accuracy": 0.45454545454545453,
+            "macroF1": 0.3717948717948718
+          },
+          "mixed": {
+            "n": 14,
+            "accuracy": 0.35714285714285715,
+            "macroF1": 0.2571428571428571
+          },
+          "vi": {
+            "n": 21,
+            "accuracy": 0.47619047619047616,
+            "macroF1": 0.30009496676163344
+          }
+        },
+        "domain": {
+          "ai": {
+            "n": 7,
+            "accuracy": 0.2857142857142857,
+            "macroF1": 0.16666666666666666
+          },
+          "backend": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.3
+          },
+          "data": {
+            "n": 7,
+            "accuracy": 0.14285714285714285,
+            "macroF1": 0.1111111111111111
+          },
+          "devops": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.19999999999999998
+          },
+          "frontend": {
+            "n": 8,
+            "accuracy": 0.625,
+            "macroF1": 0.6055555555555555
+          },
+          "fullstack": {
+            "n": 7,
+            "accuracy": 0.5714285714285714,
+            "macroF1": 0.3833333333333333
+          },
+          "mobile": {
+            "n": 7,
+            "accuracy": 0.7142857142857143,
+            "macroF1": 0.43333333333333335
+          },
+          "qa": {
+            "n": 7,
+            "accuracy": 0.2857142857142857,
+            "macroF1": 0.14814814814814814
+          }
+        },
+        "origin": {
+          "synthetic-llm": {
+            "n": 57,
+            "accuracy": 0.43859649122807015,
+            "macroF1": 0.3307510068704098
+          }
+        },
+        "condition": {
+          "and": {
+            "n": 4,
+            "accuracy": 0.75,
+            "macroF1": 0.2857142857142857
+          },
+          "degree": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.25
+          },
+          "level": {
+            "n": 4,
+            "accuracy": 1.0,
+            "macroF1": 0.3333333333333333
+          },
+          "or": {
+            "n": 14,
+            "accuracy": 0.35714285714285715,
+            "macroF1": 0.2333333333333333
+          },
+          "single": {
+            "n": 19,
+            "accuracy": 0.21052631578947367,
+            "macroF1": 0.20634920634920637
+          },
+          "soft": {
+            "n": 4,
+            "accuracy": 0.5,
+            "macroF1": 0.3333333333333333
+          },
+          "years": {
+            "n": 5,
+            "accuracy": 0.8,
+            "macroF1": 0.2962962962962963
+          }
+        }
+      },
+      "latencySeconds": {
+        "meanPerCase": 2.055436787499275,
+        "p95PerCase": 0.2700928999984171
+      },
+      "macroF1CI95": [
+        0.19476619476619475,
+        0.4763423710792132
+      ]
+    },
+    "matcher-v3@rules": {
+      "n": 57,
+      "accuracy": 0.3508771929824561,
+      "macroF1": 0.33649513568868405,
+      "cohenKappa": 0.1201501877346683,
+      "falseMetRate": 0.2,
+      "perClass": {
+        "met": {
+          "precision": 0.8,
+          "recall": 0.13333333333333333,
+          "f1": 0.22857142857142856,
+          "support": 30
+        },
+        "partial": {
+          "precision": 0.4230769230769231,
+          "recall": 0.5,
+          "f1": 0.4583333333333333,
+          "support": 22
+        },
+        "not_evidenced": {
+          "precision": 0.19230769230769232,
+          "recall": 1.0,
+          "f1": 0.3225806451612903,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "met->partial": 15,
+        "met->met": 4,
+        "partial->partial": 11,
+        "partial->met": 1,
+        "met->not_evidenced": 11,
+        "partial->not_evidenced": 10,
+        "not_evidenced->not_evidenced": 5
+      },
+      "evidenceHitRate": 0.967741935483871,
+      "invalidCitations": 0,
+      "groups": {
+        "language": {
+          "en": {
+            "n": 22,
+            "accuracy": 0.2727272727272727,
+            "macroF1": 0.26209150326797387
+          },
+          "mixed": {
+            "n": 14,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.39999999999999997
+          },
+          "vi": {
+            "n": 21,
+            "accuracy": 0.38095238095238093,
+            "macroF1": 0.3762483130904184
+          }
+        },
+        "domain": {
+          "ai": {
+            "n": 7,
+            "accuracy": 0.14285714285714285,
+            "macroF1": 0.09523809523809523
+          },
+          "backend": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.43333333333333335
+          },
+          "data": {
+            "n": 7,
+            "accuracy": 0.2857142857142857,
+            "macroF1": 0.3
+          },
+          "devops": {
+            "n": 7,
+            "accuracy": 0.2857142857142857,
+            "macroF1": 0.16666666666666666
+          },
+          "frontend": {
+            "n": 8,
+            "accuracy": 0.375,
+            "macroF1": 0.37777777777777777
+          },
+          "fullstack": {
+            "n": 7,
+            "accuracy": 0.5714285714285714,
+            "macroF1": 0.41904761904761906
+          },
+          "mobile": {
+            "n": 7,
+            "accuracy": 0.2857142857142857,
+            "macroF1": 0.2619047619047619
+          },
+          "qa": {
+            "n": 7,
+            "accuracy": 0.42857142857142855,
+            "macroF1": 0.41269841269841273
+          }
+        },
+        "origin": {
+          "synthetic-llm": {
+            "n": 57,
+            "accuracy": 0.3508771929824561,
+            "macroF1": 0.33649513568868405
+          }
+        },
+        "condition": {
+          "and": {
+            "n": 4,
+            "accuracy": 0.75,
+            "macroF1": 0.2857142857142857
+          },
+          "degree": {
+            "n": 7,
+            "accuracy": 0.0,
+            "macroF1": 0.0
+          },
+          "level": {
+            "n": 4,
+            "accuracy": 1.0,
+            "macroF1": 0.3333333333333333
+          },
+          "or": {
+            "n": 14,
+            "accuracy": 0.35714285714285715,
+            "macroF1": 0.3333333333333333
+          },
+          "single": {
+            "n": 19,
+            "accuracy": 0.3157894736842105,
+            "macroF1": 0.29304029304029305
+          },
+          "soft": {
+            "n": 4,
+            "accuracy": 0.0,
+            "macroF1": 0.0
+          },
+          "years": {
+            "n": 5,
+            "accuracy": 0.4,
+            "macroF1": 0.19047619047619047
+          }
+        }
+      },
+      "latencySeconds": {
+        "meanPerCase": 0.01464488750025339,
+        "p95PerCase": 0.018635900007211603
+      },
+      "macroF1CI95": [
+        0.2554877241146793,
+        0.40290814063605085
+      ],
+      "deltaVsReference": {
+        "ci95": [
+          -0.13710896544997925,
+          0.13773148148148148
+        ],
+        "shareNotBetter": 0.465
+      }
+    },
+    "matcher-v3.1@e5-base": {
+      "n": 57,
+      "accuracy": 0.8947368421052632,
+      "macroF1": 0.8307928290672035,
+      "cohenKappa": 0.8215962441314555,
+      "falseMetRate": 0.03225806451612903,
+      "perClass": {
+        "met": {
+          "precision": 0.967741935483871,
+          "recall": 1.0,
+          "f1": 0.9836065573770492,
+          "support": 30
+        },
+        "partial": {
+          "precision": 1.0,
+          "recall": 0.7272727272727273,
+          "f1": 0.8421052631578947,
+          "support": 22
+        },
+        "not_evidenced": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "met->met": 30,
+        "partial->partial": 16,
+        "not_evidenced->not_evidenced": 5,
+        "partial->not_evidenced": 5,
+        "partial->met": 1
+      },
+      "evidenceHitRate": 0.9574468085106383,
+      "invalidCitations": 0,
+      "groups": {
+        "language": {
+          "en": {
+            "n": 22,
+            "accuracy": 0.8181818181818182,
+            "macroF1": 0.7380952380952381
+          },
+          "mixed": {
+            "n": 14,
+            "accuracy": 0.9285714285714286,
+            "macroF1": 0.9348370927318296
+          },
+          "vi": {
+            "n": 21,
+            "accuracy": 0.9523809523809523,
+            "macroF1": 0.9137254901960784
+          }
+        },
+        "domain": {
+          "ai": {
+            "n": 7,
+            "accuracy": 0.7142857142857143,
+            "macroF1": 0.6666666666666666
+          },
+          "backend": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 1.0
+          },
+          "data": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 1.0
+          },
+          "devops": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 0.6666666666666666
+          },
+          "frontend": {
+            "n": 8,
+            "accuracy": 0.75,
+            "macroF1": 0.6666666666666666
+          },
+          "fullstack": {
+            "n": 7,
+            "accuracy": 0.8571428571428571,
+            "macroF1": 0.562962962962963
+          },
+          "mobile": {
+            "n": 7,
+            "accuracy": 0.8571428571428571,
+            "macroF1": 0.6190476190476191
+          },
+          "qa": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 1.0
+          }
+        },
+        "origin": {
+          "synthetic-llm": {
+            "n": 57,
+            "accuracy": 0.8947368421052632,
+            "macroF1": 0.8307928290672035
+          }
+        },
+        "condition": {
+          "and": {
+            "n": 4,
+            "accuracy": 1.0,
+            "macroF1": 0.6666666666666666
+          },
+          "degree": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 0.6666666666666666
+          },
+          "level": {
+            "n": 4,
+            "accuracy": 1.0,
+            "macroF1": 0.3333333333333333
+          },
+          "or": {
+            "n": 14,
+            "accuracy": 0.9285714285714286,
+            "macroF1": 0.5555555555555555
+          },
+          "single": {
+            "n": 19,
+            "accuracy": 0.8421052631578947,
+            "macroF1": 0.7746031746031745
+          },
+          "soft": {
+            "n": 4,
+            "accuracy": 0.75,
+            "macroF1": 0.5555555555555555
+          },
+          "years": {
+            "n": 5,
+            "accuracy": 0.8,
+            "macroF1": 0.6190476190476191
+          }
+        }
+      },
+      "latencySeconds": {
+        "meanPerCase": 0.2755422624977655,
+        "p95PerCase": 0.31269809999503195
+      },
+      "macroF1CI95": [
+        0.7238188815196921,
+        0.9615668883961567
+      ],
+      "deltaVsReference": {
+        "ci95": [
+          0.27807573807880787,
+          0.7409253106927526
+        ],
+        "shareNotBetter": 0.0
+      }
+    },
+    "matcher-v3.1@rules": {
+      "n": 57,
+      "accuracy": 0.8771929824561403,
+      "macroF1": 0.80647245606262,
+      "cohenKappa": 0.7936918304033092,
+      "falseMetRate": 0.03225806451612903,
+      "perClass": {
+        "met": {
+          "precision": 0.967741935483871,
+          "recall": 1.0,
+          "f1": 0.9836065573770492,
+          "support": 30
+        },
+        "partial": {
+          "precision": 1.0,
+          "recall": 0.6818181818181818,
+          "f1": 0.8108108108108109,
+          "support": 22
+        },
+        "not_evidenced": {
+          "precision": 0.45454545454545453,
+          "recall": 1.0,
+          "f1": 0.625,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "met->met": 30,
+        "partial->partial": 15,
+        "not_evidenced->not_evidenced": 5,
+        "partial->not_evidenced": 6,
+        "partial->met": 1
+      },
+      "evidenceHitRate": 0.9565217391304348,
+      "invalidCitations": 0,
+      "groups": {
+        "language": {
+          "en": {
+            "n": 22,
+            "accuracy": 0.8181818181818182,
+            "macroF1": 0.7380952380952381
+          },
+          "mixed": {
+            "n": 14,
+            "accuracy": 0.9285714285714286,
+            "macroF1": 0.9348370927318296
+          },
+          "vi": {
+            "n": 21,
+            "accuracy": 0.9047619047619048,
+            "macroF1": 0.8472222222222222
+          }
+        },
+        "domain": {
+          "ai": {
+            "n": 7,
+            "accuracy": 0.7142857142857143,
+            "macroF1": 0.6666666666666666
+          },
+          "backend": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 1.0
+          },
+          "data": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 1.0
+          },
+          "devops": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 0.6666666666666666
+          },
+          "frontend": {
+            "n": 8,
+            "accuracy": 0.75,
+            "macroF1": 0.6666666666666666
+          },
+          "fullstack": {
+            "n": 7,
+            "accuracy": 0.8571428571428571,
+            "macroF1": 0.562962962962963
+          },
+          "mobile": {
+            "n": 7,
+            "accuracy": 0.7142857142857143,
+            "macroF1": 0.5555555555555555
+          },
+          "qa": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 1.0
+          }
+        },
+        "origin": {
+          "synthetic-llm": {
+            "n": 57,
+            "accuracy": 0.8771929824561403,
+            "macroF1": 0.80647245606262
+          }
+        },
+        "condition": {
+          "and": {
+            "n": 4,
+            "accuracy": 1.0,
+            "macroF1": 0.6666666666666666
+          },
+          "degree": {
+            "n": 7,
+            "accuracy": 1.0,
+            "macroF1": 0.6666666666666666
+          },
+          "level": {
+            "n": 4,
+            "accuracy": 1.0,
+            "macroF1": 0.3333333333333333
+          },
+          "or": {
+            "n": 14,
+            "accuracy": 0.9285714285714286,
+            "macroF1": 0.5555555555555555
+          },
+          "single": {
+            "n": 19,
+            "accuracy": 0.8421052631578947,
+            "macroF1": 0.7746031746031745
+          },
+          "soft": {
+            "n": 4,
+            "accuracy": 0.75,
+            "macroF1": 0.5555555555555555
+          },
+          "years": {
+            "n": 5,
+            "accuracy": 0.6,
+            "macroF1": 0.5555555555555555
+          }
+        }
+      },
+      "latencySeconds": {
+        "meanPerCase": 0.04442537500108301,
+        "p95PerCase": 0.054159699997399
+      },
+      "macroF1CI95": [
+        0.6827485380116959,
+        0.9569358178053831
+      ],
+      "deltaVsReference": {
+        "ci95": [
+          0.23816936821270002,
+          0.7286711006781429
+        ],
+        "shareNotBetter": 0.0
+      }
+    }
+  },
+  "retrieval": {
+    "bm25": {
+      "n": 52,
+      "recallAt1": 0.6153846153846154,
+      "recallAt3": 0.8076923076923077,
+      "mrr": 0.7359432234432235
+    },
+    "e5@e5-base": {
+      "n": 52,
+      "recallAt1": 0.75,
+      "recallAt3": 0.9807692307692307,
+      "mrr": 0.8553113553113556
+    },
+    "hybrid@e5-base": {
+      "n": 52,
+      "recallAt1": 0.6923076923076923,
+      "recallAt3": 0.8653846153846154,
+      "mrr": 0.7927884615384617
+    }
+  },
+  "casesVersion": "cvjd-bench-dev-v0.1-pilot",
+  "split": "dev",
+  "casesSha256": "83df530c4295743d646bb9e593b0c96113faf22a3d96336b764009252aba9f56",
+  "goldAnnotators": [
+    "CLAUDE"
+  ],
+  "goldProtocol": "llm-silver"
+}

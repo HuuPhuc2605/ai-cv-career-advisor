@@ -20,7 +20,7 @@ def test_semantic_relatedness_without_verified_qualification_scores_zero():
     assert result.requirements[0].outcome == 'partial'
     assert result.requirements[0].points == 0
     assert result.score == 0
-    assert result.score_version == 'condition-evidence-v3'
+    assert result.score_version == 'condition-evidence-v3.0.3'
 
 
 def test_unverified_partial_does_not_increase_mixed_score():

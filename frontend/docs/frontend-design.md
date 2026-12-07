@@ -379,3 +379,11 @@ The two GitHub/CV flows expose saved collection history with individual selectio
 GitHub and CV revision lists show their first page immediately. Remaining cursor pages are prefetched sequentially in memory; “Xem thêm” reveals a ready page immediately. Failed prefetch may be resumed. Semantic design tokens from Stitch remain the source for UI colors and status states.
 
 The CV export follows a Vietnamese editorial infographic direction based on `Modern Vietnamese CV Infographic Template.png`: pale-blue skill/contact sidebar, white content column, navy/blue section hierarchy and simple vector icons. Contact information and languages are user-entered and optional; categories organize skills. Skill activity labels state that they count months with observed repo evidence and do not represent work tenure. Existing CV content is carried into a newly formatted draft and does not replace the original revision.
+
+## Matching → Advisor và tóm tắt kết quả (2026-12-06)
+
+- Thẻ yêu cầu chưa đạt có nút "Hỏi Tư vấn AI cách bổ sung": page tạo phiên chat ngữ cảnh `matching`
+  (taskId hiện tại), mở tab Tư vấn AI với câu hỏi soạn sẵn; người dùng xem và tự gửi. Feature matching
+  chỉ phát callback `onAsk`, page ghép với feature chat (không import chéo feature).
+- Khung điểm đặt số yêu cầu có bằng chứng và số yêu cầu bắt buộc còn thiếu trước điểm; vòng điểm 104px.
+- Kiểm thử: `e2e/matching.spec.ts` "an unmet requirement opens an Advisor chat…" (mock `/api/chat/sessions`).

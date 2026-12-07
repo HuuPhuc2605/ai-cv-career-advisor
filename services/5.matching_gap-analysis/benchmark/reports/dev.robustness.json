@@ -1,0 +1,176 @@
+{
+  "cases": [
+    "benchmark\\data\\dev.cases.json",
+    "benchmark\\drafts\\dev-batch2.cases.json"
+  ],
+  "seed": 13,
+  "systems": {
+    "keyword": {
+      "items": 195,
+      "baseMet": 91,
+      "shuffle": {
+        "n": 195,
+        "flipRate": 0.0,
+        "any": 0,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": []
+      },
+      "distractor": {
+        "n": 195,
+        "flipRate": 0.0,
+        "any": 0,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": []
+      },
+      "no-accents": {
+        "n": 96,
+        "flipRate": 0.052083333333333336,
+        "any": 5,
+        "gainedMet": 5,
+        "lostMet": 0,
+        "examples": [
+          {
+            "item": "pilot-data-mixed-01:4",
+            "requirement": "Big data tools such as Spark or Hadoop",
+            "from": "not_evidenced",
+            "to": "met"
+          },
+          {
+            "item": "b2-be-vi-03:3",
+            "requirement": "Sử dụng Docker trong phát triển",
+            "from": "not_evidenced",
+            "to": "met"
+          },
+          {
+            "item": "b2-mobile-vi-02:2",
+            "requirement": "Có ứng dụng đã phát hành trên Google Play",
+            "from": "not_evidenced",
+            "to": "met"
+          },
+          {
+            "item": "b2-devops-vi-02:2",
+            "requirement": "Kinh nghiệm với AWS hoặc GCP",
+            "from": "not_evidenced",
+            "to": "met"
+          },
+          {
+            "item": "b2-mobile-mixed-01:2",
+            "requirement": "Cross-platform experience (Flutter or React Native)",
+            "from": "not_evidenced",
+            "to": "met"
+          }
+        ]
+      },
+      "negate": {
+        "n": 91,
+        "violations": 0,
+        "stillMetViaOtherLines": 0,
+        "violationRate": 0.0,
+        "examples": []
+      }
+    },
+    "matcher-v3@rules": {
+      "items": 195,
+      "baseMet": 18,
+      "shuffle": {
+        "n": 195,
+        "flipRate": 0.0,
+        "any": 0,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": []
+      },
+      "distractor": {
+        "n": 195,
+        "flipRate": 0.0,
+        "any": 0,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": []
+      },
+      "no-accents": {
+        "n": 96,
+        "flipRate": 0.052083333333333336,
+        "any": 5,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": [
+          {
+            "item": "pilot-data-mixed-01:4",
+            "requirement": "Big data tools such as Spark or Hadoop",
+            "from": "not_evidenced",
+            "to": "partial"
+          },
+          {
+            "item": "b2-be-vi-03:3",
+            "requirement": "Sử dụng Docker trong phát triển",
+            "from": "not_evidenced",
+            "to": "partial"
+          },
+          {
+            "item": "b2-mobile-vi-02:2",
+            "requirement": "Có ứng dụng đã phát hành trên Google Play",
+            "from": "not_evidenced",
+            "to": "partial"
+          },
+          {
+            "item": "b2-devops-vi-02:2",
+            "requirement": "Kinh nghiệm với AWS hoặc GCP",
+            "from": "not_evidenced",
+            "to": "partial"
+          },
+          {
+            "item": "b2-mobile-mixed-01:2",
+            "requirement": "Cross-platform experience (Flutter or React Native)",
+            "from": "not_evidenced",
+            "to": "partial"
+          }
+        ]
+      },
+      "negate": {
+        "n": 18,
+        "violations": 0,
+        "stillMetViaOtherLines": 5,
+        "violationRate": 0.0,
+        "examples": []
+      }
+    },
+    "matcher-v3.1@rules": {
+      "items": 195,
+      "baseMet": 85,
+      "shuffle": {
+        "n": 195,
+        "flipRate": 0.0,
+        "any": 0,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": []
+      },
+      "distractor": {
+        "n": 195,
+        "flipRate": 0.0,
+        "any": 0,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": []
+      },
+      "no-accents": {
+        "n": 96,
+        "flipRate": 0.0,
+        "any": 0,
+        "gainedMet": 0,
+        "lostMet": 0,
+        "examples": []
+      },
+      "negate": {
+        "n": 85,
+        "violations": 0,
+        "stillMetViaOtherLines": 23,
+        "violationRate": 0.0,
+        "examples": []
+      }
+    }
+  }
+}

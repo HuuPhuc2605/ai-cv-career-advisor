@@ -176,3 +176,42 @@ withdraw, kỹ năng, quan hệ snapshot và audit atomic. Published data bất 
 publication_status chỉ chặn lựa chọn mới; pinned workflow dùng snapshot approved.
 Không đổi model/score. RPC service_role kiểm user_require_admin sau global role lock.
 MigrationAdmin005 sauUserAdmin002.
+
+## Giải thích kết quả từng yêu cầu — 2026-12-06
+
+`RequirementResult` thêm bốn trường **tùy chọn** (null hoặc vắng ở kết quả cũ, ở rubric v3 runtime):
+
+| Trường | Giá trị | Ý nghĩa |
+|---|---|---|
+| `gap` | `missing_part`, `years_short`, `in_progress`, `degree_mismatch`, `level_unverifiable`, `condition_unverifiable`, `related_only`, `not_found` | Lý do chưa `met`; null khi `met` |
+| `gapDetail` | chuỗi ≤ 300 | Ví dụ "Redux", "CV nêu 1 năm, yêu cầu 2 năm", "điều kiện thêm: tối ưu" |
+| `basis` | `explicit`, `implied` | Cách xác lập `met`; null khi chưa `met` |
+| `basisDetail` | chuỗi ≤ 300 | Suy luận đã dùng, ví dụ "ec2 ⇒ AWS" |
+
+Chỉ rubric ứng viên `condition-evidence-v3.1` (`app/services/jd_matcher_v31.py`) điền các trường này;
+runtime vẫn chạy v3 nên chúng là null. Không đổi RPC/SQL (kết quả lưu JSON). Frontend kiểm tra giá
+trị lúc chạy, sắp yêu cầu bắt buộc chưa đạt lên đầu và hiển thị "Còn thiếu…", "Suy ra từ CV…";
+Advisor đưa các trường khác null vào ngữ cảnh nguồn `match:<id>`.
+
+## Dẫn chứng: lọc dòng định danh và `evidenceKind` — 2026-12-07
+
+Runtime đổi rubric thành `condition-evidence-v3.0.1` (kết quả cũ giữ `condition-evidence-v3`).
+Trước khi truy xuất/xác minh, Matcher loại các dòng CV không phải nội dung: email, số điện thoại,
+ngày tháng dạng d/m/y, link đứng riêng, dòng mở đầu bằng nhãn liên hệ ("Email:", "Địa chỉ:"…),
+dòng không có từ, và dòng chứa `name`/`contact` do Parser trích xuất (trường tùy chọn của
+`Document`). Citation vẫn là chuỗi con chính xác của nguồn.
+
+`RequirementResult.evidenceKind` (tùy chọn): `verified` — đoạn do luật kiểm tra; `related` — chỉ
+truy xuất E5 thấy gần nghĩa, không phải bằng chứng đáp ứng; null khi không có dẫn chứng. Frontend
+hiển thị `related` là "Đoạn có thể liên quan (chưa xác minh)" và bỏ ký tự icon font (U+E000–U+F8FF)
+khi hiển thị; Advisor nhận trường này trong ngữ cảnh `match:<id>`. Không đổi RPC/SQL.
+
+`condition-evidence-v3.0.2` (2026-12-07): thêm bỏ tiêu đề mục CV khỏi dẫn chứng; dòng "liên quan" theo
+E5 phải hơn dòng đứng thứ hai ít nhất `JD_RELATED_MARGIN` (mặc định 0.02). Không đổi cách tính điểm,
+schema hay RPC.
+
+`condition-evidence-v3.0.3` (2026-12-07): một kỹ năng chỉ xuất hiện bên trong tên kỹ năng dài hơn cùng
+được liệt kê ("CSS" trong "LESS CSS", "SQL" trong "SQL Server", "AWS" trong "AWS CLI") không còn là điều
+kiện riêng (khớp tên dài nhất). Kết quả benchmark JD đợt 1–3 không đổi so với v3.0.2. Tiêu chí nghề từ
+catalog nay là danh sách từ khóa nối "or" (`catalog/career_labels.json`), mỗi dòng nguồn giữ `[ESCO: …]`.
+Không đổi schema hay RPC; v3.1 (ứng viên) giữ quy tắc cũ.

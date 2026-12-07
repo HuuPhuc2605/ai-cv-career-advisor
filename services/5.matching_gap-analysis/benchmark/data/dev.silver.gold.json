@@ -1,0 +1,469 @@
+{
+  "casesVersion": "cvjd-bench-dev-v0.1-pilot",
+  "split": "dev",
+  "casesSha256": "83df530c4295743d646bb9e593b0c96113faf22a3d96336b764009252aba9f56",
+  "annotators": [
+    "CLAUDE"
+  ],
+  "protocol": "llm-silver",
+  "primary": "CLAUDE",
+  "adjudicated": false,
+  "items": {
+    "pilot-be-vi-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L4",
+        "cv#L6"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-be-vi-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L4",
+        "cv#L6"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-be-vi-01:2": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L11",
+        "cv#L12"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-be-vi-01:3": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L13"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-be-vi-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L3"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "pilot-be-vi-01:5": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-be-vi-01:6": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-fe-en-01:0": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L3",
+        "cv#L6"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-fe-en-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L3"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-fe-en-01:2": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L10"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-fe-en-01:3": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L5"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-fe-en-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L2"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-fe-en-01:5": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "pilot-fe-en-01:6": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L12"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-fe-en-01:7": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-data-mixed-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L2"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-data-mixed-01:1": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L2",
+        "cv#L4"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-data-mixed-01:2": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L2",
+        "cv#L4"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-data-mixed-01:3": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L3"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-data-mixed-01:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-data-mixed-01:5": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-data-mixed-01:6": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-mobile-vi-01:0": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L3",
+        "cv#L5"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-mobile-vi-01:1": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L5"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-mobile-vi-01:2": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-mobile-vi-01:3": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L3"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-mobile-vi-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L2"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-mobile-vi-01:5": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L4"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-mobile-vi-01:6": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-devops-en-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L5"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "pilot-devops-en-01:1": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-devops-en-01:2": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L2",
+        "cv#L7"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "pilot-devops-en-01:3": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-devops-en-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L4"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-devops-en-01:5": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-devops-en-01:6": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L10"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-qa-vi-01:0": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L4"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-qa-vi-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-qa-vi-01:2": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-qa-vi-01:3": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-qa-vi-01:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-qa-vi-01:5": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L2"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-qa-vi-01:6": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-fullstack-mixed-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L5"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-fullstack-mixed-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L2",
+        "cv#L3"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-fullstack-mixed-01:2": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L4"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-fullstack-mixed-01:3": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-fullstack-mixed-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-fullstack-mixed-01:5": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "pilot-fullstack-mixed-01:6": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L2"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-ai-en-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L3"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "pilot-ai-en-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L3",
+        "cv#L7"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "pilot-ai-en-01:2": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L4"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-ai-en-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-ai-en-01:4": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-ai-en-01:5": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "pilot-ai-en-01:6": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L5"
+      ],
+      "basis": "implied",
+      "source": "single"
+    }
+  }
+}

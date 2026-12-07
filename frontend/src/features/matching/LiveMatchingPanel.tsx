@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ShieldCheck, RefreshCw, LoaderCircle, CheckCircle2, BriefcaseBusiness, Circle, Files } from 'lucide-react';
 import type { ParsedArtifact } from '../../shared/api/document-types';
 import { careers } from './api';
-import type { Career } from './contracts';
+import type { Career, RequirementResult } from './contracts';
 import { useDocumentInput } from './useDocumentInput';
 import { useMatching } from './useMatching';
 import { DocumentCard } from './DocumentCard';
@@ -11,7 +11,8 @@ import { MatchingResults, ReferenceInfo } from './MatchingResults';
 import { CareerSelect } from './CareerSelect';
 import { careerLabel } from './career-labels';
 
-export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: ParsedArtifact; jdSeed?: ParsedArtifact; active?: boolean }) {
+export function LiveMatchingPanel({ seed, jdSeed, active = true, onAskAdvisor }: { seed?: ParsedArtifact; jdSeed?: ParsedArtifact; active?: boolean;
+  onAskAdvisor?: (taskId: string, requirement: RequirementResult) => void }) {
   const matching = useMatching();
   const cv = useDocumentInput('cv', matching.invalidate, seed);
   const jd = useDocumentInput('jd', matching.invalidate, jdSeed);
@@ -113,7 +114,8 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
         <button className="button plain" onClick={() => setPreparationOpen(open => !open)}>{preparationOpen ? 'Thu gọn tài liệu' : 'Xem và chỉnh sửa tài liệu'}</button>
         <button className="button secondary" disabled={working} onClick={startNewComparison}><RefreshCw size={15} /> Tạo lượt đối chiếu mới</button>
       </div></div>
-      <MatchingResults key={matching.taskId} result={result} target={targetSnapshot.name} reference={targetSnapshot.reference} />
+      <MatchingResults key={matching.taskId} result={result} target={targetSnapshot.name} reference={targetSnapshot.reference}
+        onAsk={onAskAdvisor && matching.taskId ? requirement => onAskAdvisor(matching.taskId as string, requirement) : undefined} />
     </div>}
   </div>;
 }

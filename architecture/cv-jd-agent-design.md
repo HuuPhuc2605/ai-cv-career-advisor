@@ -158,6 +158,8 @@ Agent nằm trong Advisor: đọc ngữ cảnh → tạo đề xuất → kiểm
 
 Dữ liệu là cặp yêu cầu tuyển dụng–đoạn bằng chứng CV, ba nhãn: có bằng chứng đáp ứng; liên quan nhưng chưa đủ; chưa thấy bằng chứng. Nhãn cuối không khẳng định ứng viên không có kỹ năng. Quy tắc minh bạch tính điểm tổng hợp.
 
+Cập nhật 2026-12-06: benchmark có hai người gán nhãn độc lập, κ và phân xử, nằm ở `services/5.matching_gap-analysis/benchmark/` và `scripts/bench/`. Đo riêng phân loại ba nhãn và truy xuất dòng dẫn chứng (Recall@k/MRR), vì `met` ở rubric v3 do luật quyết định còn E5 chỉ truy xuất. Fine-tune E5-small là bước sau, so trên cùng tập test. Chi tiết: `services/5.matching_gap-analysis/docs/benchmark-plan.md`.
+
 ### Editor
 
 Dữ liệu gồm đoạn CV gốc, yêu cầu mục tiêu, đề xuất sửa và lý do. Nguồn mục tiêu là JD cụ thể hoặc database. Bao gồm mẫu giữ nguyên và hỏi bổ sung thông tin.

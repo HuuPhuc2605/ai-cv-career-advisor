@@ -28,7 +28,8 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
             store = Backend(settings.supabase_url, settings.supabase_secret_key)
             encoder = E5Encoder(settings.model_path, settings.model_cpu_threads)
             runtime = MatcherRuntime(settings, store,
-                JobProcessor(store, JdMatcher(encoder, settings.jd_related_threshold)), encoder)
+                JobProcessor(store, JdMatcher(encoder, settings.jd_related_threshold,
+                                              related_margin=settings.jd_related_margin or None)), encoder)
         app.state.runtime = runtime
         try:
             await runtime.start()

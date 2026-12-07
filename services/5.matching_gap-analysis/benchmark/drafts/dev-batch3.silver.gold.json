@@ -1,0 +1,529 @@
+{
+  "casesVersion": "cvjd-bench-dev-batch3-v0.1",
+  "split": "dev",
+  "casesSha256": "5696cfa6c52f9ca67a2dc874f9121c29c27ddcf95bf28ddf4d1e8e391a8ebc21",
+  "annotators": [
+    "CLAUDE"
+  ],
+  "protocol": "llm-silver",
+  "primary": "CLAUDE",
+  "adjudicated": false,
+  "items": {
+    "b3-be-vi-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L11"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-be-vi-01:1": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L13"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-vi-01:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-vi-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-vi-01:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-vi-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-fe-en-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-fe-en-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L11"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-fe-en-01:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-fe-en-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-fe-en-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L15"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-fe-en-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-qa-vi-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-qa-vi-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L11"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-qa-vi-01:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-qa-vi-01:3": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L13"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-qa-vi-01:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-qa-vi-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-data-en-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L12"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-data-en-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-data-en-01:2": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L10"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-data-en-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-data-en-01:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-data-en-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-devops-mixed-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-devops-mixed-01:1": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-devops-mixed-01:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-devops-mixed-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-devops-mixed-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L3"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-devops-mixed-01:5": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L7",
+        "cv#L8"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-mobile-vi-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6",
+        "cv#L7"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-mobile-vi-01:1": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-mobile-vi-01:2": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-mobile-vi-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-mobile-vi-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6",
+        "cv#L7"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-mobile-vi-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-sec-en-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7",
+        "cv#L11"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-sec-en-01:1": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-sec-en-01:2": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-sec-en-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-sec-en-01:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-sec-en-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-en-02:0": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-en-02:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-be-en-02:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-en-02:3": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-be-en-02:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-be-en-02:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ba-vi-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L6"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-ba-vi-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-ba-vi-01:2": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ba-vi-01:3": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ba-vi-01:4": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L5",
+        "cv#L6"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ba-vi-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ml-en-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-ml-en-01:1": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L10"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ml-en-01:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ml-en-01:3": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-ml-en-01:4": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-ml-en-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-fullstack-vi-01:0": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L7"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-fullstack-vi-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": "implied",
+      "source": "single"
+    },
+    "b3-fullstack-vi-01:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-fullstack-vi-01:3": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L9"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-fullstack-vi-01:4": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-fullstack-vi-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-embedded-en-01:0": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L7",
+        "cv#L12"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-embedded-en-01:1": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L8"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-embedded-en-01:2": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-embedded-en-01:3": {
+      "outcome": "partial",
+      "evidence": [
+        "cv#L12"
+      ],
+      "basis": null,
+      "source": "single"
+    },
+    "b3-embedded-en-01:4": {
+      "outcome": "met",
+      "evidence": [
+        "cv#L10"
+      ],
+      "basis": "explicit",
+      "source": "single"
+    },
+    "b3-embedded-en-01:5": {
+      "outcome": "not_evidenced",
+      "evidence": [],
+      "basis": null,
+      "source": "single"
+    }
+  }
+}

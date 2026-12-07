@@ -1,0 +1,1188 @@
+{
+  "labels": {
+    "calibration": "dev.cases.json, dev-batch2.cases.json (30 CV)",
+    "holdout": "dev-batch3.cases.json (12 CV)"
+  },
+  "zGrid": [
+    null,
+    0.5,
+    1.0,
+    1.25,
+    1.5,
+    1.75,
+    2.0,
+    2.5
+  ],
+  "marginGrid": [
+    null,
+    0.005,
+    0.01,
+    0.02,
+    0.03
+  ],
+  "matchers": {
+    "matcher-v3": {
+      "grid": [
+        {
+          "z": null,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.33866339589755173,
+            "accuracy": 0.38461538461538464,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.21428571428571427,
+            "partialPrecision": 0.32298136645962733,
+            "relatedCount": 91,
+            "relatedHit": 0.5604395604395604
+          },
+          "holdout": {
+            "macroF1": 0.2421752738654147,
+            "accuracy": 0.2916666666666667,
+            "falseMetRate": null,
+            "notEvidencedRecall": 0.30303030303030304,
+            "partialPrecision": 0.19298245614035087,
+            "relatedCount": 46,
+            "relatedHit": 0.2826086956521739
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.3902906779979694,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.42857142857142855,
+            "partialPrecision": 0.3288590604026846,
+            "relatedCount": 79,
+            "relatedHit": 0.620253164556962
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.4193026659349066,
+            "accuracy": 0.41025641025641024,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.6785714285714286,
+            "partialPrecision": 0.3308270676691729,
+            "relatedCount": 63,
+            "relatedHit": 0.7142857142857143
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.4329527413496879,
+            "accuracy": 0.4205128205128205,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.3391304347826087,
+            "relatedCount": 45,
+            "relatedHit": 0.8888888888888888
+          },
+          "holdout": {
+            "macroF1": 0.38628872775214235,
+            "accuracy": 0.5416666666666666,
+            "falseMetRate": null,
+            "notEvidencedRecall": 0.9696969696969697,
+            "partialPrecision": 0.30434782608695654,
+            "relatedCount": 12,
+            "relatedHit": 0.75
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.40512871352566004,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.34,
+            "relatedCount": 30,
+            "relatedHit": 0.9666666666666667
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.33866339589755173,
+            "accuracy": 0.38461538461538464,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.21428571428571427,
+            "partialPrecision": 0.32298136645962733,
+            "relatedCount": 91,
+            "relatedHit": 0.5604395604395604
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.3902906779979694,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.42857142857142855,
+            "partialPrecision": 0.3288590604026846,
+            "relatedCount": 79,
+            "relatedHit": 0.620253164556962
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.4193026659349066,
+            "accuracy": 0.41025641025641024,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.6785714285714286,
+            "partialPrecision": 0.3308270676691729,
+            "relatedCount": 63,
+            "relatedHit": 0.7142857142857143
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.4329527413496879,
+            "accuracy": 0.4205128205128205,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.3391304347826087,
+            "relatedCount": 45,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.40512871352566004,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.34,
+            "relatedCount": 30,
+            "relatedHit": 0.9666666666666667
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.33428138847272754,
+            "accuracy": 0.37948717948717947,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.21428571428571427,
+            "partialPrecision": 0.31875,
+            "relatedCount": 90,
+            "relatedHit": 0.5666666666666667
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.3852807136880823,
+            "accuracy": 0.39487179487179486,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.42857142857142855,
+            "partialPrecision": 0.32432432432432434,
+            "relatedCount": 78,
+            "relatedHit": 0.6282051282051282
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.4193026659349066,
+            "accuracy": 0.41025641025641024,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.6785714285714286,
+            "partialPrecision": 0.3308270676691729,
+            "relatedCount": 63,
+            "relatedHit": 0.7142857142857143
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.4329527413496879,
+            "accuracy": 0.4205128205128205,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.3391304347826087,
+            "relatedCount": 45,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.40512871352566004,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.34,
+            "relatedCount": 30,
+            "relatedHit": 0.9666666666666667
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.35648798227623324,
+            "accuracy": 0.37948717948717947,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.32142857142857145,
+            "partialPrecision": 0.3137254901960784,
+            "relatedCount": 83,
+            "relatedHit": 0.6144578313253012
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.39007331694483977,
+            "accuracy": 0.39487179487179486,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.4642857142857143,
+            "partialPrecision": 0.3219178082191781,
+            "relatedCount": 76,
+            "relatedHit": 0.6447368421052632
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.4216491300460767,
+            "accuracy": 0.41025641025641024,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.7142857142857143,
+            "partialPrecision": 0.3282442748091603,
+            "relatedCount": 61,
+            "relatedHit": 0.7377049180327869
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.4329527413496879,
+            "accuracy": 0.4205128205128205,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.3391304347826087,
+            "relatedCount": 45,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.40512871352566004,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.34,
+            "relatedCount": 30,
+            "relatedHit": 0.9666666666666667
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.4121285865049145,
+            "accuracy": 0.41025641025641024,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.5714285714285714,
+            "partialPrecision": 0.3357142857142857,
+            "relatedCount": 70,
+            "relatedHit": 0.6714285714285714
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.4235430473696213,
+            "accuracy": 0.4153846153846154,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.6428571428571429,
+            "partialPrecision": 0.3357664233576642,
+            "relatedCount": 67,
+            "relatedHit": 0.7014925373134329
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.4361449027817113,
+            "accuracy": 0.4205128205128205,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.7857142857142857,
+            "partialPrecision": 0.3333333333333333,
+            "relatedCount": 59,
+            "relatedHit": 0.7627118644067796
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.4329527413496879,
+            "accuracy": 0.4205128205128205,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.3391304347826087,
+            "relatedCount": 45,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.40512871352566004,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.34,
+            "relatedCount": 30,
+            "relatedHit": 0.9666666666666667
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.40848830187510643,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.7857142857142857,
+            "partialPrecision": 0.325,
+            "relatedCount": 50,
+            "relatedHit": 0.78
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.40848830187510643,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.7857142857142857,
+            "partialPrecision": 0.325,
+            "relatedCount": 50,
+            "relatedHit": 0.78
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.41648032487727144,
+            "accuracy": 0.40512820512820513,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.8571428571428571,
+            "partialPrecision": 0.3247863247863248,
+            "relatedCount": 47,
+            "relatedHit": 0.8085106382978723
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.4263941831865084,
+            "accuracy": 0.4153846153846154,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.33636363636363636,
+            "relatedCount": 40,
+            "relatedHit": 0.9
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.40011616533886113,
+            "accuracy": 0.39487179487179486,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.3333333333333333,
+            "relatedCount": 29,
+            "relatedHit": 0.9655172413793104
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.4107907244706899,
+            "accuracy": 0.40512820512820513,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.34285714285714286,
+            "relatedCount": 35,
+            "relatedHit": 0.9142857142857143
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.4107907244706899,
+            "accuracy": 0.40512820512820513,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.34285714285714286,
+            "relatedCount": 35,
+            "relatedHit": 0.9142857142857143
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.40581048152162785,
+            "accuracy": 0.4,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.33653846153846156,
+            "relatedCount": 34,
+            "relatedHit": 0.9117647058823529
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.4108439260369891,
+            "accuracy": 0.40512820512820513,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.3431372549019608,
+            "relatedCount": 32,
+            "relatedHit": 0.9375
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.39947513608162516,
+            "accuracy": 0.39487179487179486,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.336734693877551,
+            "relatedCount": 28,
+            "relatedHit": 0.9642857142857143
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.3615840229221459,
+            "accuracy": 0.358974358974359,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.3023255813953488,
+            "relatedCount": 16,
+            "relatedHit": 0.9375
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.3615840229221459,
+            "accuracy": 0.358974358974359,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.3023255813953488,
+            "relatedCount": 16,
+            "relatedHit": 0.9375
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.3615840229221459,
+            "accuracy": 0.358974358974359,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.3023255813953488,
+            "relatedCount": 16,
+            "relatedHit": 0.9375
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.3615840229221459,
+            "accuracy": 0.358974358974359,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.3023255813953488,
+            "relatedCount": 16,
+            "relatedHit": 0.9375
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.3615840229221459,
+            "accuracy": 0.358974358974359,
+            "falseMetRate": 0.05555555555555555,
+            "notEvidencedRecall": 0.9642857142857143,
+            "partialPrecision": 0.3023255813953488,
+            "relatedCount": 16,
+            "relatedHit": 0.9375
+          }
+        }
+      ],
+      "baseline": {
+        "z": null,
+        "margin": null,
+        "calibration": {
+          "macroF1": 0.33866339589755173,
+          "accuracy": 0.38461538461538464,
+          "falseMetRate": 0.05555555555555555,
+          "notEvidencedRecall": 0.21428571428571427,
+          "partialPrecision": 0.32298136645962733,
+          "relatedCount": 91,
+          "relatedHit": 0.5604395604395604
+        },
+        "holdout": {
+          "macroF1": 0.2421752738654147,
+          "accuracy": 0.2916666666666667,
+          "falseMetRate": null,
+          "notEvidencedRecall": 0.30303030303030304,
+          "partialPrecision": 0.19298245614035087,
+          "relatedCount": 46,
+          "relatedHit": 0.2826086956521739
+        }
+      },
+      "chosen": {
+        "z": null,
+        "margin": 0.02,
+        "calibration": {
+          "macroF1": 0.4329527413496879,
+          "accuracy": 0.4205128205128205,
+          "falseMetRate": 0.05555555555555555,
+          "notEvidencedRecall": 0.9285714285714286,
+          "partialPrecision": 0.3391304347826087,
+          "relatedCount": 45,
+          "relatedHit": 0.8888888888888888
+        },
+        "holdout": {
+          "macroF1": 0.38628872775214235,
+          "accuracy": 0.5416666666666666,
+          "falseMetRate": null,
+          "notEvidencedRecall": 0.9696969696969697,
+          "partialPrecision": 0.30434782608695654,
+          "relatedCount": 12,
+          "relatedHit": 0.75
+        }
+      }
+    },
+    "matcher-v3.1": {
+      "grid": [
+        {
+          "z": null,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          },
+          "holdout": {
+            "macroF1": 0.6399109953326821,
+            "accuracy": 0.6944444444444444,
+            "falseMetRate": 0.0,
+            "notEvidencedRecall": 0.9696969696969697,
+            "partialPrecision": 0.6,
+            "relatedCount": 3,
+            "relatedHit": 0.6666666666666666
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": null,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.7105672105672105,
+            "accuracy": 0.7487179487179487,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.72,
+            "relatedCount": 9,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 0.5,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.7105672105672105,
+            "accuracy": 0.7487179487179487,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.72,
+            "relatedCount": 9,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.0,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.7105672105672105,
+            "accuracy": 0.7487179487179487,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.72,
+            "relatedCount": 9,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.7237453904120571,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7037037037037037,
+            "relatedCount": 13,
+            "relatedHit": 0.8461538461538461
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.25,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.7105672105672105,
+            "accuracy": 0.7487179487179487,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.72,
+            "relatedCount": 9,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.5,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.7105672105672105,
+            "accuracy": 0.7487179487179487,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.72,
+            "relatedCount": 9,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.7235099760663258,
+            "accuracy": 0.7589743589743589,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7169811320754716,
+            "relatedCount": 12,
+            "relatedHit": 0.8333333333333334
+          }
+        },
+        {
+          "z": 1.75,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.7105672105672105,
+            "accuracy": 0.7487179487179487,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.72,
+            "relatedCount": 9,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.7169826342240135,
+            "accuracy": 0.7538461538461538,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7254901960784313,
+            "relatedCount": 10,
+            "relatedHit": 0.9
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.7169826342240135,
+            "accuracy": 0.7538461538461538,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7254901960784313,
+            "relatedCount": 10,
+            "relatedHit": 0.9
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.7169826342240135,
+            "accuracy": 0.7538461538461538,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7254901960784313,
+            "relatedCount": 10,
+            "relatedHit": 0.9
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.7169826342240135,
+            "accuracy": 0.7538461538461538,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7254901960784313,
+            "relatedCount": 10,
+            "relatedHit": 0.9
+          }
+        },
+        {
+          "z": 2.0,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.7105672105672105,
+            "accuracy": 0.7487179487179487,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.72,
+            "relatedCount": 9,
+            "relatedHit": 0.8888888888888888
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": null,
+          "calibration": {
+            "macroF1": 0.6852156946568232,
+            "accuracy": 0.7282051282051282,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7441860465116279,
+            "relatedCount": 2,
+            "relatedHit": 0.5
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.005,
+          "calibration": {
+            "macroF1": 0.6852156946568232,
+            "accuracy": 0.7282051282051282,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7441860465116279,
+            "relatedCount": 2,
+            "relatedHit": 0.5
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.01,
+          "calibration": {
+            "macroF1": 0.6852156946568232,
+            "accuracy": 0.7282051282051282,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7441860465116279,
+            "relatedCount": 2,
+            "relatedHit": 0.5
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.02,
+          "calibration": {
+            "macroF1": 0.6852156946568232,
+            "accuracy": 0.7282051282051282,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7441860465116279,
+            "relatedCount": 2,
+            "relatedHit": 0.5
+          }
+        },
+        {
+          "z": 2.5,
+          "margin": 0.03,
+          "calibration": {
+            "macroF1": 0.6852156946568232,
+            "accuracy": 0.7282051282051282,
+            "falseMetRate": 0.011764705882352941,
+            "notEvidencedRecall": 0.9285714285714286,
+            "partialPrecision": 0.7441860465116279,
+            "relatedCount": 2,
+            "relatedHit": 0.5
+          }
+        }
+      ],
+      "baseline": {
+        "z": null,
+        "margin": null,
+        "calibration": {
+          "macroF1": 0.7237453904120571,
+          "accuracy": 0.7589743589743589,
+          "falseMetRate": 0.011764705882352941,
+          "notEvidencedRecall": 0.9285714285714286,
+          "partialPrecision": 0.7037037037037037,
+          "relatedCount": 13,
+          "relatedHit": 0.8461538461538461
+        },
+        "holdout": {
+          "macroF1": 0.6399109953326821,
+          "accuracy": 0.6944444444444444,
+          "falseMetRate": 0.0,
+          "notEvidencedRecall": 0.9696969696969697,
+          "partialPrecision": 0.6,
+          "relatedCount": 3,
+          "relatedHit": 0.6666666666666666
+        }
+      },
+      "chosen": {
+        "z": null,
+        "margin": null,
+        "calibration": {
+          "macroF1": 0.7237453904120571,
+          "accuracy": 0.7589743589743589,
+          "falseMetRate": 0.011764705882352941,
+          "notEvidencedRecall": 0.9285714285714286,
+          "partialPrecision": 0.7037037037037037,
+          "relatedCount": 13,
+          "relatedHit": 0.8461538461538461
+        },
+        "holdout": {
+          "macroF1": 0.6399109953326821,
+          "accuracy": 0.6944444444444444,
+          "falseMetRate": 0.0,
+          "notEvidencedRecall": 0.9696969696969697,
+          "partialPrecision": 0.6,
+          "relatedCount": 3,
+          "relatedHit": 0.6666666666666666
+        }
+      }
+    }
+  }
+}

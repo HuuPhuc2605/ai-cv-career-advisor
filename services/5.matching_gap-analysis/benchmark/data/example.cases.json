@@ -1,0 +1,70 @@
+{
+  "version": "cvjd-bench-example-v1",
+  "split": "example",
+  "cases": [
+    {
+      "id": "ex-be-vi-01",
+      "family": "backend-python-intern",
+      "language": "vi",
+      "domain": "backend",
+      "origin": "synthetic-manual",
+      "conditions": ["level", "or", "single", "degree"],
+      "cv": {
+        "documentType": "cv",
+        "skills": ["Python", "FastAPI", "PostgreSQL", "Docker"],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên A - Thực tập sinh Backend\nKỹ năng: Python, FastAPI, PostgreSQL, Docker\nXây dựng REST API quản lý thư viện bằng FastAPI và PostgreSQL (đồ án môn học, 2025).\nViết Dockerfile và docker-compose cho môi trường phát triển.\nChưa từng làm việc với Kubernetes.\nĐang học cử nhân Kỹ thuật phần mềm, dự kiến tốt nghiệp 2027."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": ["Python", "FastAPI", "PostgreSQL", "MySQL", "Kubernetes"],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Thành thạo Python và FastAPI\n- Có kinh nghiệm với PostgreSQL hoặc MySQL\n- Biết Kubernetes\n- Tốt nghiệp cử nhân Công nghệ thông tin"
+          }
+        ],
+        "requirements": [
+          {"description": "Thành thạo Python và FastAPI", "evidence": [{"sourceId": "jd", "quote": "Thành thạo Python và FastAPI"}]},
+          {"description": "Có kinh nghiệm với PostgreSQL hoặc MySQL", "evidence": [{"sourceId": "jd", "quote": "Có kinh nghiệm với PostgreSQL hoặc MySQL"}]},
+          {"description": "Biết Kubernetes", "evidence": [{"sourceId": "jd", "quote": "Biết Kubernetes"}]},
+          {"description": "Tốt nghiệp cử nhân Công nghệ thông tin", "evidence": [{"sourceId": "jd", "quote": "Tốt nghiệp cử nhân Công nghệ thông tin"}]}
+        ]
+      }
+    },
+    {
+      "id": "ex-fe-en-01",
+      "family": "frontend-react-intern",
+      "language": "en",
+      "domain": "frontend",
+      "origin": "synthetic-manual",
+      "conditions": ["or", "years", "soft"],
+      "cv": {
+        "documentType": "cv",
+        "skills": ["React", "TypeScript", "JavaScript", "Git"],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Frontend Developer Intern\nBuilt a booking dashboard with React and TypeScript.\n2 years of JavaScript experience through freelance projects.\nCollaborated with a team of 4 using Git and Scrum."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": ["React", "Vue", "JavaScript"],
+        "sourceSegments": [
+          {"sourceId": "jd", "text": "React or Vue\n3 years JavaScript experience\nGood teamwork skills"}
+        ],
+        "requirements": [
+          {"description": "React or Vue", "evidence": [{"sourceId": "jd", "quote": "React or Vue"}]},
+          {"description": "3 years JavaScript experience", "evidence": [{"sourceId": "jd", "quote": "3 years JavaScript experience"}]},
+          {"description": "Good teamwork skills", "evidence": [{"sourceId": "jd", "quote": "Good teamwork skills"}]}
+        ]
+      }
+    }
+  ]
+}

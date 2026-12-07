@@ -14,9 +14,17 @@ const result = { score: 31.25, scoreVersion: 'condition-evidence-v3', categorySc
     mandatory: true, outcome: i === 0 ? 'met' : i === 1 ? 'partial' : 'not_evidenced', points: i === 0 ? 1 : 0,
     reason: i === 0 ? 'CV nêu trực tiếp Python.' : 'Cần bổ sung bằng chứng thật.', evidence: i < 2 ? [{ sourceId: 'cv-source', quote: i === 0 ? 'Built Python APIs.' : 'Worked with React.' }] : [],
     jdEvidence: [{ sourceId: 'jd-source', quote: jdText }] })) };
+// Rubric v3.1 result: explanations for each gap and for an inferred met.
+const explained = { ...result, scoreVersion: 'condition-evidence-v3.1', requirements: result.requirements.map((r, i) => ({ ...r,
+  mandatory: i !== 2, gap: [null, 'years_short', 'not_found'][i], gapDetail: [null, 'CV không nêu số năm, yêu cầu 3 năm', null][i],
+  basis: i === 0 ? 'implied' : null, basisDetail: i === 0 ? 'Django ⇒ Python' : null,
+  evidenceKind: i < 2 ? 'verified' : null })).concat([{ ...result.requirements[1], id: 'r4', description: 'software anomalies required',
+  mandatory: false, outcome: 'partial', gap: null, gapDetail: null, basis: null, basisDetail: null, evidenceKind: 'related',
+  reason: 'Điều kiện chưa được xác minh đầy đủ.' }]) };
 
-async function setup(page: Page, options: { empty?: boolean; quotaJd?: boolean; revisionError?: boolean; createError?: boolean; workflowFailed?: boolean; largeResult?: boolean; careerTitles?: string[] } = {}) {
-  const calls = { matches: [] as Record<string, unknown>[], revisions: [] as Record<string, unknown>[], uploads: [] as string[] };
+async function setup(page: Page, options: { empty?: boolean; quotaJd?: boolean; revisionError?: boolean; createError?: boolean; workflowFailed?: boolean; largeResult?: boolean; explainedResult?: boolean; careerTitles?: string[] } = {}) {
+  const calls = { matches: [] as Record<string, unknown>[], revisions: [] as Record<string, unknown>[], uploads: [] as string[], chats: [] as Record<string, unknown>[] };
+  let chat: Record<string, unknown> | null = null;
   let input: Record<string, unknown> = {}, revisionFailure = Boolean(options.revisionError), creationFailure = Boolean(options.createError);
   await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic-token', expiresIn: 3600, user: { id: 'synthetic-user', email: 'sample@example.invalid', fullName: 'Ứng viên thử' } } }));
   await page.route('**/api/**', async route => {
@@ -51,7 +59,13 @@ async function setup(page: Page, options: { empty?: boolean; quotaJd?: boolean; 
     if (path === '/api/matches/match_task') return route.fulfill({ json: { taskId: 'match_task', state: 'COMPLETED', superseded: false,
       mode: input.jdRevisionId ? 'specific_jd' : 'career_reference', cvRevisionId: input.cvRevisionId, jdRevisionId: input.jdRevisionId || null,
       referenceId: input.referenceId || null, errorCode: null, result: options.largeResult ? { ...result,
-        requirements: Array.from({ length: 12 }, (_, i) => ({ ...result.requirements[i % 3], id: `r${i + 1}` })) } : result } });
+        requirements: Array.from({ length: 12 }, (_, i) => ({ ...result.requirements[i % 3], id: `r${i + 1}` })) } : options.explainedResult ? explained : result } });
+    if (path === '/api/chat/sessions' && request.method() === 'POST') {
+      chat = { ...request.postDataJSON(), created_at: '2026-12-06T00:00:00Z' }; calls.chats.push(chat);
+      return route.fulfill({ status: 201, json: chat });
+    }
+    if (path === '/api/chat/sessions') return route.fulfill({ json: { items: chat ? [chat] : [] } });
+    if (chat && path === `/api/chat/sessions/${String(chat.id)}`) return route.fulfill({ json: { session: chat, turns: [] } });
     return route.fulfill({ status: 404, json: { detail: 'Not found' } });
   });
   await page.goto('/');
@@ -85,6 +99,45 @@ test('career flow confirms CV, uses approved reference and starts a fresh compar
   await expect(page.getByLabel('Nghề mục tiêu', { exact: true })).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Chạy đối chiếu CV', exact: true })).toBeDisabled();
   expect(calls.matches).toHaveLength(1);
+});
+
+test('v3.1 results explain gaps and inferences and list unmet mandatory requirements first', async ({ page }) => {
+  await setup(page, { explainedResult: true });
+  await extract(page, 'CV'); await confirm(page, 'CV');
+  await page.getByLabel('Nghề mục tiêu', { exact: true }).selectOption(career.referenceId);
+  await page.getByRole('button', { name: 'Chạy đối chiếu CV', exact: true }).click();
+  const cards = page.locator('.match-requirement');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.locator('h3')).toHaveText(['3 years React experience', 'SQL', 'software anomalies required', 'Python']);
+  await expect(cards.nth(0).locator('.match-evidence h4')).toHaveText('Dẫn chứng trong CV');
+  await expect(cards.nth(2).locator('.match-evidence h4')).toHaveText('Đoạn có thể liên quan (chưa xác minh)');
+  await expect(cards.nth(2).getByText('đây không phải bằng chứng đáp ứng', { exact: false })).toBeVisible();
+  await expect(cards.nth(0).locator('.match-gap')).toHaveText('Chưa đủ số năm: CV không nêu số năm, yêu cầu 3 năm');
+  await expect(cards.nth(1).locator('.match-gap')).toHaveCount(0); // the empty-evidence caption already says it
+  await expect(cards.nth(3).locator('.match-basis')).toHaveText('Suy ra từ CV: Django ⇒ Python');
+  await expect(page.getByText('Hệ thống chưa hỗ trợ xác minh đầy đủ điều kiện này. Cần kiểm tra thủ công.')).toHaveCount(0);
+  await expect(page.getByText('Chỉ tiêu chí có bằng chứng đáp ứng mới được cộng điểm.', { exact: false })).toBeVisible();
+  const directory = resolve('..', '.local/ui-review/matching');
+  await cards.nth(0).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${directory}/explained-light.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Chế độ tối', exact: true }).click();
+  await page.screenshot({ path: `${directory}/explained-dark.png`, fullPage: true });
+});
+
+test('an unmet requirement opens an Advisor chat bound to the matching task with a draft question', async ({ page }) => {
+  const calls = await setup(page, { explainedResult: true });
+  await extract(page, 'CV'); await confirm(page, 'CV');
+  await page.getByLabel('Nghề mục tiêu', { exact: true }).selectOption(career.referenceId);
+  await page.getByRole('button', { name: 'Chạy đối chiếu CV', exact: true }).click();
+  const cards = page.locator('.match-requirement');
+  await expect(page.locator('.match-summary')).toHaveText('1/4 yêu cầu có bằng chứng đáp ứng · 2 yêu cầu bắt buộc còn thiếu');
+  await expect(cards.nth(3).getByRole('button', { name: 'Hỏi Tư vấn AI cách bổ sung' })).toHaveCount(0); // met
+  await cards.nth(0).getByRole('button', { name: 'Hỏi Tư vấn AI cách bổ sung' }).click();
+  await expect.poll(() => calls.chats.length).toBe(1);
+  expect(calls.chats[0]).toMatchObject({ title: 'Bổ sung: 3 years React experience', context: { kind: 'matching', taskId: 'match_task' } });
+  const draft = page.getByRole('textbox').last();
+  await expect(draft).toHaveValue(/Yêu cầu "3 years React experience".*"Chưa đủ số năm: CV không nêu số năm, yêu cầu 3 năm".*kinh nghiệm thật/);
+  expect(calls.chats.length).toBe(1); // the draft is not sent automatically
 });
 
 test('skills retain typed newlines and are normalized only when saved', async ({ page }) => {

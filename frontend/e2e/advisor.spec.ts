@@ -115,7 +115,8 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     if (width < 800) await page.getByRole('button', { name: 'Mở menu' }).click();
-    await page.getByRole('button', { name: 'Tư vấn AI', exact: true }).click();
+    await page.getByRole('button', { name: 'Lịch sử tư vấn AI', exact: true }).click();
+    await page.getByRole('tab', { name: 'Tư vấn AI', exact: true }).click();
     await page.getByText('Ngữ cảnh: Tư vấn chung', { exact: true }).click();
     await page.getByLabel('Tên cuộc chat (tùy chọn)').fill('Hướng Backend');
     await expect(page.getByLabel('Ngôn ngữ phản hồi')).toHaveCount(0);

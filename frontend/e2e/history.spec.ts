@@ -55,19 +55,20 @@ for (const width of [1440, 390]) test(`saved history opens exact results without
     await expect(page.locator('.workspace-header')).toBeVisible();
     const menu = page.getByRole('button', { name: 'Mở menu', exact: true });
     if (await menu.isVisible()) await menu.click();
-    await page.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+    await page.getByRole('button', { name: 'Lịch sử tư vấn AI', exact: true }).click();
+    await page.getByRole('tab', { name: 'Lịch sử CV & đối chiếu', exact: true }).click();
   }
   await page.goto('/'); await navigate();
   await expect(page.getByRole('heading', { name: 'CV đã lưu.pdf', exact: true })).toBeVisible();
   await capture('documents');
   await page.getByRole('button', { name: 'Xem thêm lịch sử', exact: true }).click();
-  await expect(page.locator('.history-row')).toHaveCount(2);
-  await page.locator('.history-row').first().getByRole('button', { name: 'Xem chi tiết' }).click();
+  await expect(page.locator('.history-row:visible')).toHaveCount(2);
+  await page.locator('.history-row:visible').first().getByRole('button', { name: 'Xem chi tiết' }).click();
   await expect(page.getByRole('button', { name: 'Tiếp tục với CV này', exact: true })).toBeVisible();
   await capture('document-detail');
-  await page.locator('.history-attempts').getByRole('button').filter({ hasText: 'Có lỗi' }).click();
+  await page.locator('.history-attempts:visible').getByRole('button').filter({ hasText: 'Có lỗi' }).click();
   await expect(page.getByText('Lượt này chưa có kết quả hoàn tất để xem.', { exact: false })).toBeVisible();
-  await page.locator('.history-attempts').getByRole('button').filter({ hasText: 'Hoàn tất' }).click();
+  await page.locator('.history-attempts:visible').getByRole('button').filter({ hasText: 'Hoàn tất' }).click();
   await expect(page.getByRole('button', { name: 'Tiếp tục với CV này', exact: true })).toBeVisible();
   expect(writes).toEqual([]);
   await page.getByRole('button', { name: 'Tiếp tục với CV này', exact: true }).click();
@@ -75,7 +76,7 @@ for (const width of [1440, 390]) test(`saved history opens exact results without
   expect(writes).toEqual([]);
   await navigate();
   await page.getByRole('button', { name: 'Kết quả đối chiếu', exact: true }).click();
-  await expect(page.locator('.history-score')).toHaveText('100/100');
+  await expect(page.locator('.history-score:visible')).toHaveText('100/100');
   await capture('matches');
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Kết quả đối chiếu', exact: true })).toBeVisible();

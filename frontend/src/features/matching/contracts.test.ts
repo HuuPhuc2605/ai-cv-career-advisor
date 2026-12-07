@@ -34,3 +34,20 @@ test('DOCX empty paragraphs retain provenance without rejecting valid JD citatio
   assert.throws(() => parseDocument({ ...payload, requirements: [{ description: 'Python', evidence: [{ sourceId: 'blank', quote: 'Python' }] }] }, 'jd'));
   assert.ok(reviewError(parseDocument({ documentType: 'jd', skills: [], sourceSegments: [{ sourceId: 'blank', text: '' }], requirements: [] }, 'jd')));
 });
+
+test('optional gap and basis explanations are validated and old results stay valid', () => {
+  const explained = payload();
+  Object.assign(explained.result.requirements[0], { outcome: 'partial', gap: 'missing_part', gapDetail: 'Redux', basis: null, basisDetail: null });
+  const requirement = parseMatch(explained, 'task', input, cv).result?.requirements[0];
+  assert.equal(requirement?.gap, 'missing_part');
+  assert.equal(requirement?.gapDetail, 'Redux');
+  assert.equal(requirement?.basis, undefined);
+  assert.equal(parseMatch(payload(), 'task', input, cv).result?.requirements[0].gap, undefined);
+  const related = payload(); Object.assign(related.result.requirements[0], { outcome: 'partial', evidenceKind: 'related' });
+  assert.equal(parseMatch(related, 'task', input, cv).result?.requirements[0].evidenceKind, 'related');
+  assert.equal(parseMatch(payload(), 'task', input, cv).result?.requirements[0].evidenceKind, undefined);
+  for (const bad of [{ gap: 'unknown' }, { basis: 'guess' }, { gapDetail: 'x'.repeat(301) }, { evidenceKind: 'proof' }]) {
+    const broken = payload(); Object.assign(broken.result.requirements[0], bad);
+    assert.throws(() => parseMatch(broken, 'task', input, cv));
+  }
+});

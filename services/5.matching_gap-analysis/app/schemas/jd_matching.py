@@ -33,6 +33,13 @@ class Document(BaseModel):
     education: list[dict] = Field(default_factory=list)
     experience: list[dict] = Field(default_factory=list)
     projects: list[dict] = Field(default_factory=list)
+    # Parser identity fields; only used to keep these lines out of matching evidence.
+    name: str | None = Field(default=None, max_length=300)
+    contact: dict | None = None
+
+    def identity(self) -> list[str]:
+        values = [self.name] + [v for v in (self.contact or {}).values() if isinstance(v, str)]
+        return [v.strip() for v in values if v and len(v.strip()) >= 3]
 
     @model_validator(mode="after")
     def bounded_text(self):
@@ -53,6 +60,14 @@ class RequirementResult(StrictModel):
     reason: str
     similarity: float | None = Field(default=None, ge=-1, le=1)
     verification_status: Literal['verified', 'unverified', 'unsupported'] | None = Field(default=None, alias='verificationStatus')
+    # Optional (rubric v3.1+): why a requirement is not met, and how a met was established.
+    gap: Literal['missing_part', 'years_short', 'in_progress', 'degree_mismatch', 'level_unverifiable',
+                 'condition_unverifiable', 'related_only', 'not_found'] | None = None
+    gap_detail: str | None = Field(default=None, alias='gapDetail', max_length=300)
+    basis: Literal['explicit', 'implied'] | None = None
+    basis_detail: str | None = Field(default=None, alias='basisDetail', max_length=300)
+    # Optional: 'verified' quotes were checked by the rules; 'related' quotes are retrieval-only hints.
+    evidence_kind: Literal['verified', 'related'] | None = Field(default=None, alias='evidenceKind')
 
 
 class MatchResult(StrictModel):

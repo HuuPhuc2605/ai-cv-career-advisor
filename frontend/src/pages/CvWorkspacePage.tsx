@@ -4,6 +4,8 @@ import { LiveChatPanel } from '../features/chat/LiveChatPanel';
 import { createSession } from '../features/chat/api';
 import { CvBuilderPanel } from '../features/cv-builder/CvBuilderPanel';
 import { LiveMatchingPanel } from '../features/matching/LiveMatchingPanel';
+import { advisorQuestion } from '../features/matching/MatchingResults';
+import type { RequirementResult } from '../features/matching/contracts';
 import { GithubPanel } from '../features/github/GithubPanel';
 import type { Callback } from '../features/github/api';
 import { HistoryPage } from './HistoryPage';
@@ -31,10 +33,29 @@ export function CvWorkspacePage({
 }: CvWorkspacePageProps) {
   const [chatId, setChatId] = useState<string>();
   const [chatTab, setChatTab] = useState<'history'|'advisor'>('history');
+  const [chatDraft, setChatDraft] = useState<string>();
   const [notice, setNotice] = useState('');
   const [matchingCv, setMatchingCv] = useState<ParsedArtifact>();
   const [matchingJd, setMatchingJd] = useState<ParsedArtifact>();
   const [matchingGeneration, setMatchingGeneration] = useState(0);
+
+  function askAdvisor(taskId: string, requirement: RequirementResult) {
+    setNotice('');
+    void createSession({
+      id: crypto.randomUUID(),
+      title: `Bổ sung: ${requirement.description.slice(0, 60)}`,
+      context: { kind: 'matching', taskId },
+    })
+      .then((session) => {
+        setChatId(session.id);
+        setChatDraft(advisorQuestion(requirement));
+        setChatTab('advisor');
+        onView('chat');
+      })
+      .catch((error) => {
+        setNotice(error instanceof Error ? error.message : 'Không tạo được chat.');
+      });
+  }
 
   function openGithubChat(jobId: string) {
     void createSession({
@@ -44,6 +65,7 @@ export function CvWorkspacePage({
     })
       .then((session) => {
         setChatId(session.id);
+        setChatDraft(undefined);
         setChatTab('advisor');
         onView('chat');
       })
@@ -67,7 +89,7 @@ export function CvWorkspacePage({
           <button role="tab" aria-selected={chatTab==='advisor'} className={chatTab==='advisor'?'active':''} onClick={()=>setChatTab('advisor')}>Tư vấn AI</button>
         </div>
         <div hidden={chatTab!=='history'}><HistoryPage key={`${user.id}-chat-history`} active={chatTab==='history'} onContinue={(cv,jd)=>{setMatchingCv(cv);setMatchingJd(jd);setMatchingGeneration(generation=>generation+1);onView('analysis');}} /></div>
-        <div hidden={chatTab!=='advisor'}><LiveChatPanel key={`${user.id}-advisor`} initialSessionId={chatId} /></div>
+        <div hidden={chatTab!=='advisor'}><LiveChatPanel key={`${user.id}-advisor-${chatId ?? ''}`} initialSessionId={chatId} initialQuestion={chatDraft} /></div>
       </section>}
       <div hidden={view !== 'github'}>
         <GithubPanel
@@ -83,6 +105,7 @@ export function CvWorkspacePage({
         <LiveMatchingPanel
           key={`home-matching:${matchingGeneration}`}
           active={view === 'home'}
+          onAskAdvisor={askAdvisor}
         />
       </div>
       <div hidden={view !== 'analysis'}>
@@ -91,6 +114,7 @@ export function CvWorkspacePage({
           seed={matchingCv}
           jdSeed={matchingJd}
           active={view === 'analysis'}
+          onAskAdvisor={askAdvisor}
         />
       </div>
       <div hidden={view !== 'history'}>

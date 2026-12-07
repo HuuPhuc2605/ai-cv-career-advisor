@@ -151,3 +151,17 @@ Quyền/khóa được kiểm trực tuyến. Script sync_career_catalog --appro
 UUID Admin đang active và dùng audited RPC create/approve/publish; mỗi bước transaction
 riêng, lỗi giữ nháp để xem lại. Dockerfile.admin dùng image hiện chạy giữ core/model,
 không rollout candidate v3. Runbook doc/admin-implementation.md; chưa cloud migration/deploy.
+
+## Lọc tiêu chí nghề — 2026-12-07
+
+`catalog/career_curation.json` loại liên kết ESCO không phản ánh nghề thực tế (mỗi mục có mã quy tắc và lý do),
+áp dụng khi dựng snapshot; bảng nguồn giữ nguyên, snapshot cũ bất biến. Xem trước không ghi DB:
+`python scripts/sync_career_catalog.py --dry-run --report docs/career-curation-report.md`. Publish thật cần
+`--approved-by <admin-uuid>` và tạo version mới cho nghề có thay đổi; kết quả đối chiếu cũ giữ version cũ.
+
+## Nhãn tiêu chí nghề cụ thể — 2026-12-07
+
+`catalog/career_labels.json` (`it-vn-labels-2026-12-07`) diễn đạt nhãn ESCO trừu tượng bằng từ khóa CV
+(vd. `debug software` → `debugging or debug or bug fixing or …`); 2971/3772 tiêu chí đã đổi, 336 kỹ năng
+mềm/tổ chức giữ nhãn ESCO (danh sách trong `docs/career-curation-report.md`). Mỗi nhãn được test là xác minh
+được từ từng lựa chọn. Runtime cần `condition-evidence-v3.0.3`; đã publish v2/v3 cho 83 nghề.

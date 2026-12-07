@@ -76,7 +76,8 @@ def build_context(raw: dict, question: str) -> dict:
         }, ensure_ascii=False)}
     for item in match.get('requirements', []):
         sources[f"match:{item['id']}"] = {'kind': 'match', 'text': json.dumps({
-            k: item.get(k) for k in ('description', 'outcome', 'reason', 'evidence', 'verificationStatus')
+            k: item.get(k) for k in ('description', 'outcome', 'reason', 'evidence', 'verificationStatus', 'gap', 'gapDetail', 'basis', 'basisDetail', 'evidenceKind')
+            if item.get(k) is not None
         }, ensure_ascii=False)}
     ordered = sorted(sources, key=lambda key: (
         key != 'match:summary',

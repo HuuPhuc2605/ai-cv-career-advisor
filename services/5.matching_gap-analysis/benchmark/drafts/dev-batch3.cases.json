@@ -1,0 +1,1183 @@
+{
+ "version": "cvjd-bench-dev-batch3-v0.1",
+ "split": "dev",
+ "cases": [
+  {
+   "id": "b3-be-vi-01",
+   "family": "b3-backend-java-noisy",
+   "language": "vi",
+   "domain": "backend",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "single",
+    "other",
+    "and",
+    "other",
+    "other",
+    "level"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "NGUYỄN MINH KHOA\n 12/03/2003   0901 234 567   khoa.nm@example.invalid\n Quận Gò Vấp, TP. Hồ Chí Minh\ngithub.com/khoanm · linkedin.com/in/khoanm\nMỤC TIÊU NGHỀ NGHIỆP\nTrở thành lập trình viên Backend Java trong môi trường chuyên nghiệp.\nHỌC VẤN\nĐại học Công nghiệp TP.HCM — Kỹ thuật phần mềm (2021 – 2025), GPA 3.2/4\nKINH NGHIỆM\nThực tập sinh Backend — Công ty Phần mềm An Phát (06/2024 – 09/2024)\n- Xây dựng REST API quản lý đơn hàng bằng Spring Boot và MySQL.\n- Viết unit test với JUnit 5 và Mockito.\n- Sửa lỗi do nhóm QA báo cáo trên Jira.\nKỸ NĂNG\nJava, Spring Boot, MySQL, Git, Postman\nSỞ THÍCH\nĐọc sách, bóng đá, du lịch.\nNGƯỜI THAM CHIẾU\nThS. Trần Văn Bình — Giảng viên, 0912 000 111"
+     }
+    ],
+    "name": "Nguyễn Minh Khoa"
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "Spring Boot",
+     "REST API",
+     "Docker",
+     "Kubernetes"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Có kinh nghiệm phát triển REST API với Spring Boot\nsoftware anomalies required\nKinh nghiệm với Docker và Kubernetes\nHiểu biết về hệ thống thanh toán điện tử\nmanage ICT legal compliance\nCó khả năng giao tiếp tiếng Anh tốt"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Có kinh nghiệm phát triển REST API với Spring Boot",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có kinh nghiệm phát triển REST API với Spring Boot"
+       }
+      ]
+     },
+     {
+      "description": "software anomalies required",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "software anomalies required"
+       }
+      ]
+     },
+     {
+      "description": "Kinh nghiệm với Docker và Kubernetes",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm với Docker và Kubernetes"
+       }
+      ]
+     },
+     {
+      "description": "Hiểu biết về hệ thống thanh toán điện tử",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Hiểu biết về hệ thống thanh toán điện tử"
+       }
+      ]
+     },
+     {
+      "description": "manage ICT legal compliance",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "manage ICT legal compliance"
+       }
+      ]
+     },
+     {
+      "description": "Có khả năng giao tiếp tiếng Anh tốt",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có khả năng giao tiếp tiếng Anh tốt"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-fe-en-01",
+   "family": "b3-frontend-react-noisy",
+   "language": "en",
+   "domain": "frontend",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "and",
+    "single",
+    "or",
+    "or",
+    "other",
+    "other"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "TRAN THI MAI\nFrontend Developer\n mai.tran@example.invalid |  +84 900 111 222 | Ho Chi Minh City\nPortfolio: maitran.example.invalid\nSUMMARY\nFrontend developer with 1 year of experience building responsive web apps.\nEXPERIENCE\nJunior Frontend Developer, Lotus Digital (03/2024 – present)\n• Built dashboard pages with React, TypeScript and Tailwind CSS.\n• Integrated REST APIs using Axios and React Query.\n• Improved Lighthouse performance score from 62 to 90 by lazy loading images.\nEDUCATION\nB.Sc. in Information Technology, Ton Duc Thang University, 2023\nSKILLS\nReact, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, Git, Figma\nINTERESTS\nPhotography, hiking, board games"
+     }
+    ]
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "React",
+     "TypeScript",
+     "Vue.js",
+     "Angular",
+     "Cypress",
+     "Playwright",
+     "HTML"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Experience with React and TypeScript\nKnowledge of web performance optimization\nExperience with Vue.js or Angular\nExperience writing end-to-end tests with Cypress or Playwright\nuse markup languages\nmanage software testing schedules"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Experience with React and TypeScript",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with React and TypeScript"
+       }
+      ]
+     },
+     {
+      "description": "Knowledge of web performance optimization",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Knowledge of web performance optimization"
+       }
+      ]
+     },
+     {
+      "description": "Experience with Vue.js or Angular",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with Vue.js or Angular"
+       }
+      ]
+     },
+     {
+      "description": "Experience writing end-to-end tests with Cypress or Playwright",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience writing end-to-end tests with Cypress or Playwright"
+       }
+      ]
+     },
+     {
+      "description": "use markup languages",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "use markup languages"
+       }
+      ]
+     },
+     {
+      "description": "manage software testing schedules",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "manage software testing schedules"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-qa-vi-01",
+   "family": "b3-qa-manual-noisy",
+   "language": "vi",
+   "domain": "qa",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "other",
+    "single",
+    "single",
+    "level",
+    "or",
+    "single"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "LÊ HOÀNG NAM\nTester / QA Engineer\n 0933 222 444    nam.le@example.invalid    05/07/2002\nĐịa chỉ: Thủ Đức, TP.HCM\nKINH NGHIỆM LÀM VIỆC\nManual Tester — Công ty Giải pháp Số Sao Việt (01/2024 – 12/2024)\n- Viết và thực thi test case cho ứng dụng thương mại điện tử trên web và mobile.\n- Ghi nhận và theo dõi lỗi trên Jira, phối hợp với lập trình viên để xác nhận bản sửa.\n- Kiểm thử API bằng Postman.\nCHỨNG CHỈ\nISTQB Foundation Level (2024)\nKỸ NĂNG\nTest case design, Jira, Postman, SQL cơ bản\nHOẠT ĐỘNG\nThành viên CLB Tin học, tổ chức cuộc thi lập trình cấp khoa."
+     }
+    ],
+    "name": "Lê Hoàng Nam"
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "ISTQB",
+     "Selenium",
+     "SQL",
+     "JMeter",
+     "k6",
+     "CI/CD"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "identify software anomalies\nCó chứng chỉ ISTQB\nKinh nghiệm kiểm thử tự động với Selenium\nThành thạo SQL\nKinh nghiệm kiểm thử hiệu năng với JMeter hoặc k6\nHiểu biết về CI/CD"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "identify software anomalies",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "identify software anomalies"
+       }
+      ]
+     },
+     {
+      "description": "Có chứng chỉ ISTQB",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có chứng chỉ ISTQB"
+       }
+      ]
+     },
+     {
+      "description": "Kinh nghiệm kiểm thử tự động với Selenium",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm kiểm thử tự động với Selenium"
+       }
+      ]
+     },
+     {
+      "description": "Thành thạo SQL",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Thành thạo SQL"
+       }
+      ]
+     },
+     {
+      "description": "Kinh nghiệm kiểm thử hiệu năng với JMeter hoặc k6",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm kiểm thử hiệu năng với JMeter hoặc k6"
+       }
+      ]
+     },
+     {
+      "description": "Hiểu biết về CI/CD",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Hiểu biết về CI/CD"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-data-en-01",
+   "family": "b3-data-analyst-noisy",
+   "language": "en",
+   "domain": "data",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "other",
+    "or",
+    "degree",
+    "single",
+    "single",
+    "other"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "Pham Quoc Huy\n huy.pham@example.invalid  0977 555 666  linkedin.com/in/huypq\nDate of birth: 21/11/2001\nOBJECTIVE\nSeeking a Data Analyst internship to apply SQL and Python skills.\nPROJECTS\nSales dashboard (2024): cleaned 50k rows with Pandas and built a Power BI report for monthly revenue.\nCustomer churn analysis: logistic regression in scikit-learn, accuracy 0.81.\nEDUCATION\nFinal-year student, B.Sc. Data Science, University of Economics HCMC (expected 2025)\nSKILLS\nSQL, Python, Pandas, Power BI, Excel\nLANGUAGES\nEnglish – IELTS 6.5"
+     }
+    ]
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "SQL",
+     "Tableau",
+     "Power BI",
+     "Apache Spark"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "use query languages\nExperience with Tableau or Power BI\nBachelor's degree in Statistics, Mathematics or related field\nExperience with Apache Spark\nKnowledge of data warehousing concepts\nperform ICT security testing"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "use query languages",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "use query languages"
+       }
+      ]
+     },
+     {
+      "description": "Experience with Tableau or Power BI",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with Tableau or Power BI"
+       }
+      ]
+     },
+     {
+      "description": "Bachelor's degree in Statistics, Mathematics or related field",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Bachelor's degree in Statistics, Mathematics or related field"
+       }
+      ]
+     },
+     {
+      "description": "Experience with Apache Spark",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with Apache Spark"
+       }
+      ]
+     },
+     {
+      "description": "Knowledge of data warehousing concepts",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Knowledge of data warehousing concepts"
+       }
+      ]
+     },
+     {
+      "description": "perform ICT security testing",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "perform ICT security testing"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-devops-mixed-01",
+   "family": "b3-devops-noisy",
+   "language": "mixed",
+   "domain": "devops",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "single",
+    "other",
+    "or",
+    "and",
+    "degree",
+    "other"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "VÕ THANH TÙNG — DevOps Intern\n (+84) 905 333 777 |  tung.vo@example.invalid | github.com/tungvo\nHọc vấn: Kỹ sư Mạng máy tính, ĐH Bách Khoa Đà Nẵng, tốt nghiệp 2024\nExperience\nDevOps Intern – Cloudy Co. (07/2024 – 12/2024)\n- Set up CI/CD pipelines with GitLab CI for 3 microservices.\n- Containerized services with Docker; deployed on a single-node k3s cluster.\n- Viết script Bash tự động backup cơ sở dữ liệu hằng ngày.\nSkills: Linux, Docker, GitLab CI, Bash, Nginx\nSở thích: chơi guitar, chạy bộ"
+     }
+    ]
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "CI/CD",
+     "Kubernetes",
+     "Terraform",
+     "Ansible",
+     "Prometheus",
+     "Grafana"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Experience with CI/CD pipelines\nKinh nghiệm vận hành Kubernetes trong môi trường production\nFamiliar with Terraform or Ansible\nCó kiến thức về giám sát hệ thống với Prometheus và Grafana\nTốt nghiệp ngành CNTT hoặc liên quan\nadminister ICT system"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Experience with CI/CD pipelines",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with CI/CD pipelines"
+       }
+      ]
+     },
+     {
+      "description": "Kinh nghiệm vận hành Kubernetes trong môi trường production",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm vận hành Kubernetes trong môi trường production"
+       }
+      ]
+     },
+     {
+      "description": "Familiar with Terraform or Ansible",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Familiar with Terraform or Ansible"
+       }
+      ]
+     },
+     {
+      "description": "Có kiến thức về giám sát hệ thống với Prometheus và Grafana",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có kiến thức về giám sát hệ thống với Prometheus và Grafana"
+       }
+      ]
+     },
+     {
+      "description": "Tốt nghiệp ngành CNTT hoặc liên quan",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Tốt nghiệp ngành CNTT hoặc liên quan"
+       }
+      ]
+     },
+     {
+      "description": "administer ICT system",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "administer ICT system"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-mobile-vi-01",
+   "family": "b3-mobile-flutter-noisy",
+   "language": "vi",
+   "domain": "mobile",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "single",
+    "or",
+    "soft",
+    "or",
+    "other",
+    "other"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "Đặng Ngọc Ánh\n 0868 444 999\n anh.dang@example.invalid\n Ngày sinh: 14/02/2003\nDỰ ÁN\nỨng dụng đặt lịch khám (Flutter, Firebase) — đồ án tốt nghiệp, 4 thành viên, phụ trách màn hình đặt lịch và thông báo đẩy.\nỨng dụng ghi chú offline dùng Flutter và SQLite (dự án cá nhân).\nKỸ NĂNG\nFlutter, Dart, Firebase, SQLite, Git\nChưa có kinh nghiệm với Swift hoặc Kotlin.\nHỌC VẤN\nSinh viên năm cuối ngành Công nghệ thông tin, ĐH Sư phạm Kỹ thuật TP.HCM"
+     }
+    ],
+    "name": "Đặng Ngọc Ánh"
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "Flutter",
+     "Swift",
+     "Kotlin",
+     "App Store",
+     "Google Play"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Kinh nghiệm phát triển ứng dụng với Flutter\nBiết Swift hoặc Kotlin\nCó kinh nghiệm làm việc nhóm\nKinh nghiệm phát hành ứng dụng lên App Store hoặc Google Play\ndevelop mobile applications\nHiểu biết về bảo mật ứng dụng di động"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Kinh nghiệm phát triển ứng dụng với Flutter",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm phát triển ứng dụng với Flutter"
+       }
+      ]
+     },
+     {
+      "description": "Biết Swift hoặc Kotlin",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Biết Swift hoặc Kotlin"
+       }
+      ]
+     },
+     {
+      "description": "Có kinh nghiệm làm việc nhóm",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có kinh nghiệm làm việc nhóm"
+       }
+      ]
+     },
+     {
+      "description": "Kinh nghiệm phát hành ứng dụng lên App Store hoặc Google Play",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm phát hành ứng dụng lên App Store hoặc Google Play"
+       }
+      ]
+     },
+     {
+      "description": "develop mobile applications",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "develop mobile applications"
+       }
+      ]
+     },
+     {
+      "description": "Hiểu biết về bảo mật ứng dụng di động",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Hiểu biết về bảo mật ứng dụng di động"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-sec-en-01",
+   "family": "b3-security-noisy",
+   "language": "en",
+   "domain": "security",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "other",
+    "or",
+    "or",
+    "single",
+    "other",
+    "soft"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "BUI DUC LONG\nCybersecurity student | long.bui@example.invalid | 0388 123 456\nEDUCATION\nB.Eng. Information Security, Posts and Telecommunications Institute of Technology, 2024\nPROJECTS\nHome lab: configured pfSense firewall and Suricata IDS, wrote detection rules for port scans.\nCTF player: top 20 at a national student CTF (web exploitation, forensics).\nCERTIFICATIONS\nCompTIA Security+ (2024)\nSKILLS\nLinux, Wireshark, Burp Suite, Python, Nmap"
+     }
+    ],
+    "name": "Bui Duc Long"
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "SIEM",
+     "Splunk",
+     "QRadar",
+     "Security+",
+     "CEH",
+     "AWS"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "perform ICT security testing\nExperience with SIEM tools such as Splunk or QRadar\nSecurity+ or CEH certification\nKnowledge of cloud security on AWS\nsoftware anomalies required\nStrong communication skills"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "perform ICT security testing",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "perform ICT security testing"
+       }
+      ]
+     },
+     {
+      "description": "Experience with SIEM tools such as Splunk or QRadar",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with SIEM tools such as Splunk or QRadar"
+       }
+      ]
+     },
+     {
+      "description": "Security+ or CEH certification",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Security+ or CEH certification"
+       }
+      ]
+     },
+     {
+      "description": "Knowledge of cloud security on AWS",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Knowledge of cloud security on AWS"
+       }
+      ]
+     },
+     {
+      "description": "software anomalies required",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "software anomalies required"
+       }
+      ]
+     },
+     {
+      "description": "Strong communication skills",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Strong communication skills"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-be-en-02",
+   "family": "b3-backend-node-noisy",
+   "language": "en",
+   "domain": "backend",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "years",
+    "single",
+    "or",
+    "single",
+    "or",
+    "degree"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "Hoang Gia Bao\nBackend Developer (Node.js)\n 0399 888 000  bao.hoang@example.invalid  baohoang.dev\nWORK EXPERIENCE\nBackend Developer, FastShip Logistics (09/2023 – 10/2025)\n• Designed REST and GraphQL APIs with Node.js (NestJS) and PostgreSQL.\n• Introduced Redis caching, cutting p95 latency from 800 ms to 180 ms.\n• Mentored 2 interns on code review practices.\n2 years of experience with Node.js.\nSKILLS\nNode.js, NestJS, TypeScript, PostgreSQL, Redis, Docker, AWS EC2\nREFERENCES\nAvailable upon request."
+     }
+    ]
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "Node.js",
+     "GraphQL",
+     "Kafka",
+     "RabbitMQ",
+     "Go",
+     "Rust"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "At least 3 years of experience with Node.js\nExperience with GraphQL\nExperience with message queues such as Kafka or RabbitMQ\nExperience with caching strategies\nExperience with Go or Rust\nBachelor's degree in Computer Science"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "At least 3 years of experience with Node.js",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "At least 3 years of experience with Node.js"
+       }
+      ]
+     },
+     {
+      "description": "Experience with GraphQL",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with GraphQL"
+       }
+      ]
+     },
+     {
+      "description": "Experience with message queues such as Kafka or RabbitMQ",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with message queues such as Kafka or RabbitMQ"
+       }
+      ]
+     },
+     {
+      "description": "Experience with caching strategies",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with caching strategies"
+       }
+      ]
+     },
+     {
+      "description": "Experience with Go or Rust",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with Go or Rust"
+       }
+      ]
+     },
+     {
+      "description": "Bachelor's degree in Computer Science",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Bachelor's degree in Computer Science"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-ba-vi-01",
+   "family": "b3-business-analyst-noisy",
+   "language": "vi",
+   "domain": "ba",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "single",
+    "soft",
+    "level",
+    "single",
+    "other",
+    "or"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "Trịnh Thu Hà\nBusiness Analyst thực tập\n ha.trinh@example.invalid   0707 121 212\nKINH NGHIỆM\nThực tập sinh BA — Ngân hàng số Mây Xanh (02/2025 – 06/2025)\n- Phỏng vấn người dùng, viết tài liệu đặc tả yêu cầu (BRD) cho tính năng mở tài khoản online.\n- Vẽ sơ đồ quy trình bằng BPMN trên draw.io.\n- Trình bày demo cho ban quản lý sản phẩm mỗi 2 tuần.\nKỸ NĂNG: SQL cơ bản, Excel, draw.io, Jira\nHỌC VẤN: Cử nhân Hệ thống thông tin quản lý, ĐH Kinh tế - Luật, 2025\nSở thích: viết blog, cầu lông"
+     }
+    ],
+    "name": "Trịnh Thu Hà"
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "SQL",
+     "Power BI",
+     "CBAP",
+     "PMI-PBA",
+     "BRD"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Có kinh nghiệm viết tài liệu đặc tả yêu cầu\nKỹ năng thuyết trình\nThành thạo SQL\nCó kinh nghiệm với Power BI\nHiểu biết nghiệp vụ ngân hàng\nCó chứng chỉ CBAP hoặc PMI-PBA"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Có kinh nghiệm viết tài liệu đặc tả yêu cầu",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có kinh nghiệm viết tài liệu đặc tả yêu cầu"
+       }
+      ]
+     },
+     {
+      "description": "Kỹ năng thuyết trình",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kỹ năng thuyết trình"
+       }
+      ]
+     },
+     {
+      "description": "Thành thạo SQL",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Thành thạo SQL"
+       }
+      ]
+     },
+     {
+      "description": "Có kinh nghiệm với Power BI",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có kinh nghiệm với Power BI"
+       }
+      ]
+     },
+     {
+      "description": "Hiểu biết nghiệp vụ ngân hàng",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Hiểu biết nghiệp vụ ngân hàng"
+       }
+      ]
+     },
+     {
+      "description": "Có chứng chỉ CBAP hoặc PMI-PBA",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có chứng chỉ CBAP hoặc PMI-PBA"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-ml-en-01",
+   "family": "b3-ml-nlp-noisy",
+   "language": "en",
+   "domain": "ml",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "single",
+    "other",
+    "or",
+    "other",
+    "degree",
+    "or"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "NGUYEN VAN AN\nAI Engineer Intern\nan.nguyen@example.invalid\n+84 912 345 678\ngithub.com/annguyen-ai\nSUMMARY\nFinal-year Computer Science student focused on NLP.\nPROJECTS\nVietnamese sentiment classifier: fine-tuned PhoBERT with Hugging Face Transformers, F1 0.89.\nRAG chatbot prototype using LangChain and FAISS over university regulations.\nSKILLS\nPython, PyTorch, Hugging Face, LangChain, FAISS, SQL"
+     }
+    ],
+    "name": "Nguyen Van An"
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "Transformers",
+     "OpenCV",
+     "YOLO",
+     "MLflow",
+     "Kubeflow"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Experience fine-tuning transformer models\nExperience deploying ML models to production\nExperience with computer vision (OpenCV, YOLO)\nutilise machine learning\nMaster's degree in AI or related field\nExperience with MLOps tools such as MLflow or Kubeflow"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Experience fine-tuning transformer models",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience fine-tuning transformer models"
+       }
+      ]
+     },
+     {
+      "description": "Experience deploying ML models to production",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience deploying ML models to production"
+       }
+      ]
+     },
+     {
+      "description": "Experience with computer vision (OpenCV, YOLO)",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with computer vision (OpenCV, YOLO)"
+       }
+      ]
+     },
+     {
+      "description": "utilise machine learning",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "utilise machine learning"
+       }
+      ]
+     },
+     {
+      "description": "Master's degree in AI or related field",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Master's degree in AI or related field"
+       }
+      ]
+     },
+     {
+      "description": "Experience with MLOps tools such as MLflow or Kubeflow",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with MLOps tools such as MLflow or Kubeflow"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-fullstack-vi-01",
+   "family": "b3-fullstack-next-noisy",
+   "language": "vi",
+   "domain": "fullstack",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "single",
+    "other",
+    "or",
+    "single",
+    "other",
+    "soft"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "PHAN QUANG MINH\n Full-stack Developer\n 0345 678 901 |  minh.phan@example.invalid |  Hà Nội\n github.com/pqminh |  linkedin.com/in/pqminh\nKINH NGHIỆM\nLập trình viên Full-stack — Công ty TNHH Bếp Việt (2024 – nay)\n- Phát triển trang quản trị bằng Next.js và NestJS, cơ sở dữ liệu MongoDB.\n- Tích hợp cổng thanh toán VNPay và MoMo.\n- Triển khai ứng dụng lên Vercel và Render.\nKỸ NĂNG\nTypeScript, Next.js, NestJS, MongoDB, Tailwind CSS\nNGƯỜI THAM CHIẾU\nAnh Lê Văn Cường — Trưởng nhóm kỹ thuật — cuong.le@example.invalid"
+     }
+    ],
+    "name": "Phan Quang Minh"
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "Next.js",
+     "PostgreSQL",
+     "MySQL",
+     "AWS"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Kinh nghiệm với Next.js\nHiểu biết về hệ thống thanh toán điện tử\nKinh nghiệm với PostgreSQL hoặc MySQL\nCó kinh nghiệm triển khai ứng dụng lên AWS\nsoftware anomalies required\nCó tinh thần trách nhiệm cao"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Kinh nghiệm với Next.js",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm với Next.js"
+       }
+      ]
+     },
+     {
+      "description": "Hiểu biết về hệ thống thanh toán điện tử",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Hiểu biết về hệ thống thanh toán điện tử"
+       }
+      ]
+     },
+     {
+      "description": "Kinh nghiệm với PostgreSQL hoặc MySQL",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Kinh nghiệm với PostgreSQL hoặc MySQL"
+       }
+      ]
+     },
+     {
+      "description": "Có kinh nghiệm triển khai ứng dụng lên AWS",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có kinh nghiệm triển khai ứng dụng lên AWS"
+       }
+      ]
+     },
+     {
+      "description": "software anomalies required",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "software anomalies required"
+       }
+      ]
+     },
+     {
+      "description": "Có tinh thần trách nhiệm cao",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Có tinh thần trách nhiệm cao"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3-embedded-en-01",
+   "family": "b3-embedded-stm32-noisy",
+   "language": "en",
+   "domain": "embedded",
+   "origin": "synthetic-llm",
+   "conditions": [
+    "level",
+    "single",
+    "and",
+    "or",
+    "degree",
+    "single"
+   ],
+   "cv": {
+    "documentType": "cv",
+    "skills": [],
+    "sourceSegments": [
+     {
+      "sourceId": "cv",
+      "text": "Do Minh Triet\nEmbedded Software Engineer\nTel: 0909 765 432 | Email: triet.do@example.invalid\nAddress: Binh Thanh District, Ho Chi Minh City\nEXPERIENCE\nFirmware Intern, Sao Kim Electronics (06/2024 – 12/2024)\n- Wrote C drivers for I2C sensors on STM32 microcontrollers.\n- Used FreeRTOS tasks and queues for sensor data acquisition.\nEDUCATION\nB.Eng. Electronics and Telecommunications, HCMUT, 2025\nSKILLS\nC, C++, STM32, FreeRTOS, I2C, SPI, oscilloscope"
+     }
+    ]
+   },
+   "jd": {
+    "documentType": "jd",
+    "skills": [
+     "C",
+     "C++",
+     "RTOS",
+     "Embedded Linux",
+     "Yocto",
+     "CAN",
+     "UART",
+     "Altium"
+    ],
+    "sourceSegments": [
+     {
+      "sourceId": "jd",
+      "text": "Proficient in C/C++ for embedded systems\nExperience with RTOS\nExperience with Embedded Linux and Yocto\nKnowledge of communication protocols such as CAN or UART\nDegree in Electronics, Computer Engineering or related field\nPCB design experience with Altium"
+     }
+    ],
+    "requirements": [
+     {
+      "description": "Proficient in C/C++ for embedded systems",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Proficient in C/C++ for embedded systems"
+       }
+      ]
+     },
+     {
+      "description": "Experience with RTOS",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with RTOS"
+       }
+      ]
+     },
+     {
+      "description": "Experience with Embedded Linux and Yocto",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Experience with Embedded Linux and Yocto"
+       }
+      ]
+     },
+     {
+      "description": "Knowledge of communication protocols such as CAN or UART",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Knowledge of communication protocols such as CAN or UART"
+       }
+      ]
+     },
+     {
+      "description": "Degree in Electronics, Computer Engineering or related field",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "Degree in Electronics, Computer Engineering or related field"
+       }
+      ]
+     },
+     {
+      "description": "PCB design experience with Altium",
+      "evidence": [
+       {
+        "sourceId": "jd",
+        "quote": "PCB design experience with Altium"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

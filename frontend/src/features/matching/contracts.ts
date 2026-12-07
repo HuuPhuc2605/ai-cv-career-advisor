@@ -14,8 +14,14 @@ export type ReviewDocument = {
 export type Career = { referenceId: string; careerId: string; title: string; version: number;
   language: string; sourceKind: 'catalog' | 'sample_jd'; sourceUri: string; collectedAt: string };
 export type Outcome = 'met' | 'partial' | 'not_evidenced';
+export const gaps = ['missing_part', 'years_short', 'in_progress', 'degree_mismatch', 'level_unverifiable',
+  'condition_unverifiable', 'related_only', 'not_found'] as const;
+export type Gap = typeof gaps[number];
 export type RequirementResult = Requirement & { id: string; category: string; mandatory: boolean;
-  outcome: Outcome; points: number; reason: string; jdEvidence: Citation[]; verificationStatus?: 'verified' | 'unverified' | 'unsupported' };
+  outcome: Outcome; points: number; reason: string; jdEvidence: Citation[]; verificationStatus?: 'verified' | 'unverified' | 'unsupported';
+  gap?: Gap; gapDetail?: string; basis?: 'explicit' | 'implied'; basisDetail?: string;
+  /** 'related': retrieval-only quotes the rules did not check; shown as hints, never as proof. */
+  evidenceKind?: 'verified' | 'related' };
 export type MatchResult = { score: number; requirements: RequirementResult[]; mandatoryGaps: string[];
   categoryScores: Record<string, number>; warnings: string[]; scoreVersion: string };
 export type MatchInput = { cvRevisionId: string; jdRevisionId?: string; referenceId?: string };
@@ -76,9 +82,18 @@ export function parseMatch(value: unknown, taskId: string, input: MatchInput, cv
       const evidence = citations(q.evidence);
       if (q.verificationStatus != null && !['verified', 'unverified', 'unsupported'].includes(String(q.verificationStatus))) return invalid();
       if (evidence.some(e => !cv.sourceSegments.some(s => s.sourceId === e.sourceId && s.text.includes(e.quote)))) return invalid();
+      // Optional explanation fields (rubric v3.1+); null or absent in older results.
+      const gap = q.gap == null ? undefined : (gaps as readonly string[]).includes(String(q.gap)) ? q.gap as Gap : invalid();
+      const basis = q.basis == null ? undefined : q.basis === 'explicit' ? 'explicit' as const : q.basis === 'implied' ? 'implied' as const : invalid();
+      const evidenceKind = q.evidenceKind == null ? undefined : q.evidenceKind === 'verified' ? 'verified' as const
+        : q.evidenceKind === 'related' ? 'related' as const : invalid();
+      const detail = (value: unknown) => value == null ? undefined : typeof value === 'string' && value.length <= 300 ? value : invalid();
+      const gapDetail = detail(q.gapDetail), basisDetail = detail(q.basisDetail);
       return { id: text(q.id), description: text(q.description), category: text(q.category), mandatory: q.mandatory,
         outcome: q.outcome as Outcome, points: number(q.points, 1), reason: text(q.reason), evidence, jdEvidence: citations(q.jdEvidence),
-        ...(q.verificationStatus != null ? { verificationStatus: q.verificationStatus as 'verified' | 'unverified' | 'unsupported' } : {}) };
+        ...(q.verificationStatus != null ? { verificationStatus: q.verificationStatus as 'verified' | 'unverified' | 'unsupported' } : {}),
+        ...(gap ? { gap } : {}), ...(gapDetail ? { gapDetail } : {}), ...(basis ? { basis } : {}), ...(basisDetail ? { basisDetail } : {}),
+        ...(evidenceKind ? { evidenceKind } : {}) };
     });
     if (new Set(requirements.map(q => q.id)).size !== requirements.length) return invalid();
     const categories = record(data.categoryScores);

@@ -1,0 +1,958 @@
+{
+  "version": "cvjd-bench-dev-v0.1-pilot",
+  "split": "dev",
+  "cases": [
+    {
+      "id": "pilot-be-vi-01",
+      "family": "pilot-backend-java",
+      "language": "vi",
+      "domain": "backend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "and",
+        "or",
+        "years",
+        "single",
+        "degree",
+        "soft",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Java",
+          "Spring Boot",
+          "MySQL",
+          "Git",
+          "HTML",
+          "CSS",
+          "JUnit"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên B — Thực tập sinh Java Backend\nMục tiêu: trở thành Backend Developer trong 2 năm tới.\nHọc vấn: Sinh viên năm 4 ngành Công nghệ thông tin, Trường Đại học X (2022–2026).\nKỹ năng: Java, Spring Boot, MySQL, Git, HTML/CSS\nDự án: Hệ thống đặt vé xem phim (01/2025 – 05/2025)\n- Xây dựng REST API bằng Spring Boot, lưu dữ liệu trên MySQL.\n- Viết unit test với JUnit cho tầng service.\n- Làm việc nhóm 5 người, họp sprint hằng tuần theo Scrum.\nDự án: Website bán sách (09/2024 – 12/2024)\n- Lập trình Java Servlet/JSP, triển khai trên Tomcat.\nKinh nghiệm: Cộng tác viên lập trình tại công ty Y (06/2025 – nay)\n- Bảo trì module báo cáo viết bằng Java.\nĐang tìm hiểu Docker qua khóa học trực tuyến.\nChứng chỉ: TOEIC 650."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Java",
+          "Spring Boot",
+          "MySQL",
+          "PostgreSQL",
+          "Docker",
+          "Kubernetes"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có kiến thức Java và Spring Boot\n- Sử dụng MySQL hoặc PostgreSQL\n- Ít nhất 1 năm kinh nghiệm lập trình Java\n- Hiểu biết về Docker\n- Sinh viên năm cuối hoặc mới tốt nghiệp ngành Công nghệ thông tin\n- Kỹ năng giao tiếp và làm việc nhóm tốt\n- Biết Kubernetes là một lợi thế"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có kiến thức Java và Spring Boot",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kiến thức Java và Spring Boot"
+              }
+            ]
+          },
+          {
+            "description": "Sử dụng MySQL hoặc PostgreSQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sử dụng MySQL hoặc PostgreSQL"
+              }
+            ]
+          },
+          {
+            "description": "Ít nhất 1 năm kinh nghiệm lập trình Java",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Ít nhất 1 năm kinh nghiệm lập trình Java"
+              }
+            ]
+          },
+          {
+            "description": "Hiểu biết về Docker",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Hiểu biết về Docker"
+              }
+            ]
+          },
+          {
+            "description": "Sinh viên năm cuối hoặc mới tốt nghiệp ngành Công nghệ thông tin",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sinh viên năm cuối hoặc mới tốt nghiệp ngành Công nghệ thông tin"
+              }
+            ]
+          },
+          {
+            "description": "Kỹ năng giao tiếp và làm việc nhóm tốt",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kỹ năng giao tiếp và làm việc nhóm tốt"
+              }
+            ]
+          },
+          {
+            "description": "Biết Kubernetes là một lợi thế",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết Kubernetes là một lợi thế"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pilot-fe-en-01",
+      "family": "pilot-frontend-react",
+      "language": "en",
+      "domain": "frontend",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "level",
+        "single",
+        "or",
+        "years",
+        "degree",
+        "single",
+        "soft",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "JavaScript",
+          "TypeScript",
+          "React",
+          "Redux Toolkit",
+          "Tailwind CSS",
+          "Figma",
+          "Jest",
+          "Next.js"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate C — Frontend Developer (Fresher)\nSummary: Graduated in 2025 with a Bachelor of Software Engineering.\nSkills: JavaScript (ES6), TypeScript, React, Redux Toolkit, Tailwind CSS, Figma\nExperience\nFrontend Intern, Company Z (Jun 2024 – Dec 2024)\n- Implemented responsive dashboard pages with React and Tailwind CSS.\n- Wrote component tests using Jest and React Testing Library.\n- Integrated REST APIs and handled loading/error states.\nProjects\nPersonal portfolio built with Next.js and deployed on Vercel.\nContributed bug fixes to an open-source Vue.js plugin.\nLanguages: English (IELTS 6.5), Vietnamese (native)"
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "React",
+          "TypeScript",
+          "Next.js",
+          "Nuxt",
+          "GraphQL"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Strong proficiency in React\n- Experience with TypeScript\n- Familiarity with Next.js or Nuxt\n- At least 2 years of frontend development experience\n- Bachelor's degree in Computer Science or related field\n- Experience writing unit tests\n- Good English communication\n- Knowledge of GraphQL"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Strong proficiency in React",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Strong proficiency in React"
+              }
+            ]
+          },
+          {
+            "description": "Experience with TypeScript",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with TypeScript"
+              }
+            ]
+          },
+          {
+            "description": "Familiarity with Next.js or Nuxt",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Familiarity with Next.js or Nuxt"
+              }
+            ]
+          },
+          {
+            "description": "At least 2 years of frontend development experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "At least 2 years of frontend development experience"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in Computer Science or related field",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in Computer Science or related field"
+              }
+            ]
+          },
+          {
+            "description": "Experience writing unit tests",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience writing unit tests"
+              }
+            ]
+          },
+          {
+            "description": "Good English communication",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Good English communication"
+              }
+            ]
+          },
+          {
+            "description": "Knowledge of GraphQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Knowledge of GraphQL"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pilot-data-mixed-01",
+      "family": "pilot-data-analyst",
+      "language": "mixed",
+      "domain": "data",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "single",
+        "level",
+        "or",
+        "single",
+        "or",
+        "degree",
+        "soft"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Python",
+          "Pandas",
+          "NumPy",
+          "SQL",
+          "Power BI",
+          "Excel",
+          "scikit-learn",
+          "PostgreSQL"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên D — Data Analyst Intern\nKỹ năng: Python (Pandas, NumPy), SQL, Power BI, Excel\nĐồ án tốt nghiệp: Dự đoán churn khách hàng viễn thông bằng Logistic Regression và Random Forest (scikit-learn), đạt F1 0.81.\nThực tập Data Analyst tại công ty W (03/2025 – 08/2025): viết truy vấn SQL trên PostgreSQL, xây dashboard Power BI cho phòng kinh doanh.\nTham gia Kaggle competition \"Titanic\", xếp hạng top 20%.\nChưa có kinh nghiệm với Spark.\nBằng cử nhân Hệ thống thông tin, tốt nghiệp 2025.\nKỹ năng mềm: thuyết trình kết quả phân tích cho quản lý."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Python",
+          "SQL",
+          "Tableau",
+          "Power BI",
+          "scikit-learn",
+          "Spark",
+          "Hadoop"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Python for data analysis\n- Advanced SQL\n- Experience with Tableau or Power BI\n- Machine learning basics with scikit-learn\n- Big data tools such as Spark or Hadoop\n- Bachelor's degree in Statistics, Computer Science or Information Systems\n- Ability to present insights to stakeholders"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Python for data analysis",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Python for data analysis"
+              }
+            ]
+          },
+          {
+            "description": "Advanced SQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Advanced SQL"
+              }
+            ]
+          },
+          {
+            "description": "Experience with Tableau or Power BI",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with Tableau or Power BI"
+              }
+            ]
+          },
+          {
+            "description": "Machine learning basics with scikit-learn",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Machine learning basics with scikit-learn"
+              }
+            ]
+          },
+          {
+            "description": "Big data tools such as Spark or Hadoop",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Big data tools such as Spark or Hadoop"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in Statistics, Computer Science or Information Systems",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in Statistics, Computer Science or Information Systems"
+              }
+            ]
+          },
+          {
+            "description": "Ability to present insights to stakeholders",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Ability to present insights to stakeholders"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pilot-mobile-vi-01",
+      "family": "pilot-mobile-flutter",
+      "language": "vi",
+      "domain": "mobile",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "level",
+        "years",
+        "or",
+        "or",
+        "single",
+        "or",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Flutter",
+          "Dart",
+          "Firebase",
+          "REST API",
+          "Git",
+          "Provider",
+          "Kotlin"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên E — Lập trình viên Mobile\nKỹ năng: Flutter, Dart, Firebase, REST API, Git\nỨng dụng ghi chú cá nhân (Flutter + Firebase), đã đăng lên Google Play với hơn 500 lượt tải.\nỨng dụng đặt món ăn cho căng tin trường: Flutter, quản lý state bằng Provider.\nCó 1 năm kinh nghiệm Flutter qua các dự án freelance.\nTừng viết một ứng dụng Android nhỏ bằng Kotlin trong môn học.\nChưa làm việc với iOS native (Swift).\nĐang học năm 3 ngành Kỹ thuật phần mềm."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Flutter",
+          "Kotlin",
+          "Swift",
+          "Git",
+          "Bloc",
+          "Riverpod",
+          "App Store",
+          "Google Play"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Thành thạo Flutter\n- Có 2 năm kinh nghiệm phát triển ứng dụng di động\n- Biết Kotlin hoặc Swift\n- Đã từng publish ứng dụng lên App Store hoặc Google Play\n- Sử dụng Git để quản lý mã nguồn\n- Kinh nghiệm với Bloc hoặc Riverpod\n- Tốt nghiệp đại học chuyên ngành CNTT"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Thành thạo Flutter",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Thành thạo Flutter"
+              }
+            ]
+          },
+          {
+            "description": "Có 2 năm kinh nghiệm phát triển ứng dụng di động",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 2 năm kinh nghiệm phát triển ứng dụng di động"
+              }
+            ]
+          },
+          {
+            "description": "Biết Kotlin hoặc Swift",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết Kotlin hoặc Swift"
+              }
+            ]
+          },
+          {
+            "description": "Đã từng publish ứng dụng lên App Store hoặc Google Play",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Đã từng publish ứng dụng lên App Store hoặc Google Play"
+              }
+            ]
+          },
+          {
+            "description": "Sử dụng Git để quản lý mã nguồn",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sử dụng Git để quản lý mã nguồn"
+              }
+            ]
+          },
+          {
+            "description": "Kinh nghiệm với Bloc hoặc Riverpod",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm với Bloc hoặc Riverpod"
+              }
+            ]
+          },
+          {
+            "description": "Tốt nghiệp đại học chuyên ngành CNTT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Tốt nghiệp đại học chuyên ngành CNTT"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pilot-devops-en-01",
+      "family": "pilot-devops-cloud",
+      "language": "en",
+      "domain": "devops",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "single",
+        "and",
+        "or",
+        "or",
+        "or",
+        "years",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "AWS",
+          "Bash",
+          "GitHub Actions",
+          "Docker",
+          "docker-compose",
+          "Terraform",
+          "Linux",
+          "Node.js"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate F — Junior DevOps Engineer\nCertifications: AWS Certified Cloud Practitioner (2025)\nExperience: IT Support Intern, Company V (Jan 2025 – Jun 2025)\n- Automated server backups with Bash scripts.\n- Set up GitHub Actions pipelines to build and test a Node.js service.\n- Containerized internal tools with Docker and docker-compose.\nHome lab: provisioned EC2 instances and S3 buckets with Terraform.\nBasic knowledge of Linux administration (Ubuntu).\nNever used Ansible.\nEducation: Bachelor of Information Technology, expected 2026."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "CI/CD",
+          "Docker",
+          "Kubernetes",
+          "AWS",
+          "GCP",
+          "Terraform",
+          "Ansible",
+          "Bash",
+          "Python",
+          "Linux"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Experience with CI/CD pipelines\n- Docker and Kubernetes\n- Hands-on AWS or GCP\n- Infrastructure as Code (Terraform or Ansible)\n- Scripting in Bash or Python\n- 3+ years of Linux administration\n- Bachelor's degree in Information Technology"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Experience with CI/CD pipelines",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with CI/CD pipelines"
+              }
+            ]
+          },
+          {
+            "description": "Docker and Kubernetes",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Docker and Kubernetes"
+              }
+            ]
+          },
+          {
+            "description": "Hands-on AWS or GCP",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Hands-on AWS or GCP"
+              }
+            ]
+          },
+          {
+            "description": "Infrastructure as Code (Terraform or Ansible)",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Infrastructure as Code (Terraform or Ansible)"
+              }
+            ]
+          },
+          {
+            "description": "Scripting in Bash or Python",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Scripting in Bash or Python"
+              }
+            ]
+          },
+          {
+            "description": "3+ years of Linux administration",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "3+ years of Linux administration"
+              }
+            ]
+          },
+          {
+            "description": "Bachelor's degree in Information Technology",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Bachelor's degree in Information Technology"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pilot-qa-vi-01",
+      "family": "pilot-qa-tester",
+      "language": "vi",
+      "domain": "qa",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "and",
+        "single",
+        "or",
+        "single",
+        "single",
+        "level",
+        "degree"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Postman",
+          "SQL",
+          "Jira",
+          "Selenium WebDriver",
+          "Java",
+          "ISTQB"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Ứng viên G — Tester\nKỹ năng: kiểm thử thủ công, viết test case, Postman, SQL cơ bản, Jira\nKinh nghiệm: Thực tập sinh QA tại công ty U (07/2025 – 10/2025)\n- Viết và thực thi hơn 200 test case cho ứng dụng thương mại điện tử.\n- Báo lỗi và theo dõi trên Jira.\n- Kiểm thử API bằng Postman.\nTự học Selenium WebDriver với Java, viết được script tự động đăng nhập.\nChứng chỉ ISTQB Foundation Level (2025).\nTốt nghiệp cử nhân Công nghệ thông tin năm 2025.\nKhông có kinh nghiệm kiểm thử hiệu năng."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "test case",
+          "test plan",
+          "Postman",
+          "Selenium",
+          "Cypress",
+          "ISTQB",
+          "JMeter",
+          "SQL"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có kinh nghiệm viết test case và test plan\n- Kiểm thử API bằng Postman\n- Biết automation test với Selenium hoặc Cypress\n- Có chứng chỉ ISTQB là lợi thế\n- Kinh nghiệm kiểm thử hiệu năng với JMeter\n- Thành thạo SQL\n- Tốt nghiệp đại học ngành CNTT"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có kinh nghiệm viết test case và test plan",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có kinh nghiệm viết test case và test plan"
+              }
+            ]
+          },
+          {
+            "description": "Kiểm thử API bằng Postman",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kiểm thử API bằng Postman"
+              }
+            ]
+          },
+          {
+            "description": "Biết automation test với Selenium hoặc Cypress",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết automation test với Selenium hoặc Cypress"
+              }
+            ]
+          },
+          {
+            "description": "Có chứng chỉ ISTQB là lợi thế",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có chứng chỉ ISTQB là lợi thế"
+              }
+            ]
+          },
+          {
+            "description": "Kinh nghiệm kiểm thử hiệu năng với JMeter",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm kiểm thử hiệu năng với JMeter"
+              }
+            ]
+          },
+          {
+            "description": "Thành thạo SQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Thành thạo SQL"
+              }
+            ]
+          },
+          {
+            "description": "Tốt nghiệp đại học ngành CNTT",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Tốt nghiệp đại học ngành CNTT"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pilot-fullstack-mixed-01",
+      "family": "pilot-fullstack-node",
+      "language": "mixed",
+      "domain": "fullstack",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "years",
+        "or",
+        "and",
+        "single",
+        "soft",
+        "single",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Node.js",
+          "Express",
+          "MongoDB",
+          "React",
+          "Docker",
+          "Socket.IO",
+          "Ant Design",
+          "OpenAPI",
+          "Git"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate H — Full-stack Developer\nSkills: Node.js, Express, MongoDB, React, Docker\nBuilt a real-time chat app with Socket.IO, Express and MongoDB.\nDeveloped an e-commerce admin panel using React and Ant Design.\n2 years of Node.js experience at a startup (2023–2025).\nWrote OpenAPI documentation for 30+ endpoints.\nPlan to learn GraphQL next quarter.\nTeam leader of a 3-member student project; mentored juniors on Git workflow."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "Node.js",
+          "MongoDB",
+          "PostgreSQL",
+          "React",
+          "Redux",
+          "GraphQL",
+          "Docker"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Yêu cầu:\n- Có 2 năm kinh nghiệm Node.js\n- Sử dụng MongoDB hoặc PostgreSQL\n- Biết React và Redux\n- Kinh nghiệm GraphQL\n- Có khả năng hướng dẫn thành viên mới\n- Viết tài liệu API\n- Đóng gói ứng dụng bằng Docker"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Có 2 năm kinh nghiệm Node.js",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có 2 năm kinh nghiệm Node.js"
+              }
+            ]
+          },
+          {
+            "description": "Sử dụng MongoDB hoặc PostgreSQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Sử dụng MongoDB hoặc PostgreSQL"
+              }
+            ]
+          },
+          {
+            "description": "Biết React và Redux",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Biết React và Redux"
+              }
+            ]
+          },
+          {
+            "description": "Kinh nghiệm GraphQL",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Kinh nghiệm GraphQL"
+              }
+            ]
+          },
+          {
+            "description": "Có khả năng hướng dẫn thành viên mới",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Có khả năng hướng dẫn thành viên mới"
+              }
+            ]
+          },
+          {
+            "description": "Viết tài liệu API",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Viết tài liệu API"
+              }
+            ]
+          },
+          {
+            "description": "Đóng gói ứng dụng bằng Docker",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Đóng gói ứng dụng bằng Docker"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pilot-ai-en-01",
+      "family": "pilot-ai-nlp",
+      "language": "en",
+      "domain": "ai",
+      "origin": "synthetic-llm",
+      "conditions": [
+        "or",
+        "or",
+        "single",
+        "single",
+        "degree",
+        "single",
+        "single"
+      ],
+      "cv": {
+        "documentType": "cv",
+        "skills": [
+          "Python",
+          "PyTorch",
+          "Hugging Face Transformers",
+          "OpenCV",
+          "Git",
+          "BERT",
+          "FAISS",
+          "sentence-transformers",
+          "YOLOv8"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "cv",
+            "text": "Candidate I — AI Engineer Intern\nResearch assistant at University AI Lab (Sep 2024 – present)\n- Fine-tuned a BERT model for Vietnamese sentiment classification with PyTorch.\n- Built a retrieval pipeline with sentence-transformers and FAISS.\nCourse project: object detection with YOLOv8 on a custom dataset.\nSkills: Python, PyTorch, Hugging Face Transformers, OpenCV, Git\nCo-authored a workshop paper on Vietnamese text classification (2025).\nPursuing Master of Computer Science (expected 2026); BSc Computer Science (2023)."
+          }
+        ]
+      },
+      "jd": {
+        "documentType": "jd",
+        "skills": [
+          "PyTorch",
+          "TensorFlow",
+          "NLP",
+          "LLM",
+          "vector databases"
+        ],
+        "sourceSegments": [
+          {
+            "sourceId": "jd",
+            "text": "Requirements:\n- Hands-on deep learning with PyTorch or TensorFlow\n- Experience with NLP or LLM applications\n- Knowledge of vector databases\n- Experience deploying models to production\n- Master's degree in Computer Science\n- Publications in AI conferences are a plus\n- Computer vision experience"
+          }
+        ],
+        "requirements": [
+          {
+            "description": "Hands-on deep learning with PyTorch or TensorFlow",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Hands-on deep learning with PyTorch or TensorFlow"
+              }
+            ]
+          },
+          {
+            "description": "Experience with NLP or LLM applications",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience with NLP or LLM applications"
+              }
+            ]
+          },
+          {
+            "description": "Knowledge of vector databases",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Knowledge of vector databases"
+              }
+            ]
+          },
+          {
+            "description": "Experience deploying models to production",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Experience deploying models to production"
+              }
+            ]
+          },
+          {
+            "description": "Master's degree in Computer Science",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Master's degree in Computer Science"
+              }
+            ]
+          },
+          {
+            "description": "Publications in AI conferences are a plus",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Publications in AI conferences are a plus"
+              }
+            ]
+          },
+          {
+            "description": "Computer vision experience",
+            "evidence": [
+              {
+                "sourceId": "jd",
+                "quote": "Computer vision experience"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
