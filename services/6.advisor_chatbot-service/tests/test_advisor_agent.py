@@ -125,10 +125,14 @@ class ScriptedLLM:
         calls = self.steps.pop(0) if self.steps else []
         return {'role': 'model', 'parts': [{'functionCall': call, 'thoughtSignature': 'sig'} for call in calls]}
 
-    def generate(self, payload, rules=None):
+    def generate(self, payload, rules=None, max_tokens=None):
         self.rules.append(rules)
+        self.max_tokens = max_tokens
         self.payload = payload
-        return self.answers.pop(0)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
 
 ANSWER = {'blocks': [
@@ -167,6 +171,24 @@ def test_citation_to_data_no_tool_returned_is_rejected():
     llm = ScriptedLLM([[{'name': 'get_cv', 'args': {'source': 'cv1'}}], []], [invented, invented])
     reply, store = run_turn(llm)
     assert reply.status_code == 503 and store.finished is None
+
+
+def test_cut_off_final_answer_is_retried_once_more_briefly():
+    from app.pipeline import AGENT_MAX_OUTPUT_TOKENS, ProviderResponseError
+    llm = ScriptedLLM([[{'name': 'get_match_result', 'args': {'source': 'm1'}},
+                        {'name': 'get_project_evidence', 'args': {'source': 'gh1'}}], []],
+                      [ProviderResponseError('incomplete', 200), ANSWER])
+    reply, store = run_turn(llm)
+    assert reply.status_code == 200, reply.text
+    assert 'cut off' in llm.payload['validationFeedback']
+    assert llm.max_tokens == AGENT_MAX_OUTPUT_TOKENS and store.finished is not None
+
+
+def test_repeated_cut_off_answer_fails_without_looping():
+    from app.pipeline import ProviderResponseError
+    llm = ScriptedLLM([[]], [ProviderResponseError('incomplete', 200), ProviderResponseError('incomplete', 200)])
+    reply, store = run_turn(llm)
+    assert reply.status_code == 503 and store.finished is None and llm.answers == []
 
 
 def test_tool_loop_is_bounded():

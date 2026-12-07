@@ -72,8 +72,14 @@ cite ONLY source keys present in context.sources (they came from tool results), 
 match:m1:r2, cv:cv1:p3, gh:gh1:123:app:rabbitmq. GitHub sources describe repository evidence:
 a skill marked "only declared/used" was not shown to be implemented by the user, and repository
 evidence never proves years, proficiency, metrics or sole authorship. If a tool returned an error
-or a source is unavailable, say so briefly and answer with what remains.
+or a source is unavailable, say so briefly and answer with what remains. Keep the final answer
+focused: at most 6 blocks, each a few sentences; for a broad request such as "analyse my CV" give the
+most important strengths, gaps and next steps instead of restating every passage.
 """
+# Thinking tokens share maxOutputTokens; agent answers summarise more material than classic chat.
+AGENT_MAX_OUTPUT_TOKENS = 4096
+# Provider replies that a shorter second attempt can fix (cut off, empty or broken JSON).
+RETRYABLE_REPLY_REASONS = ('incomplete', 'empty', 'invalid_json')
 
 
 def build_context(raw: dict, question: str) -> dict:
@@ -156,7 +162,7 @@ class GeminiClient:
                 'contents': contents,
                 'tools': [{'functionDeclarations': declarations}],
                 'toolConfig': {'functionCallingConfig': {'mode': 'AUTO'}},
-                'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 1200},
+                'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 2048},
             })
             response.raise_for_status()
             candidate = response.json().get('candidates', [])[0]
@@ -171,12 +177,12 @@ class GeminiClient:
         except (KeyError, IndexError, TypeError, ValueError):
             raise ProviderResponseError('malformed') from None
 
-    def generate(self, payload: dict, rules: str = RULES) -> dict:
+    def generate(self, payload: dict, rules: str = RULES, max_tokens: int = 2200) -> dict:
         try:
             response = self.http.post(f'models/{self.model}:generateContent', json={
                 'systemInstruction': {'parts': [{'text': rules}]},
                 'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
-                'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 2200,
+                'generationConfig': {'temperature': 0.2, 'maxOutputTokens': max_tokens,
                                      'responseMimeType': 'application/json',
                                      'responseJsonSchema': Advice.model_json_schema()},
             })

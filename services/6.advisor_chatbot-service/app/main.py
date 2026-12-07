@@ -12,7 +12,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
-from app.pipeline import AGENT_RULES, GeminiClient, ProviderResponseError, build_context, validate_reply
+from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, RETRYABLE_REPLY_REASONS, GeminiClient,
+                          ProviderResponseError, build_context, validate_reply)
 from app.agent import final_payload, gather_sources, public_steps
 from app.agent_tools import AgentTools
 from app.correlation import correlation_middleware
@@ -220,7 +221,8 @@ def create_app(store=None, llm=None, identity=current_user):
                                          list(reversed(recent)), body.language, turn_started + 35)
                     sources.update(tools.sources)
                     payload = final_payload(tools, body.question, list(reversed(recent)), body.language, raw['binding'])
-                    generate = lambda value: app.state.llm.generate(value, rules=AGENT_RULES)
+                    generate = lambda value: app.state.llm.generate(value, rules=AGENT_RULES,
+                                                                    max_tokens=AGENT_MAX_OUTPUT_TOKENS)
                 started = time.perf_counter()
                 stage = 'generate'
                 try:
@@ -233,6 +235,14 @@ def create_app(store=None, llm=None, identity=current_user):
                             # without turning quota/model failures into a loop.
                             if attempt == 0 and provider_error.status in (500, 502, 503, 504):
                                 await asyncio.sleep(0.15)
+                                continue
+                            # A cut-off or malformed answer gets one shorter retry when time remains.
+                            remaining = (35 if agent_mode else 18) - (time.monotonic() - turn_started)
+                            if attempt == 0 and provider_error.reason in RETRYABLE_REPLY_REASONS and remaining > 8:
+                                logger.warning('chat_reply_retry reason=%s', provider_error.reason)
+                                payload = {**payload, 'validationFeedback': (
+                                    'The previous response was cut off or not valid JSON. Answer again much more '
+                                    'briefly: at most 4 short blocks with the most important points only.')}
                                 continue
                             raise
                         stage = 'validate_reply'
@@ -269,7 +279,8 @@ def create_app(store=None, llm=None, identity=current_user):
             # Never log questions, context, provider bodies or credential-bearing URLs.
             status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else (
                 error.status if isinstance(error, ProviderResponseError) else getattr(error, 'status_code', None))
-            logger.warning('chat_failed stage=%s type=%s status=%s', stage, type(error).__name__, status)
+            reason = error.reason if isinstance(error, ProviderResponseError) else ''
+            logger.warning('chat_failed stage=%s type=%s status=%s reason=%s', stage, type(error).__name__, status, reason)
             code = 'SOURCE_UNAVAILABLE' if isinstance(error, HTTPException) and error.status_code in (404, 409) else 'RESPONSE_UNAVAILABLE'
             try:
                 await asyncio.shield(op(user, 'fail', **args, errorCode=code))
