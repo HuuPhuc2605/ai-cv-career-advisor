@@ -83,13 +83,14 @@ for(const width of [1440,390])for(const theme of ['light','dark'])test(`builder 
   await page.getByLabel('Ảnh đại diện (tùy chọn)').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
   await expect(page.getByRole('img',{name:'Ảnh đại diện trong CV'})).toBeVisible();
   await page.locator('.cv-appearance').screenshot({path:resolve('..','.local','cv-builder',`appearance-${width}-${theme}.png`)});
-  await page.getByRole('button',{name:'Xem trước thiết kế',exact:true}).click();
-  await expect(page.getByTitle('Xem trước thiết kế CV')).toBeVisible();
-  expect(previewColor).toBe('#13745B');
+  await expect(page.getByTitle('Xem trước CV theo nội dung đang chỉnh sửa')).toBeVisible();
+  await expect.poll(()=>previewColor).toBe('#13745B');
   await page.getByRole('radio',{name:'Tím trầm',exact:true}).check();
   await expect.poll(()=>previewColor).toBe('#614491');
-  await expect(page.getByTitle('Xem trước thiết kế CV')).toBeVisible();
-  await page.getByRole('button',{name:'Đóng xem trước',exact:true}).click();
+  await expect(page.getByTitle('Xem trước CV theo nội dung đang chỉnh sửa')).toBeVisible();
+  await page.getByRole('button',{name:'Ẩn xem trước',exact:true}).click();
+  await expect(page.getByTitle('Xem trước CV theo nội dung đang chỉnh sửa')).toBeHidden();
+  await page.getByRole('button',{name:'Hiện xem trước CV',exact:true}).click();
   await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();
   await expect(page.getByRole('radio',{name:'Tím trầm',exact:true})).toBeChecked();
   await page.getByRole('button',{name:'Xem dữ liệu gửi AI',exact:true}).click();
@@ -105,8 +106,7 @@ for(const width of [1440,390])for(const theme of ['light','dark'])test(`builder 
   await expect(page.getByRole('textbox',{name:'Nội dung',exact:true}).first()).toHaveValue('Đại học Công nghệ');
   expect(generateCount).toBe(2);
   await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();
-  await page.getByRole('button',{name:'Xem trước thiết kế',exact:true}).click();
-  await expect(page.getByTitle('Xem trước thiết kế CV')).toBeVisible();
+  await expect(page.getByTitle('Xem trước CV theo nội dung đang chỉnh sửa')).toBeVisible();
   await expect(page.getByLabel('Tôi đã kiểm tra toàn bộ CV')).toBeEnabled();
   await page.getByRole('radio',{name:'Xanh lam',exact:true}).check();
   await expect(page.getByLabel('Tôi đã kiểm tra toàn bộ CV')).toBeDisabled();
@@ -117,7 +117,7 @@ for(const width of [1440,390])for(const theme of ['light','dark'])test(`builder 
   await expect(page.getByLabel('Tôi đã kiểm tra toàn bộ CV')).toBeDisabled();
   await page.getByRole('button',{name:'Lưu thay đổi trước khi duyệt',exact:true}).click();
   await expect(page.getByLabel('Tôi đã kiểm tra toàn bộ CV')).toBeEnabled();
-  await expect(page.getByTitle('Xem trước thiết kế CV')).toBeVisible();
+  await expect(page.getByTitle('Xem trước CV theo nội dung đang chỉnh sửa')).toBeVisible();
   expect(approveCount).toBe(0);
   await page.getByLabel('Tôi đã kiểm tra toàn bộ CV').check();
   await page.getByRole('button',{name:'Duyệt CV hiện tại',exact:true}).click();

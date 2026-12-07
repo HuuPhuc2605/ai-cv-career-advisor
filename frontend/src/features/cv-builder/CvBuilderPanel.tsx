@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Github, LoaderCircle } from 'lucide-react';
+import { ArrowUpRight, Eye, Github, LoaderCircle } from 'lucide-react';
 import { ApiError, record } from '../../shared/api/client';
 import { call, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, previewPdf, read, string } from './api';
 import type { Draft, Evidence, Profile, RepoProjectSource, Section, SkillEntry } from './api';
 import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
+import { CvLivePreview } from './CvLivePreview';
 import { RepoPreparation } from './repoPreparation';
 import { isCvProjectSection } from './projectIdentity';
 import { applicationRoleLabel, applicationSentences, applicationSkillName, hasLegacySourceLine, hasNewUses, isRepoUses, meaningfulDescription, repoUseLines, resourceLabel, resourceSentence, usesHeading } from './repoUses';
@@ -166,6 +167,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [preview,setPreview]=useState<{hash:string;payload:unknown}>(),[consent,setConsent]=useState(false),[partial,setPartial]=useState(false);
   const [activeStep,setActiveStep]=useState<BuilderStep>(1);
+  const [previewOpen,setPreviewOpen]=useState(true);
   const alive=useRef(true),pending=useRef<{key:string;id:string}|undefined>(undefined);
   const initializedDraft=useRef<string | undefined>(undefined);
   // A new CV includes repo projects by default. Keep an explicit opt-out in
@@ -560,6 +562,10 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
       </div>
     </section>;
   };
+  const showPreviewButton=previewOpen?null:<div className="cv-split-reveal"><button className="button secondary" type="button" onClick={()=>setPreviewOpen(true)}><Eye size={17} aria-hidden="true"/> Hiện xem trước CV</button></div>;
+  const livePreview=(note:string)=>previewOpen&&draft?<aside className="cv-split-preview" aria-label="Xem trước CV">
+    <CvLivePreview draftId={draft.id} version={draft.version} profile={profile} sections={sections} selections={Object.entries(choices).map(([id,role])=>({id,role}))} workflowId={collection||draft.id} note={note} onHide={()=>setPreviewOpen(false)}/>
+  </aside>:null;
   return <section className={`cv-builder github-panel ${activeStep===1?'cv-builder-source-step':activeStep===2?'cv-builder-evidence-step':activeStep===3?'cv-builder-design-step':''}`}>
     <div className="page-heading"><div><span className="eyebrow">{stepCopy[activeStep].eyebrow}</span><h1>{stepCopy[activeStep].title}</h1><p>{stepCopy[activeStep].description}</p></div></div>
     <nav className="cv-builder-progress" role="tablist" aria-label="Các bước tạo hồ sơ">
@@ -615,7 +621,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
     </article>)}{!options?.drafts.length&&<div className="cv-saved-empty"><strong>Chưa có hồ sơ nào</strong><span>Các bản nháp mới sẽ xuất hiện tại đây.</span></div>}</div></div>
     </>}
     {draft&&<>
-      {activeStep===2&&<><fieldset disabled={busy||working} className="panel github-form"><legend>2. Xác nhận bằng chứng và thông tin</legend>
+      {activeStep===2&&<div className={`cv-split${previewOpen?'':' cv-split--collapsed'}`}><div className="cv-split-main">{showPreviewButton}<fieldset disabled={busy||working} className="panel github-form"><legend>2. Xác nhận bằng chứng và thông tin</legend>
         <section className="cv-evidence-section" aria-labelledby="cv-personal-title">
           <header className="cv-evidence-section-heading"><div><span className="cv-section-kicker">01 · HỒ SƠ</span><h2 id="cv-personal-title">Thông tin cá nhân</h2><p>Thông tin được lấy từ CV cũ nếu có; bạn có thể chỉnh sửa và bổ sung trực tiếp.</p></div><span className="cv-evidence-source">{legacyProfileLabel}</span></header>
           <p className="caption">Thông tin liên hệ đều tùy chọn. Chỉ họ tên và vị trí mục tiêu cần có để biên soạn.</p>
@@ -668,10 +674,10 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
       </fieldset>
       <div className="cv-builder-step-actions">
         <button className="button primary" type="button" disabled={busy||working||!profileComplete} onClick={()=>void run(async()=>{await saveCurrentDraft();setActiveStep(3);})}>Lưu thông tin</button>
-      </div></>}
+      </div></div>{livePreview('Nội dung hiện có, chưa qua Gemini. Ở bước 3, Gemini có thể biên soạn lại câu chữ.')}</div>}
       {activeStep===3&&<>
-      <div className="cv-builder-design-content">
-      <CvAppearance key={draft.id} draftId={draft.id} version={draft.version} profile={profile} sections={sections} selections={Object.entries(choices).map(([id,role])=>({id,role}))} workflowId={collection||draft.id} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onLanguageChange={changeLanguage} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
+      <div className={`cv-builder-design-content cv-split${previewOpen?'':' cv-split--collapsed'}`}><div className="cv-split-main">{showPreviewButton}
+      <CvAppearance key={draft.id} profile={profile} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onLanguageChange={changeLanguage} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
       {preview&&!dirty&&<div className="panel github-form"><h2>Duyệt dữ liệu gửi Google Gemini</h2><details><summary>Xem JSON chính xác</summary><pre>{JSON.stringify(preview.payload,null,2)}</pre></details>
         {!preview.hash&&<p role="status">Đang kiểm tra dữ liệu đã lưu và quyền truy cập. Chờ xác nhận trước khi đồng ý gửi.</p>}
         <label className="github-check"><input type="checkbox" disabled={!preview.hash} checked={consent} onChange={e=>setConsent(e.target.checked)}/>Tôi đồng ý gửi đúng dữ liệu trên để biên soạn CV.</label>
@@ -689,7 +695,7 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
         {latestJobs.map(j=><p key={j.id}>{j.kind==='export'?'Xuất PDF':'Biên soạn CV'} · {jobStateLabel(j.state)} {j.error_code&&'— kiểm tra nguồn và thử lại bằng lượt mới.'}{j.kind==='export'&&j.state==='COMPLETED'&&j.input_version===draft.version&&!dirty&&<button className="link-button" disabled={busy} onClick={()=>void run(()=>download(j.id,collection,profile.name,profile.targetRole))}>Tải PDF</button>}</p>)}
         <button className="link-button" disabled={busy} onClick={()=>void run(async()=>{adopt(await read(draft.id,collection));})}>Đọc lại trạng thái đã lưu</button>
         <details><summary>Xóa hồ sơ này</summary><p>Xóa nội dung và PDF lưu trên hệ thống. Tệp đã tải ra thiết bị không thể thu hồi.</p><button className="button secondary" disabled={busy} onClick={()=>void run(async()=>{if(!window.confirm('Xóa vĩnh viễn hồ sơ này và PDF đã lưu?'))return;const result=record(await call(`/cv-builder/drafts/${draft.id}`,'DELETE'));setDraft(undefined);await refresh();setNotice(result.deletionPending===true?'Đã xóa hồ sơ khỏi danh sách. PDF đang được dọn khỏi storage; bản ghi sẽ bị xóa sau khi hoàn tất.':'Đã xóa hồ sơ và PDF khỏi cơ sở dữ liệu.');})}>Xác nhận xóa hồ sơ và PDF</button></details>
-      </div></div></>}
+      </div></div>{livePreview('Bản xem trước dùng cùng mẫu với PDF xuất. Thay đổi chưa lưu không thay thế CV đã duyệt.')}</div></>}
     </>}
   </section>;
 }

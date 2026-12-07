@@ -387,3 +387,10 @@ The CV export follows a Vietnamese editorial infographic direction based on `Mod
   chỉ phát callback `onAsk`, page ghép với feature chat (không import chéo feature).
 - Khung điểm đặt số yêu cầu có bằng chứng và số yêu cầu bắt buộc còn thiếu trước điểm; vòng điểm 104px.
 - Kiểm thử: `e2e/matching.spec.ts` "an unmet requirement opens an Advisor chat…" (mock `/api/chat/sessions`).
+
+## CV Builder: xem trước 2 cột — 2026-12-07
+
+Bước 2 (xác nhận bằng chứng) và bước 3 (thiết kế, xuất PDF) chia 2 cột 50/50: trái là form, phải là
+bản xem trước PDF dính khi cuộn (`.cv-split`, `CvLivePreview`). Dùng cùng renderer PDF qua pdf-preview,
+debounce 900 ms, có trạng thái chữ "Đang cập nhật…/Đã cập nhật lúc…", lỗi kèm "Thử lại", nút
+"Ẩn xem trước"/"Hiện xem trước CV". Dưới 1100px xếp một cột, preview nằm sau form.

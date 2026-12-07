@@ -1032,3 +1032,13 @@ nào giữ nhãn ESCO mơ hồ; 95 kỹ năng OPTIONAL (142 liên kết) vẫn g
 3283 có nhãn cụ thể; đã publish 83 nghề, dry-run không còn khác biệt. Không đổi code Matcher.
 Tiếp theo (curation/labels `…-07c`): 95 kỹ năng OPTIONAL còn lại — 48 bỏ (mềm/không đúng nghề), 47 gắn từ
 khóa. Catalog 3352 liên kết, 100% có nhãn cụ thể; đã publish 83 nghề, dry-run không còn khác biệt.
+
+## Xem trước CV 2 cột ở bước 2 và 3 — 2026-12-07
+
+Người dùng yêu cầu chia màn hình 2 cột để xem chữ sẽ hiện trong CV theo thời gian thực ở bước xác nhận
+bằng chứng; đã chọn PDF thật từ server, 50/50 cột phải dính, luôn hiện có nút ẩn, áp dụng cả bước 3.
+`CvLivePreview` gọi `POST /cv-builder/drafts/{id}/pdf-preview` (không đổi backend, không lưu nội dung)
+với debounce 900 ms, giữ trang cũ tới khi bản mới xong, chỉ gọi khi đã có họ tên + vị trí mục tiêu.
+Bước 2 ghi chú nội dung chưa qua Gemini. `CvAppearance` bỏ nút "Xem trước thiết kế". ≤1100px xếp 1 cột,
+preview nằm dưới. E2E mới `e2e/cv-builder-preview.spec.ts` 4/4; `cv-builder.spec.ts` cũ hỏng sẵn (nav
+"Tạo CV & PDF" không còn), đã đổi nhãn preview trong spec đó nhưng chưa sửa toàn bộ luồng.

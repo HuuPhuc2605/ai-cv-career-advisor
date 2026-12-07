@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Camera, Check, Eye, Palette, X } from 'lucide-react';
-import { previewPdf } from './api';
-import type { Choice, Profile, Section } from './api';
+import { Camera, Check, Palette, X } from 'lucide-react';
+import type { Profile } from './api';
 import './appearance.css';
 
 const colors=[['#094CB2','Xanh lam'],['#13745B','Xanh ngọc'],['#614491','Tím trầm'],['#A03E48','Đỏ rượu'],['#925C18','Nâu đồng'],['#374151','Xám than']] as const;
@@ -22,29 +21,14 @@ async function portrait(file:File):Promise<string>{
   }finally{bitmap.close();}
 }
 
-export function CvAppearance({draftId,version,profile,sections,selections,workflowId='',disabled,dirty,onSave,onChange,onLanguageChange}:{
-  draftId:string;version:number;profile:Profile;sections:Section[];selections:Choice[];workflowId?:string;disabled:boolean;dirty:boolean;onSave:()=>void;onChange:(patch:Partial<Profile>)=>void;onLanguageChange:(language:Profile['language'])=>void;
+export function CvAppearance({profile,disabled,dirty,onSave,onChange,onLanguageChange}:{
+  profile:Profile;disabled:boolean;dirty:boolean;onSave:()=>void;onChange:(patch:Partial<Profile>)=>void;onLanguageChange:(language:Profile['language'])=>void;
 }){
   const alive=useRef(true);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  const [open,setOpen]=useState(false),[url,setUrl]=useState<string>(),[loading,setLoading]=useState(false),[error,setError]=useState('');
-  const input=JSON.stringify({expectedVersion:version,profile,sections,selections});
-  useEffect(()=>{
-    setUrl(undefined);setError('');setLoading(open);
-    if(!open)return;
-    let active=true,ownedUrl:string|undefined;
-    const timer=window.setTimeout(()=>{
-      void previewPdf(draftId,{expectedVersion:version,profile,sections,selections},workflowId).then(blob=>{
-        if(!active)return;
-        ownedUrl=URL.createObjectURL(blob);setUrl(ownedUrl);
-      }).catch(e=>{if(active)setError(e instanceof Error?e.message:'Chưa thể dựng bản xem trước.');})
-        .finally(()=>{if(active)setLoading(false);});
-    },500);
-    return()=>{active=false;clearTimeout(timer);if(ownedUrl)URL.revokeObjectURL(ownedUrl);};
-  },[draftId,input,open,workflowId]);
+  const [error,setError]=useState('');
   return <section className="panel cv-appearance" aria-labelledby="cv-appearance-title">
-    <header><div><span className="eyebrow">THIẾT KẾ HỒ SƠ</span><h2 id="cv-appearance-title"><Palette size={22} aria-hidden="true"/> Màu sắc & xem trước</h2><p>Một màu chủ đạo cho tên, tiêu đề, icon, đường kẻ và nền nhạt của CV.</p></div>
-      <button className="button secondary" disabled={disabled||!profile.name.trim()||!profile.targetRole.trim()} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Eye size={18} aria-hidden="true"/>{open?'Đóng xem trước':'Xem trước thiết kế'}</button>
+    <header><div><span className="eyebrow">THIẾT KẾ HỒ SƠ</span><h2 id="cv-appearance-title"><Palette size={22} aria-hidden="true"/> Màu sắc hồ sơ</h2><p>Một màu chủ đạo cho tên, tiêu đề, icon, đường kẻ và nền nhạt của CV.</p></div>
     </header>
     <fieldset disabled={disabled} className="cv-design-controls"><legend>Màu chủ đạo của CV</legend>
       <div className="cv-color-options" role="radiogroup" aria-label="Bảng màu CV">{colors.map(([color,name])=><label key={color} className="cv-color-option" style={{'--cv-swatch':color} as CSSProperties}>
@@ -64,13 +48,7 @@ export function CvAppearance({draftId,version,profile,sections,selections,workfl
       <label>Ngôn ngữ CV<select value={profile.language} onChange={e=>onLanguageChange(e.target.value==='en'?'en':'vi')}><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
       <p className="caption">Lựa chọn này đổi tiêu đề các mục và ngôn ngữ hiển thị của hồ sơ mới. CV cũ vẫn giữ nguyên.</p>
     </fieldset>
-    {open&&<div className="cv-live-preview"><div className="cv-preview-status"><span>Bản xem trước · nội dung đang chỉnh sửa</span><span role="status">{loading?'Đang cập nhật…':url?'Đã cập nhật':''}</span></div>
-      {error&&<p role="alert" className="match-error">{error}</p>}
-      {url&&<iframe title="Xem trước thiết kế CV" src={url}/>}
-      {!url&&loading&&<div className="cv-preview-loading" aria-hidden="true">Đang dựng trang A4…</div>}
-      <p className="caption">Bản xem trước dùng cùng mẫu với PDF xuất. Thay đổi chưa lưu không thay thế CV đã duyệt.</p>
-    </div>}
-    {!open&&error&&<p role="alert" className="match-error">{error}</p>}
+    {error&&<p role="alert" className="match-error">{error}</p>}
     <div className="github-toolbar"><button className="button primary" disabled={disabled||!dirty} onClick={onSave}>Lưu CV và thiết kế</button><span role="status">{dirty?'Có thay đổi chưa lưu · lưu để tiếp tục duyệt CV.':'Không có thay đổi chưa lưu.'}</span></div>
   </section>;
 }

@@ -23,8 +23,5 @@
 .cv-portrait-control input[type=file] { max-width: 100%; }
 .cv-portrait-control input[type=file]::file-selector-button { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; background: var(--surface-alt); color: var(--ink); margin-right: .5rem; font: inherit; cursor: pointer; }
 .cv-portrait-control small { color: var(--muted); margin-top: .4rem; }
-.cv-live-preview { display: grid; gap: .75rem; min-width: 0; }
-.cv-preview-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .75rem; color: var(--muted); font-size: .875rem; }
-.cv-live-preview iframe { width: 100%; height: min(80vh,58rem); min-height: 24rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-alt); }
 .cv-preview-loading { min-height: 24rem; display: grid; place-items: center; background: var(--surface-alt); color: var(--muted); border-radius: 8px; }
-@media(max-width:600px) { .cv-appearance > header { align-items: stretch; flex-direction: column; } .cv-color-option { flex: 1 1 40%; } .cv-live-preview iframe { min-height: 22rem; } }
+@media(max-width:600px) { .cv-appearance > header { align-items: stretch; flex-direction: column; } .cv-color-option { flex: 1 1 40%; } }
