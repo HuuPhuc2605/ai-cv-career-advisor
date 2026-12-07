@@ -1,0 +1,27 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseSession, parseTurn } from './api.ts';
+
+const turn = (reply: unknown) => ({ id: 1, request_id: 'r1', question: 'Q', language: 'vi', state: 'COMPLETED', error_code: null, reply });
+
+test('reads an agent session with its allowlisted sources', () => {
+  const session = parseSession({ id: 's', title: 'Agent', created_at: '2026-12-07T00:00:00Z',
+    context: { kind: 'agent', consentVersion: 1, sources: { cvRevisionIds: ['rev'], taskIds: [], githubJobIds: ['job'] } } });
+  assert.deepEqual(session.context, { kind: 'agent', sources: { cvRevisionIds: ['rev'], taskIds: [], githubJobIds: ['job'] } });
+});
+
+test('keeps agent steps and accepts GitHub citations returned by tools', () => {
+  const parsed = parseTurn(turn({ superseded: false,
+    sources: { 'gh:gh1:8:resources': { kind: 'github', text: 'Repository org/shop functional areas: Booking' } },
+    blocks: [{ kind: 'advice', text: 'Repo shop có module Booking.', citations: ['gh:gh1:8:resources'] }],
+    steps: [{ tool: 'get_project_evidence', source: 'gh1', ok: true, sources: 1, label: 'org/shop' },
+      { tool: 'get_cv', source: 'cv9', ok: false, sources: 0 }] }));
+  assert.deepEqual(parsed.reply?.steps, [{ tool: 'get_project_evidence', source: 'gh1', ok: true, sources: 1, label: 'org/shop' },
+    { tool: 'get_cv', source: 'cv9', ok: false, sources: 0 }]);
+});
+
+test('classic replies have no steps; malformed steps and unknown citations are rejected', () => {
+  assert.deepEqual(parseTurn(turn({ superseded: false, sources: {}, blocks: [] })).reply?.steps, []);
+  assert.throws(() => parseTurn(turn({ superseded: false, sources: {}, blocks: [], steps: [{ tool: 'get_cv', source: 'cv1', ok: 'yes', sources: 1 }] })));
+  assert.throws(() => parseTurn(turn({ superseded: false, sources: {}, blocks: [{ kind: 'advice', text: 'x', citations: ['gh:gh1:9:project'] }] })));
+});

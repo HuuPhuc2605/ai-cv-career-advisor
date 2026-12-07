@@ -364,7 +364,7 @@ def test_github_sql_owner_consent_revoke_delete_and_account_fences(monkeypatch):
                           'GITHUB_TOKEN_KEY':Fernet.generate_key().decode()}.items():monkeypatch.setenv(key,value)
         class Verify:
             http=SimpleNamespace(close=lambda:None)
-            def verify(self,*_):return {}
+            def verify(self,*_,**__):return {}
         monkeypatch.setattr('app.github_api.token_client',lambda *_:Verify())
         class SqlStore:
             def rpc(self,name,**kwargs):

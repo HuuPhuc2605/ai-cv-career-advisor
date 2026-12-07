@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Copy, PanelLeft, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { createSession, listSessions, readSession, deleteSession, sendMessage, contextOptions } from './api';
-import type { ChatContext, ChatSession, ChatTurn, ContextOption } from './api';
+import { ArrowUp, CheckCircle2, Copy, PanelLeft, Plus, Sparkles, Trash2, XCircle } from 'lucide-react';
+import { createSession, listSessions, readSession, deleteSession, sendMessage, contextOptions, agentGithubOptions } from './api';
+import type { AgentStep, ChatContext, ChatSession, ChatTurn, ContextOption } from './api';
 
-const kinds = { general: 'Tư vấn chung', cv: 'Theo CV đã xác nhận', matching: 'Theo kết quả đối chiếu', github:'Theo GitHub đã duyệt' };
+const kinds = { general: 'Tư vấn chung', cv: 'Theo CV đã xác nhận', matching: 'Theo kết quả đối chiếu', github:'Theo GitHub đã duyệt', agent: 'Agent tự tra dữ liệu' };
+type PickKind = 'cv' | 'matching' | 'github';
+// Same limits as the advisor binding (advisor_agent_binding).
+const agentLimits: Record<PickKind, number> = { cv: 3, matching: 3, github: 2 };
+const agentGroups: { kind: PickKind; title: string; empty: string }[] = [
+  { kind: 'cv', title: 'CV đã xác nhận', empty: 'Chưa có CV đã xác nhận.' },
+  { kind: 'matching', title: 'Kết quả đối chiếu', empty: 'Chưa có lượt đối chiếu hoàn tất.' },
+  { kind: 'github', title: 'Phân tích GitHub', empty: 'Chưa có phân tích GitHub hoặc chưa kết nối GitHub.' }];
+const stepText: Record<string, string> = { get_cv: 'Đã đọc CV', get_match_result: 'Đã xem kết quả đối chiếu', get_project_evidence: 'Đã tra bằng chứng repo' };
+function describeStep(step: AgentStep) {
+  const action = stepText[step.tool] || 'Đã gọi công cụ';
+  if (!step.ok) return `${action} ${step.source}: không đọc được nguồn này`;
+  return `${action} ${step.label || step.source} · ${step.sources} đoạn dẫn chứng`;
+}
 export function LiveChatPanel({ compact = false, initialSessionId, initialQuestion }: { compact?: boolean; initialSessionId?:string; initialQuestion?: string }) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selected, setSelected] = useState<ChatSession | null>(null);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [kind, setKind] = useState<'general'|'cv'|'matching'>('general');
+  const [kind, setKind] = useState<'general'|'cv'|'matching'|'agent'>('general');
+  const [agentChoices, setAgentChoices] = useState<Record<PickKind, ContextOption[]>>({ cv: [], matching: [], github: [] });
+  const [picked, setPicked] = useState<Record<PickKind, string[]>>({ cv: [], matching: [], github: [] });
   const [choices, setChoices] = useState<ContextOption[]>([]);
   const [source, setSource] = useState('');
   const [title, setTitle] = useState('');
@@ -44,7 +59,15 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
   useEffect(() => {
     const generation = ++sourceGeneration.current;
     setChoices([]); setSource(''); setMoreChoices(false); creation.current = null;
+    setAgentChoices({ cv: [], matching: [], github: [] }); setPicked({ cv: [], matching: [], github: [] });
     if (kind === 'general') return;
+    if (kind === 'agent') {
+      // GitHub may be unconfigured or disconnected; CV and matching sources still work without it.
+      void Promise.all([contextOptions('cv'), contextOptions('matching'), agentGithubOptions().catch(() => [])])
+        .then(([cv, matching, github]) => { if (alive.current && generation === sourceGeneration.current) setAgentChoices({ cv, matching, github }); })
+        .catch(e => { if (alive.current && generation === sourceGeneration.current) setError(String(e.message)); });
+      return;
+    }
     void contextOptions(kind).then(items => { if (alive.current && generation === sourceGeneration.current) {
       setChoices(items); setMoreChoices(items.length === 20);
     } }).catch(e => { if (alive.current && generation === sourceGeneration.current) setError(String(e.message)); });
@@ -71,7 +94,8 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
       let current = selected;
       if (!current) {
         creation.current ||= crypto.randomUUID();
-        const context: ChatContext = kind === 'cv' ? { kind, cvRevisionId: source } : kind === 'matching' ? { kind, taskId: source } : { kind };
+        const context: ChatContext = kind === 'cv' ? { kind, cvRevisionId: source } : kind === 'matching' ? { kind, taskId: source }
+          : kind === 'agent' ? { kind, sources: { cvRevisionIds: picked.cv, taskIds: picked.matching, githubJobIds: picked.github } } : { kind };
         current = await createSession({ id: creation.current, title: title.trim() || body.question.slice(0, 80), context });
         if (!alive.current) return;
         const created = current;
@@ -97,7 +121,13 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
   }
   const latest = turns.at(-1);
   const running = latest?.state === 'RUNNING';
-  const canSend = !busy && !pending && !running && Boolean(question.trim()) && (Boolean(selected) || kind === 'general' || Boolean(source));
+  const pickedCount = picked.cv.length + picked.matching.length + picked.github.length;
+  const canSend = !busy && !pending && !running && Boolean(question.trim())
+    && (Boolean(selected) || kind === 'general' || (kind === 'agent' ? pickedCount > 0 : Boolean(source)));
+  function toggle(group: PickKind, id: string) {
+    creation.current = null;
+    setPicked(old => ({ ...old, [group]: old[group].includes(id) ? old[group].filter(v => v !== id) : [...old[group], id] }));
+  }
   function newChat() {
     setSelected(null); setTurns([]); setPending(null); setQuestion(''); setTitle(''); setError('');
     setMoreTurns(false); creation.current = null; setHistoryOpen(false);
@@ -133,13 +163,26 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
           </div>}
           {!selected && <details className="advisor-context-settings"><summary>Ngữ cảnh: {kinds[kind]}</summary><div className="advisor-form">
             <label htmlFor="chat-title">Tên cuộc chat (tùy chọn)</label><input id="chat-title" value={title} maxLength={120} disabled={busy || !!pending} onChange={e => { setTitle(e.target.value); creation.current = null; }} />
-            <label htmlFor="chat-kind">Ngữ cảnh</label><select id="chat-kind" value={kind} disabled={busy || !!pending} onChange={e => setKind(e.target.value as 'general'|'cv'|'matching')}>
+            <label htmlFor="chat-kind">Ngữ cảnh</label><select id="chat-kind" value={kind} disabled={busy || !!pending} onChange={e => setKind(e.target.value as 'general'|'cv'|'matching'|'agent')}>
               {Object.entries(kinds).filter(([key])=>key!=='github').map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-            {kind !== 'general' && <><label htmlFor="chat-source">{kind === 'cv' ? 'Phiên bản CV' : 'Lượt đối chiếu hoàn tất'}</label>
+            {kind === 'agent' && <div className="advisor-agent-sources">
+              {agentGroups.map(group => <fieldset key={group.kind}><legend>{group.title} (tối đa {agentLimits[group.kind]})</legend>
+                {!agentChoices[group.kind].length && <p className="caption">{group.empty}</p>}
+                {agentChoices[group.kind].map(item => {
+                  const checked = picked[group.kind].includes(item.id);
+                  return <label key={item.id} className="advisor-agent-option"><input type="checkbox" checked={checked}
+                    disabled={busy || !!pending || (!checked && picked[group.kind].length >= agentLimits[group.kind])}
+                    onChange={() => toggle(group.kind, item.id)} /> {item.label} · {new Date(item.time).toLocaleString('vi-VN')}</label>;
+                })}
+              </fieldset>)}
+              <p className="caption">Agent chỉ đọc các nguồn đã chọn và gửi phần liên quan cho Google Gemini. Không thể thêm nguồn sau khi tạo cuộc chat.</p>
+            </div>}
+            {(kind === 'cv' || kind === 'matching') && <><label htmlFor="chat-source">{kind === 'cv' ? 'Phiên bản CV' : 'Lượt đối chiếu hoàn tất'}</label>
               <select id="chat-source" value={source} disabled={busy || !!pending} onChange={e => { setSource(e.target.value); creation.current = null; }}><option value="">Chọn nguồn dữ liệu</option>
                 {choices.map(item => <option key={item.id} value={item.id}>{item.label} · {new Date(item.time).toLocaleString('vi-VN')}</option>)}</select>
               {!choices.length && <p className="caption">Chưa có nguồn phù hợp. Bạn có thể tư vấn chung hoặc xác nhận CV trước.</p>}
               {moreChoices && <button className="button plain" disabled={busy} onClick={() => void run(async () => {
+                if (kind !== 'cv' && kind !== 'matching') return;
                 const items = await contextOptions(kind, choices.at(-1)); if (alive.current) { setChoices(old => [...old, ...items]); setMoreChoices(items.length === 20); }
               })}>Thêm nguồn</button>}
             </>}
@@ -150,6 +193,10 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
           {turns.map(turn => <article key={turn.request_id} className="advisor-turn">
             <div className="advisor-user-message"><span className="sr-only">Bạn: </span>{turn.question}</div>
             {turn.reply && <div className="advisor-assistant-message"><span className="sr-only">CVision AI: </span>
+              {turn.reply.steps.length > 0 && <details className="advisor-agent-steps"><summary>Các bước agent đã làm ({turn.reply.steps.length})</summary>
+                <ol>{turn.reply.steps.map((step, index) => <li key={index}>
+                  {step.ok ? <CheckCircle2 size={14} aria-hidden="true" /> : <XCircle size={14} aria-hidden="true" />} {describeStep(step)}</li>)}</ol>
+              </details>}
               {turn.reply.superseded && <p className="caption">CV có phiên bản mới hơn. Tạo chat mới để dùng bản mới.</p>}
               {turn.reply.blocks.map((block, index) => <div className="advisor-answer-block" key={index}>
                 {['cv_fact', 'match_fact', 'self_report', 'rewrite'].includes(block.kind) && <small className="advisor-source-tag">{({ cv_fact: 'Từ CV', match_fact: 'Từ đối chiếu', self_report: 'Thông tin bạn cung cấp', rewrite: 'Gợi ý diễn đạt' } as Record<string, string>)[block.kind]}</small>}

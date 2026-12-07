@@ -696,3 +696,18 @@ sản phẩm, thành tích hoặc phần đóng góp từ dependency. Bản nhá
 nêu rõ công nghệ được ghi nhận và xác nhận, không khẳng định đã triển khai.
 Giữ nội dung người dùng đã sửa khi tập citation không đổi; repo-project-* vẫn được
 loại khỏi payload Gemini và phải lưu/duyệt trước khi xuất PDF.
+
+## Agent tư vấn tự gọi công cụ (đợt 1), 2026-12-09
+
+Người dùng chốt: làm agent công cụ trước, phỏng vấn thử dựa trên dự án thật là đợt 2; demo dưới 1 tháng; đồng ý bằng
+cách chọn nguồn khi tạo phiên; đặt trong tab Tư vấn AI. Thay phạm vi "chưa cần agent gọi tool": phiên chat mới
+`context.kind='agent'` với `sources {cvRevisionIds≤3, taskIds≤3, githubJobIds≤2}` (ít nhất 1). Migration
+`202612090001_advisor_agent.sql` (`advisor_agent_binding`, nhánh agent trong wrapper `advisor_context`) kiểm tra owner
+khi tạo (CV confirmed, matching COMPLETED, GitHub REVIEW/COMPLETED còn kết nối) và đóng băng allowlist
+`{kind,sources,consentVersion:1}`; nguồn xóa sau đó được tool báo `source_unavailable`, không hỏng cả phiên.
+Gemini function calling chỉ thấy alias cv1/m1/gh1 và ba tool chỉ đọc: `get_cv(source,query?)`,
+`get_match_result(source)`, `get_project_evidence(source,repository?)` (README, chức năng, applications, skill+level).
+Mỗi tool đọc qua RPC owner-bound sẵn có, tối đa 8.000 ký tự/tool, 24.000/lượt; tối đa 4 bước × 4 lời gọi, giữ 13 s
+cho bước trả lời cuối (schema Advice + `validate_reply`, chỉ dẫn khóa nguồn tool đã trả). Lượt agent tối đa 35 s
+(lease 40 s), chat thường giữ 18 s. `reply.steps` lưu tool/alias/nhãn/số đoạn, UI hiện "Các bước agent đã làm".
+Không ghi dữ liệu, không web, không sửa CV. Người dùng phải áp migration lên Supabase trước khi dùng phiên agent.

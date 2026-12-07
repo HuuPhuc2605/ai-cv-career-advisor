@@ -1,9 +1,12 @@
-import { apiClient, ApiError, record } from '../../shared/api/client';
+import { apiClient, ApiError, record } from '../../shared/api/client.ts';
 
-export type ChatContext = { kind: 'general' | 'cv' | 'matching' | 'github'; cvRevisionId?: string; taskId?: string; githubJobId?:string };
+export type AgentSources = { cvRevisionIds: string[]; taskIds: string[]; githubJobIds: string[] };
+export type ChatContext = { kind: 'general' | 'cv' | 'matching' | 'github' | 'agent'; cvRevisionId?: string; taskId?: string; githubJobId?:string;
+  sources?: AgentSources };
+export type AgentStep = { tool: string; source: string; ok: boolean; sources: number; label?: string };
 export type ChatSession = { id: string; title: string; context: ChatContext; created_at: string };
 export type ChatReply = { blocks: { kind: string; text: string; citations: string[] }[];
-  sources: Record<string, { kind: string; text: string }>; superseded: boolean };
+  sources: Record<string, { kind: string; text: string }>; superseded: boolean; steps: AgentStep[] };
 export type ChatTurn = { id: number; request_id: string; question: string; language: 'vi' | 'en';
   state: 'RUNNING' | 'FAILED' | 'COMPLETED'; reply: ChatReply | null; error_code: string | null };
 export type ContextOption = { id: string; label: string; time: string };
@@ -18,12 +21,23 @@ function list(value: unknown): unknown[] {
 }
 export function parseSession(value: unknown): ChatSession {
   const r = record(value), ctx = record(r.context);
-  if (!['general', 'cv', 'matching', 'github'].includes(String(ctx.kind))) throw new ApiError('Ngữ cảnh không hợp lệ.');
+  if (!['general', 'cv', 'matching', 'github', 'agent'].includes(String(ctx.kind))) throw new ApiError('Ngữ cảnh không hợp lệ.');
   const context: ChatContext = { kind: ctx.kind as ChatContext['kind'] };
   if (ctx.cvRevisionId != null) context.cvRevisionId = text(ctx.cvRevisionId);
   if (ctx.taskId != null) context.taskId = text(ctx.taskId);
   if (ctx.githubJobId != null) context.githubJobId = text(ctx.githubJobId);
+  if (ctx.kind === 'agent') {
+    const src = record(ctx.sources), ids = (value: unknown) => value == null ? [] : list(value).map(text);
+    context.sources = { cvRevisionIds: ids(src.cvRevisionIds), taskIds: ids(src.taskIds), githubJobIds: ids(src.githubJobIds) };
+  }
   return { id: text(r.id), title: text(r.title), context, created_at: text(r.created_at) };
+}
+function parseStep(value: unknown): AgentStep {
+  const r = record(value);
+  if (typeof r.ok !== 'boolean' || typeof r.sources !== 'number' || !Number.isSafeInteger(r.sources) || r.sources < 0) throw new ApiError('Bước agent không hợp lệ.');
+  const step: AgentStep = { tool: text(r.tool), source: text(r.source), ok: r.ok, sources: r.sources };
+  if (r.label != null) step.label = text(r.label);
+  return step;
 }
 export function parseTurn(value: unknown): ChatTurn {
   const r = record(value);
@@ -41,7 +55,7 @@ export function parseTurn(value: unknown): ChatTurn {
       const citations = list(block.citations).map(text);
       if (citations.some(id => !sources[id])) throw new ApiError('Dẫn chứng không hợp lệ.');
       return { kind: text(block.kind), text: text(block.text), citations };
-    }), sources, superseded: response.superseded === true };
+    }), sources, superseded: response.superseded === true, steps: response.steps == null ? [] : list(response.steps).map(parseStep) };
   }
   if (r.state === 'COMPLETED' && !reply) throw new ApiError('Thiếu phản hồi đã lưu.');
   return { id: r.id, request_id: text(r.request_id), question: text(r.question),
@@ -77,5 +91,14 @@ export async function contextOptions(kind: 'cv' | 'matching', before?: ContextOp
     const item = record(value);
     return { id: text(kind === 'cv' ? item.revisionId : item.taskId), time: text(item.createdAt),
       label: `${text(item.filename)}${kind === 'matching' ? ` · ${text(item.target)}` : ''}${item.superseded ? ' · bản cũ' : ''}` };
+  });
+}
+/** Finished GitHub analyses the agent may read; the chat feature reads the Gateway itself instead of importing the GitHub feature. */
+export async function agentGithubOptions(): Promise<ContextOption[]> {
+  const r = record(await apiClient.request('/github/jobs', options));
+  return list(r.items).flatMap(value => {
+    const item = record(value), state = text(item.state);
+    if (!['REVIEW', 'COMPLETED'].includes(state)) return [];
+    return [{ id: text(item.id), time: text(item.created_at), label: `Phân tích GitHub${state === 'REVIEW' ? ' · chờ duyệt' : ''}` }];
   });
 }

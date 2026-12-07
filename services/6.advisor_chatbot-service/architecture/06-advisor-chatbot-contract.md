@@ -107,3 +107,17 @@ Trả {id,state,stale:boolean}; stale=true nghĩa HEAD khác SHA đã pin. Front
 tạo UUID mới để thu thập, không tự sửa snapshot cũ. false giữ idempotency cũ.
 Không thêm migration, cache quyền hay endpoint Gateway. Worker thu thập và
 consent Gemini giữ hợp đồng hiện có. Lượt đọc trước là job thật trong lịch sử.
+
+## Phiên agent tự gọi công cụ — 2026-12-09
+
+`POST /chat/sessions` nhận thêm `context {kind:'agent', sources:{cvRevisionIds?:uuid[]≤3, taskIds?:uuid[]≤3,
+githubJobIds?:uuid[]≤2}}`, ít nhất một nguồn, không kèm trường của kind khác. Phiên trả `context` là binding đã chuẩn
+hóa `{kind:'agent', sources:{...sorted distinct}, consentVersion:1}`; RPC `advisor_context` kind agent từ chối nguồn
+không thuộc người dùng (P0002), matching chưa COMPLETED/CV chưa xác nhận (22023), và binding đã lưu bị sửa (22023).
+
+`POST /chat/sessions/{id}/messages` của phiên agent: model gọi tối đa 4 bước tool chỉ đọc (`get_cv`,
+`get_match_result`, `get_project_evidence`) theo alias cv1/m1/gh1, rồi trả lời theo schema Advice hiện có. Khóa nguồn:
+`cv:<alias>:<segment>` (kind cv), `match:<alias>:summary|<requirementId>` (kind match),
+`gh:<alias>:<repositoryId>:project|resources|skills|app:<skill>` (kind github). `reply.steps[]` =
+`{tool, source, ok, sources, label?}` (không chứa nội dung). Timeout lượt agent 35 s; lỗi tool trả cho model, không làm
+hỏng lượt. Migration bắt buộc: `migrations/202612090001_advisor_agent.sql`.

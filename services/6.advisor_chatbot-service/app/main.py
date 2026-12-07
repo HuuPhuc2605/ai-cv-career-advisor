@@ -5,26 +5,48 @@ import os
 import time
 import httpx
 from contextlib import asynccontextmanager
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
-from app.pipeline import GeminiClient, ProviderResponseError, build_context, validate_reply
+from app.pipeline import AGENT_RULES, GeminiClient, ProviderResponseError, build_context, validate_reply
+from app.agent import final_payload, gather_sources, public_steps
+from app.agent_tools import AgentTools
 from app.correlation import correlation_middleware
+
+
+SourceId = Annotated[str, Field(min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')]
+
+
+class AgentSources(BaseModel):
+    """Sources the user allows the agent to read; tools refuse anything else."""
+    model_config = ConfigDict(extra='forbid')
+    cvRevisionIds: list[SourceId] = Field(default_factory=list, max_length=3)
+    taskIds: list[SourceId] = Field(default_factory=list, max_length=3)
+    githubJobIds: list[UUID] = Field(default_factory=list, max_length=2)
 
 
 class Context(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    kind: Literal['general', 'cv', 'matching', 'github'] = 'general'
+    kind: Literal['general', 'cv', 'matching', 'github', 'agent'] = 'general'
     githubJobId: UUID | None = None
     cvRevisionId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
     taskId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
+    sources: AgentSources | None = None
 
     @model_validator(mode='after')
     def valid_binding(self):
+        if self.kind == 'agent':
+            s = self.sources
+            if (self.githubJobId or self.cvRevisionId or self.taskId or s is None
+                    or not (s.cvRevisionIds or s.taskIds or s.githubJobIds)):
+                raise ValueError('Invalid agent binding')
+            return self
+        if self.sources is not None:
+            raise ValueError('Invalid context binding')
         if self.kind == 'github':
             if not self.githubJobId or self.cvRevisionId or self.taskId:
                 raise ValueError('Invalid GitHub binding')
@@ -153,20 +175,26 @@ def create_app(store=None, llm=None, identity=current_user):
 
     @app.post('/chat/sessions/{session_id}/messages')
     async def message(session_id: UUID, body: TurnInput, user: str = Depends(identity)):
+        turn_started = time.monotonic()
         args = dict(sessionId=str(session_id), requestId=str(body.requestId), token=str(uuid4()))
         claim = await op(user, 'claim', **args, question=body.question, language=body.language)
         if claim['cached']:
             return claim['turn']
         stage = 'context'
         try:
-            async with asyncio.timeout(18):
+            # Agent turns read sources with tools first; the 40 s SQL lease still bounds them.
+            async with asyncio.timeout(35) as scope:
                 raw = await op(user, 'context', sessionId=str(session_id))
+                agent_mode = raw['binding']['kind'] == 'agent'
+                if not agent_mode:  # classic chat keeps its 18 s deadline
+                    scope.reschedule(asyncio.get_running_loop().time() + 18 - (time.monotonic() - turn_started))
                 await asyncio.to_thread(verify_github_chat, user, raw)
                 # Permission check may race disconnect; recheck SQL generation before send.
                 if raw['binding']['kind'] == 'github':
                     raw = await op(user, 'context', sessionId=str(session_id))
                 stage = 'build_context'
-                context = build_context(raw, body.question)
+                context = ({'sources': {}, 'truncated': False, 'binding': raw['binding'], 'superseded': False}
+                           if agent_mode else build_context(raw, body.question))
                 stage = 'history'
                 history = await op(user, 'read', sessionId=str(session_id), limit=12)
                 sources = context['sources']
@@ -184,13 +212,22 @@ def create_app(store=None, llm=None, identity=current_user):
                             history_size += cost
                 payload = {'language': 'auto', 'fallbackLanguage': body.language, 'question': body.question,
                            'context': context, 'recent': list(reversed(recent))}
+                generate = app.state.llm.generate
+                if agent_mode:
+                    stage = 'agent_tools'
+                    tools = AgentTools(app.state.store, app.state.github_store, user, raw['binding'])
+                    await gather_sources(app.state.llm, tools, raw['binding'], body.question,
+                                         list(reversed(recent)), body.language, turn_started + 35)
+                    sources.update(tools.sources)
+                    payload = final_payload(tools, body.question, list(reversed(recent)), body.language, raw['binding'])
+                    generate = lambda value: app.state.llm.generate(value, rules=AGENT_RULES)
                 started = time.perf_counter()
                 stage = 'generate'
                 try:
                     for attempt in range(2):
                         stage = 'generate'
                         try:
-                            value = await asyncio.to_thread(app.state.llm.generate, payload)
+                            value = await asyncio.to_thread(generate, payload)
                         except ProviderResponseError as provider_error:
                             # One bounded retry covers a transient provider 5xx
                             # without turning quota/model failures into a loop.
@@ -224,6 +261,8 @@ def create_app(store=None, llm=None, identity=current_user):
                 await op(user, 'context', sessionId=str(session_id))
                 reply.update(sources={key: sources[key] for block in reply['blocks']
                                       for key in block['citations']}, superseded=context['superseded'])
+                if agent_mode:
+                    reply['steps'] = public_steps(tools)
                 stage = 'finish'
                 return await op(user, 'finish', **args, reply=reply)
         except (Exception, asyncio.CancelledError) as error:
