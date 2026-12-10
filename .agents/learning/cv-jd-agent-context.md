@@ -14,6 +14,7 @@ dụng Redis/RabbitMQ/JWT…, thiết kế, test), một câu hỏi/lượt, blo
 gửi tối đa 11 lượt/16.000 ký tự. Bước tool sau đã có nguồn mà lỗi/timeout thì trả lời bằng nguồn đã đọc. UI: Ngữ cảnh
 "Phỏng vấn thử" (chọn nguồn, số câu, nút "Bắt đầu phỏng vấn"), nhãn "Câu hỏi x/N", "Điểm câu trả lời câu k", "Tổng kết
 buổi phỏng vấn" kèm điểm từng câu (frontend không tính điểm trung bình). Người dùng phải áp migration trước khi dùng.
+Sửa sau kiểm tra cloud (2026-12-11): lượt chấm hỏng vì Gemini dẫn lại khóa nguồn của lượt trước/khóa bịa (`Unknown citation` hai lần). Phiên agent giờ bỏ khóa lạ trên block advice/question (`prune_citations`), block fact vẫn kiểm chặt; payload agent có thêm khóa `user:*` để dẫn câu trả lời ứng viên; lỗi kiểm dẫn chứng/timeout có thông báo riêng và log `reason`.
 
 ## Bỏ trang "Đối chiếu GitHub với CV", 2026-12-10
 

@@ -74,6 +74,23 @@ def final_payload(tools: AgentTools, question: str, recent: list, language: str,
             'context': {'sources': tools.sources, 'truncated': any(not step['ok'] for step in tools.steps)}}
 
 
+def prune_citations(value, sources: dict):
+    """Drop citation keys the agent did not read this turn from advice/question blocks.
+
+    The model sometimes repeats keys seen in earlier replies or invents a neighbouring key. Advice and
+    questions need no source, so an unknown key there is removed instead of failing the whole turn;
+    factual blocks keep strict validation (a missing source still rejects them).
+    """
+    if not isinstance(value, dict) or not isinstance(value.get('blocks'), list):
+        return value
+    blocks = []
+    for block in value['blocks']:
+        if isinstance(block, dict) and block.get('kind') in ('advice', 'question') and isinstance(block.get('citations'), list):
+            block = {**block, 'citations': [key for key in block['citations'] if key in sources]}
+        blocks.append(block)
+    return {**value, 'blocks': blocks}
+
+
 def public_steps(tools: AgentTools) -> list[dict]:
     """What the UI shows: tool, alias, a short label and how many passages were read. No content."""
     return [{'tool': step['tool'], 'source': step['source'], 'ok': step['ok'], 'sources': step['sources'],

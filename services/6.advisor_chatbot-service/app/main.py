@@ -15,7 +15,7 @@ from cvision_runtime.backend import Backend, PersistenceError, api_failure, curr
 from app.interview import INTERVIEW_RULES, check_interview_reply, interview_plan, previous_scores
 from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, InterviewAdvice, OVERLOAD_BACKOFF_SECONDS, RETRYABLE_REPLY_REASONS, GeminiClient,
                           ProviderResponseError, build_context, validate_reply)
-from app.agent import final_payload, gather_sources, public_steps
+from app.agent import final_payload, gather_sources, prune_citations, public_steps
 from app.agent_tools import AgentTools
 from app.correlation import correlation_middleware
 
@@ -235,6 +235,9 @@ def create_app(store=None, llm=None, identity=current_user):
                                          list(reversed(recent)), body.language, turn_started + 35, task)
                     sources.update(tools.sources)
                     payload = final_payload(tools, body.question, list(reversed(recent)), body.language, raw['binding'])
+                    # The candidate's own messages are citable as self reports (e.g. an interview answer).
+                    payload['context'] = {**payload['context'], 'sources': {
+                        **tools.sources, **{k: v for k, v in sources.items() if k.startswith('user:')}}}
                     if plan:
                         payload['interview'] = {**plan, 'previousScores': previous_scores(history['turns'])}
                         generate = lambda value: app.state.llm.generate(value, rules=INTERVIEW_RULES,
@@ -272,14 +275,16 @@ def create_app(store=None, llm=None, identity=current_user):
                         stage = 'validate_reply'
                         try:
                             # The interview score is checked separately; Advice itself forbids extra keys.
+                            if agent_mode:
+                                value = prune_citations(value, sources)
                             reply = validate_reply({'blocks': value.get('blocks')} if plan and isinstance(value, dict) else value, sources)
                             interview_state = check_interview_reply(value, reply, plan) if plan else None
                             break
-                        except ValueError:
+                        except ValueError as rejected:
                             if attempt:
                                 raise
                             attempt += 1
-                            logger.warning('chat_reply_rejected retry=1')
+                            logger.warning('chat_reply_rejected retry=1 reason=%s', str(rejected)[:60])
                             payload = {**payload, 'validationFeedback': (
                                 'The previous response failed validation. Produce a new concise answer. '
                                 'Use only source keys provided. For factual blocks, every numeric token '
@@ -333,6 +338,10 @@ def create_app(store=None, llm=None, identity=current_user):
                 if error.reason == 'network':
                     raise HTTPException(503, 'Không kết nối được dịch vụ tư vấn. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
                 raise HTTPException(503, 'Gemini không trả về câu trả lời hợp lệ. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
+            if isinstance(error, TimeoutError):
+                raise HTTPException(503, 'Lượt trả lời vượt quá thời gian cho phép. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
+            if isinstance(error, ValueError) and stage == 'validate_reply':
+                raise HTTPException(503, 'Câu trả lời của Gemini không qua được kiểm tra dẫn chứng. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
             raise HTTPException(503, 'Chưa thể trả lời. Tin nhắn được giữ; hãy thử lại cùng lượt.') from None
 
     return app

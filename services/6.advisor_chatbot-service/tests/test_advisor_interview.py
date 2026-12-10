@@ -132,3 +132,25 @@ def test_interview_schema_allows_null_score_and_bounds_it():
     assert InterviewAdvice.model_validate({'score': None, 'blocks': [QUESTION]}).score is None
     with pytest.raises(ValidationError):
         InterviewAdvice.model_validate({'score': 6, 'blocks': [QUESTION]})
+
+
+def test_stale_or_invented_question_keys_are_dropped_and_the_answer_is_citable():
+    # Gemini repeats a key from an earlier turn that this turn's tools did not read.
+    history = [turn('ask')]
+    stale = {**QUESTION, 'citations': ['gh:gh1:3:app:mysql', 'gh:gh1:8:app:rabbitmq']}
+    answer = {'score': 4, 'blocks': [{'kind': 'advice', 'text': 'Giải thích đúng luồng.', 'citations': ['cv:cv1:old']}, stale]}
+    llm = ScriptedLLM([[{'name': 'get_project_evidence', 'args': {'source': 'gh1'}}], []], [answer])
+    reply, store = run(llm, history)
+    assert reply.status_code == 200, reply.text
+    assert store.finished['blocks'][0]['citations'] == []
+    assert store.finished['blocks'][-1]['citations'] == ['gh:gh1:8:app:rabbitmq']
+    # The candidate's own answer is offered as a citable self report.
+    assert any(key.startswith('user:') for key in llm.payload['context']['sources'])
+
+
+def test_an_invented_key_on_a_fact_block_is_still_rejected():
+    history = [turn('ask')]
+    bad = {'score': 3, 'blocks': [{'kind': 'cv_fact', 'text': 'CV ghi MySQL.', 'citations': ['cv:cv1:none']}, QUESTION]}
+    llm = ScriptedLLM([[{'name': 'get_project_evidence', 'args': {'source': 'gh1'}}], []], [bad, bad])
+    reply, _ = run(llm, history)
+    assert reply.status_code == 503 and 'kiểm tra dẫn chứng' in reply.json()['detail']
