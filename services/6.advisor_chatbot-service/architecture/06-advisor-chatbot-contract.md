@@ -121,3 +121,13 @@ không thuộc người dùng (P0002), matching chưa COMPLETED/CV chưa xác nh
 `gh:<alias>:<repositoryId>:project|resources|skills|app:<skill>` (kind github). `reply.steps[]` =
 `{tool, source, ok, sources, label?}` (không chứa nội dung). Timeout lượt agent 35 s; lỗi tool trả cho model, không làm
 hỏng lượt. Migration bắt buộc: `migrations/202612090001_advisor_agent.sql`.
+
+## Phỏng vấn thử — 2026-12-10
+
+`POST /chat/sessions` với `context {kind:'agent', sources:{cvRevisionIds:[≥1], taskIds?, githubJobIds?}, interview:{questionCount:3..10}}`
+tạo buổi phỏng vấn; binding lưu thêm `interview {questionCount}` (migration bắt buộc `202612100001_advisor_interview.sql`).
+Mỗi `POST /chat/sessions/{id}/messages` là một bước do server quyết định từ các lượt COMPLETED: lượt 1 hỏi câu 1; lượt k
+(2..N) chấm câu trả lời k-1 rồi hỏi câu k; lượt N+1 chấm câu N và tổng kết; sau đó là chat agent thường. Reply thêm
+`interview {step:'ask'|'evaluate_and_ask'|'evaluate_and_finish', total, final, questionNumber|null, answeredQuestion|null,
+score:1..5|null}`; khi hỏi, block cuối (duy nhất) có kind `question`. Điểm do model chấm theo rubric (đúng, sâu, rõ, khớp
+bằng chứng), không phải điểm tuyển dụng.

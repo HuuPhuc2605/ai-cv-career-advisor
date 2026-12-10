@@ -25,3 +25,19 @@ test('classic replies have no steps; malformed steps and unknown citations are r
   assert.throws(() => parseTurn(turn({ superseded: false, sources: {}, blocks: [], steps: [{ tool: 'get_cv', source: 'cv1', ok: 'yes', sources: 1 }] })));
   assert.throws(() => parseTurn(turn({ superseded: false, sources: {}, blocks: [{ kind: 'advice', text: 'x', citations: ['gh:gh1:9:project'] }] })));
 });
+
+test('reads interview sessions and per-turn interview state', () => {
+  const session = parseSession({ id: 's', title: 'PV', created_at: '2026-12-10T00:00:00Z',
+    context: { kind: 'agent', consentVersion: 1, interview: { questionCount: 5 }, sources: { cvRevisionIds: ['rev'], taskIds: [], githubJobIds: [] } } });
+  assert.deepEqual(session.context.interview, { questionCount: 5 });
+  const parsed = parseTurn(turn({ superseded: false, sources: {}, steps: [],
+    blocks: [{ kind: 'advice', text: 'Tốt.', citations: [] }, { kind: 'question', text: 'Redis TTL là gì?', citations: [] }],
+    interview: { step: 'evaluate_and_ask', total: 5, final: false, questionNumber: 2, answeredQuestion: 1, score: 4 } }));
+  assert.equal(parsed.reply?.interview?.score, 4);
+  assert.equal(parsed.reply?.interview?.questionNumber, 2);
+  assert.equal(parseTurn(turn({ superseded: false, sources: {}, blocks: [] })).reply?.interview, null);
+  for (const bad of [{ step: 'ask', total: 5, final: false, questionNumber: 6, answeredQuestion: null, score: null },
+    { step: 'ask', total: 5, final: false, questionNumber: 1, answeredQuestion: null, score: 7 },
+    { step: 'skip', total: 5, final: false, questionNumber: 1, answeredQuestion: null, score: null }])
+    assert.throws(() => parseTurn(turn({ superseded: false, sources: {}, blocks: [], interview: bad })));
+});

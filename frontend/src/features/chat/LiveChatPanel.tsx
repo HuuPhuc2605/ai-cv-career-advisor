@@ -4,7 +4,10 @@ import { createSession, listSessions, readSession, deleteSession, sendMessage, c
 import { ApiError } from '../../shared/api/client';
 import type { AgentStep, ChatContext, ChatSession, ChatTurn, ContextOption } from './api';
 
-const kinds = { general: 'Tư vấn chung', cv: 'Theo CV đã xác nhận', matching: 'Theo kết quả đối chiếu', github:'Theo GitHub đã duyệt', agent: 'Agent tự tra dữ liệu' };
+const kinds = { general: 'Tư vấn chung', cv: 'Theo CV đã xác nhận', matching: 'Theo kết quả đối chiếu', github:'Theo GitHub đã duyệt', agent: 'Agent tự tra dữ liệu', interview: 'Phỏng vấn thử' };
+type PickerKind = 'general'|'cv'|'matching'|'agent'|'interview';
+const INTERVIEW_START = 'Bắt đầu phỏng vấn thử';
+function sessionLabel(context: ChatContext) { return context.interview ? kinds.interview : kinds[context.kind]; }
 type PickKind = 'cv' | 'matching' | 'github';
 // Same limits as the advisor binding (advisor_agent_binding).
 const agentLimits: Record<PickKind, number> = { cv: 3, matching: 3, github: 2 };
@@ -22,7 +25,8 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selected, setSelected] = useState<ChatSession | null>(null);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [kind, setKind] = useState<'general'|'cv'|'matching'|'agent'>('general');
+  const [kind, setKind] = useState<PickerKind>('general');
+  const [questionCount, setQuestionCount] = useState(5);
   const [agentChoices, setAgentChoices] = useState<Record<PickKind, ContextOption[]>>({ cv: [], matching: [], github: [] });
   const [githubUnusable, setGithubUnusable] = useState(0);
   const [picked, setPicked] = useState<Record<PickKind, string[]>>({ cv: [], matching: [], github: [] });
@@ -63,7 +67,7 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
     setChoices([]); setSource(''); setMoreChoices(false); creation.current = null;
     setAgentChoices({ cv: [], matching: [], github: [] }); setPicked({ cv: [], matching: [], github: [] }); setGithubUnusable(0);
     if (kind === 'general') return;
-    if (kind === 'agent') {
+    if (kind === 'agent' || kind === 'interview') {
       // GitHub may be unconfigured or disconnected; CV and matching sources still work without it.
       void Promise.all([contextOptions('cv'), contextOptions('matching'), agentGithubOptions().catch(() => ({ items: [], unusable: 0 }))])
         .then(([cv, matching, github]) => { if (alive.current && generation === sourceGeneration.current) {
@@ -99,11 +103,12 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
       if (!current) {
         creation.current ||= crypto.randomUUID();
         const context: ChatContext = kind === 'cv' ? { kind, cvRevisionId: source } : kind === 'matching' ? { kind, taskId: source }
-          : kind === 'agent' ? { kind, sources: { cvRevisionIds: picked.cv, taskIds: picked.matching, githubJobIds: picked.github } } : { kind };
+          : kind === 'agent' || kind === 'interview' ? { kind: 'agent', sources: { cvRevisionIds: picked.cv, taskIds: picked.matching, githubJobIds: picked.github },
+            ...(kind === 'interview' ? { interview: { questionCount } } : {}) } : { kind };
         try {
           current = await createSession({ id: creation.current, title: title.trim() || body.question.slice(0, 80), context });
         } catch (e) {
-          if (kind === 'agent' && e instanceof ApiError && e.status === 404) throw new ApiError(
+          if ((kind === 'agent' || kind === 'interview') && e instanceof ApiError && e.status === 404) throw new ApiError(
             'Một nguồn đã chọn không còn dùng được: CV/kết quả đã bị xóa hoặc kết nối GitHub đã hết hạn. Hãy kết nối lại GitHub hoặc bỏ chọn nguồn đó.');
           throw e;
         }
@@ -133,7 +138,11 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
   const running = latest?.state === 'RUNNING';
   const pickedCount = picked.cv.length + picked.matching.length + picked.github.length;
   const canSend = !busy && !pending && !running && Boolean(question.trim())
-    && (Boolean(selected) || kind === 'general' || (kind === 'agent' ? pickedCount > 0 : Boolean(source)));
+    && (Boolean(selected) || kind === 'general' || (kind === 'agent' ? pickedCount > 0 : kind === 'interview' ? picked.cv.length > 0 : Boolean(source)));
+  const canStartInterview = !busy && !pending && !selected && kind === 'interview' && picked.cv.length > 0;
+  const interviewSession = Boolean(selected?.context.interview);
+  const scores = turns.flatMap(turn => turn.reply?.interview?.score != null && turn.reply.interview.answeredQuestion != null
+    ? [{ question: turn.reply.interview.answeredQuestion, score: turn.reply.interview.score }] : []);
   function toggle(group: PickKind, id: string) {
     creation.current = null;
     setPicked(old => ({ ...old, [group]: old[group].includes(id) ? old[group].filter(v => v !== id) : [...old[group], id] }));
@@ -146,7 +155,7 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
   return <section className={`advisor-page advisor-chatgpt ${compact ? 'is-compact' : ''} ${historyOpen ? 'advisor-history-open' : ''}`}>
     <header className="advisor-toolbar">
       <button className="icon-button" aria-label="Lịch sử hội thoại" aria-expanded={historyOpen} onClick={() => setHistoryOpen(v => !v)}><PanelLeft size={20} /></button>
-      <div className="advisor-toolbar-title"><strong>{selected?.title || 'CVision AI'}</strong><span>{selected ? kinds[selected.context.kind] : 'Trợ lý nghề nghiệp'}</span></div>
+      <div className="advisor-toolbar-title"><strong>{selected?.title || 'CVision AI'}</strong><span>{selected ? sessionLabel(selected.context) : 'Trợ lý nghề nghiệp'}</span></div>
       <button className="icon-button" aria-label="Cuộc chat mới" disabled={busy} onClick={newChat}><Plus size={21} /></button>
       {selected && <button className="icon-button" aria-label="Xóa cuộc chat" disabled={busy} onClick={() => void run(async () => {
         await deleteSession(selected.id); if (alive.current) { setSessions(old => old.filter(s => s.id !== selected.id)); newChat(); }
@@ -173,9 +182,15 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
           </div>}
           {!selected && <details className="advisor-context-settings"><summary>Ngữ cảnh: {kinds[kind]}</summary><div className="advisor-form">
             <label htmlFor="chat-title">Tên cuộc chat (tùy chọn)</label><input id="chat-title" value={title} maxLength={120} disabled={busy || !!pending} onChange={e => { setTitle(e.target.value); creation.current = null; }} />
-            <label htmlFor="chat-kind">Ngữ cảnh</label><select id="chat-kind" value={kind} disabled={busy || !!pending} onChange={e => setKind(e.target.value as 'general'|'cv'|'matching'|'agent')}>
+            <label htmlFor="chat-kind">Ngữ cảnh</label><select id="chat-kind" value={kind} disabled={busy || !!pending} onChange={e => setKind(e.target.value as PickerKind)}>
               {Object.entries(kinds).filter(([key])=>key!=='github').map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-            {kind === 'agent' && <div className="advisor-agent-sources">
+            {(kind === 'agent' || kind === 'interview') && <div className="advisor-agent-sources">
+              {kind === 'interview' && <>
+                <p className="caption">Agent đọc CV (bắt buộc) và repo GitHub, kết quả đối chiếu nếu bạn chọn, rồi hỏi từng câu về công nghệ trong CV và dự án thật của bạn, chấm mỗi câu trả lời trên thang 1–5.</p>
+                <label htmlFor="interview-count">Số câu hỏi</label>
+                <select id="interview-count" value={questionCount} disabled={busy || !!pending} onChange={e => { setQuestionCount(Number(e.target.value)); creation.current = null; }}>
+                  {[3, 4, 5, 6, 7, 8, 9, 10].map(n => <option key={n} value={n}>{n} câu</option>)}</select>
+              </>}
               {agentGroups.map(group => <fieldset key={group.kind}><legend>{group.title} (tối đa {agentLimits[group.kind]})</legend>
                 {!agentChoices[group.kind].length && <p className="caption">{group.empty}</p>}
                 {group.kind === 'github' && githubUnusable > 0 && <p className="caption">{githubUnusable} phân tích GitHub bị ẩn vì kết nối GitHub đã hết hạn hoặc đã kết nối lại. Kết nối lại GitHub và phân tích lại để agent đọc được repo.</p>}
@@ -187,6 +202,9 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
                 })}
               </fieldset>)}
               <p className="caption">Agent chỉ đọc các nguồn đã chọn và gửi phần liên quan cho Google Gemini. Không thể thêm nguồn sau khi tạo cuộc chat.</p>
+              {kind === 'interview' && <button type="button" className="button primary" disabled={!canStartInterview}
+                onClick={() => void send(false, { requestId: crypto.randomUUID(), question: INTERVIEW_START, language: 'vi' })}>
+                {picked.cv.length ? 'Bắt đầu phỏng vấn' : 'Chọn ít nhất 1 CV để bắt đầu'}</button>}
             </div>}
             {(kind === 'cv' || kind === 'matching') && <><label htmlFor="chat-source">{kind === 'cv' ? 'Phiên bản CV' : 'Lượt đối chiếu hoàn tất'}</label>
               <select id="chat-source" value={source} disabled={busy || !!pending} onChange={e => { setSource(e.target.value); creation.current = null; }}><option value="">Chọn nguồn dữ liệu</option>
@@ -208,8 +226,13 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
                 <ol>{turn.reply.steps.map((step, index) => <li key={index}>
                   {step.ok ? <CheckCircle2 size={14} aria-hidden="true" /> : <XCircle size={14} aria-hidden="true" />} {describeStep(step)}</li>)}</ol>
               </details>}
+              {turn.reply.interview?.score != null && <p className="advisor-interview-score" role="note">
+                <CheckCircle2 size={15} aria-hidden="true" /> Điểm câu trả lời câu {turn.reply.interview.answeredQuestion}: <strong>{turn.reply.interview.score}/5</strong></p>}
+              {turn.reply.interview?.final && <p className="advisor-interview-final"><strong>Tổng kết buổi phỏng vấn</strong>
+                {scores.length > 0 && <span> · Điểm từng câu: {scores.map(s => `câu ${s.question}: ${s.score}/5`).join(', ')}</span>}</p>}
               {turn.reply.superseded && <p className="caption">CV có phiên bản mới hơn. Tạo chat mới để dùng bản mới.</p>}
               {turn.reply.blocks.map((block, index) => <div className="advisor-answer-block" key={index}>
+                {turn.reply?.interview?.questionNumber != null && block.kind === 'question' && <small className="advisor-source-tag advisor-interview-question">Câu hỏi {turn.reply.interview.questionNumber}/{turn.reply.interview.total}</small>}
                 {['cv_fact', 'match_fact', 'self_report', 'rewrite'].includes(block.kind) && <small className="advisor-source-tag">{({ cv_fact: 'Từ CV', match_fact: 'Từ đối chiếu', self_report: 'Thông tin bạn cung cấp', rewrite: 'Gợi ý diễn đạt' } as Record<string, string>)[block.kind]}</small>}
                 <p>{block.text}</p>
                 {block.citations.length > 0 && <details className="advisor-citations"><summary>Xem dẫn chứng ({block.citations.length})</summary>
@@ -236,7 +259,7 @@ export function LiveChatPanel({ compact = false, initialSessionId, initialQuesti
           <form className="advisor-composer" onSubmit={e => { e.preventDefault(); if (canSend) void send(); }}>
             <label className="sr-only" htmlFor="chat-question">Câu hỏi của bạn</label>
             <textarea ref={input} id="chat-question" value={question} maxLength={4000} disabled={busy || !!pending || running} onChange={e => setQuestion(e.target.value)} rows={1}
-              placeholder="Hỏi bất cứ điều gì về CV và nghề nghiệp…" onKeyDown={e => {
+              placeholder={interviewSession && !turns.some(t => t.reply?.interview?.final) ? 'Nhập câu trả lời của bạn…' : 'Hỏi bất cứ điều gì về CV và nghề nghiệp…'} onKeyDown={e => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) void send(); }
               }} />
             <button type="submit" className="advisor-send" aria-label="Gửi câu hỏi" disabled={!canSend}><ArrowUp size={20} /></button>

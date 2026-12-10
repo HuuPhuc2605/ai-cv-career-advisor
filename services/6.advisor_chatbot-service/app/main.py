@@ -12,7 +12,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from cvision_runtime.backend import Backend, PersistenceError, api_failure, current_user
-from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, OVERLOAD_BACKOFF_SECONDS, RETRYABLE_REPLY_REASONS, GeminiClient,
+from app.interview import INTERVIEW_RULES, check_interview_reply, interview_plan, previous_scores
+from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, InterviewAdvice, OVERLOAD_BACKOFF_SECONDS, RETRYABLE_REPLY_REASONS, GeminiClient,
                           ProviderResponseError, build_context, validate_reply)
 from app.agent import final_payload, gather_sources, public_steps
 from app.agent_tools import AgentTools
@@ -30,6 +31,11 @@ class AgentSources(BaseModel):
     githubJobIds: list[UUID] = Field(default_factory=list, max_length=2)
 
 
+class InterviewSettings(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    questionCount: int = Field(ge=3, le=10)
+
+
 class Context(BaseModel):
     model_config = ConfigDict(extra='forbid')
     kind: Literal['general', 'cv', 'matching', 'github', 'agent'] = 'general'
@@ -37,6 +43,7 @@ class Context(BaseModel):
     cvRevisionId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
     taskId: str | None = Field(None, min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
     sources: AgentSources | None = None
+    interview: InterviewSettings | None = None
 
     @model_validator(mode='after')
     def valid_binding(self):
@@ -45,8 +52,10 @@ class Context(BaseModel):
             if (self.githubJobId or self.cvRevisionId or self.taskId or s is None
                     or not (s.cvRevisionIds or s.taskIds or s.githubJobIds)):
                 raise ValueError('Invalid agent binding')
+            if self.interview is not None and not s.cvRevisionIds:
+                raise ValueError('A mock interview needs a confirmed CV')
             return self
-        if self.sources is not None:
+        if self.sources is not None or self.interview is not None:
             raise ValueError('Invalid context binding')
         if self.kind == 'github':
             if not self.githubJobId or self.cvRevisionId or self.taskId:
@@ -198,6 +207,9 @@ def create_app(store=None, llm=None, identity=current_user):
                            if agent_mode else build_context(raw, body.question))
                 stage = 'history'
                 history = await op(user, 'read', sessionId=str(session_id), limit=12)
+                plan = interview_plan(raw['binding'], history['turns']) if agent_mode else None
+                if plan and plan['step'] == 'finished':
+                    plan = None  # after the summary the session continues as a normal agent chat
                 sources = context['sources']
                 # Include bounded self-reports; never present them as verified CV facts.
                 sources[f'user:{body.requestId}'] = {'kind': 'self', 'text': body.question}
@@ -207,7 +219,8 @@ def create_app(store=None, llm=None, identity=current_user):
                     if turn['state'] == 'COMPLETED':
                         entry = {'question': turn['question'], 'reply': (turn['reply'] or {}).get('blocks', [])}
                         cost = len(str(entry))
-                        if history_size + cost <= 12000 and len(recent) < 6:
+                        # An interview keeps every earlier question/answer (at most 11 turns).
+                        if history_size + cost <= (16000 if plan else 12000) and len(recent) < (11 if plan else 6):
                             sources[f"user:{turn['request_id']}"] = {'kind': 'self', 'text': turn['question']}
                             recent.append(entry)
                             history_size += cost
@@ -217,12 +230,19 @@ def create_app(store=None, llm=None, identity=current_user):
                 if agent_mode:
                     stage = 'agent_tools'
                     tools = AgentTools(app.state.store, app.state.github_store, user, raw['binding'])
+                    task = {'interview': plan} if plan else None
                     await gather_sources(app.state.llm, tools, raw['binding'], body.question,
-                                         list(reversed(recent)), body.language, turn_started + 35)
+                                         list(reversed(recent)), body.language, turn_started + 35, task)
                     sources.update(tools.sources)
                     payload = final_payload(tools, body.question, list(reversed(recent)), body.language, raw['binding'])
-                    generate = lambda value: app.state.llm.generate(value, rules=AGENT_RULES,
-                                                                    max_tokens=AGENT_MAX_OUTPUT_TOKENS)
+                    if plan:
+                        payload['interview'] = {**plan, 'previousScores': previous_scores(history['turns'])}
+                        generate = lambda value: app.state.llm.generate(value, rules=INTERVIEW_RULES,
+                                                                        max_tokens=AGENT_MAX_OUTPUT_TOKENS,
+                                                                        schema=InterviewAdvice)
+                    else:
+                        generate = lambda value: app.state.llm.generate(value, rules=AGENT_RULES,
+                                                                        max_tokens=AGENT_MAX_OUTPUT_TOKENS)
                 started = time.perf_counter()
                 stage = 'generate'
                 try:
@@ -251,7 +271,9 @@ def create_app(store=None, llm=None, identity=current_user):
                             raise
                         stage = 'validate_reply'
                         try:
-                            reply = validate_reply(value, sources)
+                            # The interview score is checked separately; Advice itself forbids extra keys.
+                            reply = validate_reply({'blocks': value.get('blocks')} if plan and isinstance(value, dict) else value, sources)
+                            interview_state = check_interview_reply(value, reply, plan) if plan else None
                             break
                         except ValueError:
                             if attempt:
@@ -263,7 +285,9 @@ def create_app(store=None, llm=None, identity=current_user):
                                 'Use only source keys provided. For factual blocks, every numeric token '
                                 'must occur verbatim in its cited sources: do not count or infer numbers, '
                                 'convert dates, or add numbered list prefixes. Omit unsupported claims. '
-                                'Use advice/question for general guidance, never to disguise factual claims.')}
+                                'Use advice/question for general guidance, never to disguise factual claims.'
+                                + (' Interview: give an integer score 1-5 when evaluating, end with exactly one '
+                                   'question block when asking, and ask nothing in the final summary.' if plan else ''))}
                 finally:
                     logger.info('stage_timing stage=gemini_generation duration_ms=%.2f',
                                 (time.perf_counter()-started)*1000)
@@ -278,6 +302,8 @@ def create_app(store=None, llm=None, identity=current_user):
                                       for key in block['citations']}, superseded=context['superseded'])
                 if agent_mode:
                     reply['steps'] = public_steps(tools)
+                if plan:
+                    reply['interview'] = interview_state
                 stage = 'finish'
                 return await op(user, 'finish', **args, reply=reply)
         except (Exception, asyncio.CancelledError) as error:

@@ -2,11 +2,13 @@ import { apiClient, ApiError, record } from '../../shared/api/client.ts';
 
 export type AgentSources = { cvRevisionIds: string[]; taskIds: string[]; githubJobIds: string[] };
 export type ChatContext = { kind: 'general' | 'cv' | 'matching' | 'github' | 'agent'; cvRevisionId?: string; taskId?: string; githubJobId?:string;
-  sources?: AgentSources };
+  sources?: AgentSources; interview?: { questionCount: number } };
+export type InterviewState = { step: 'ask' | 'evaluate_and_ask' | 'evaluate_and_finish'; total: number; final: boolean;
+  questionNumber: number | null; answeredQuestion: number | null; score: number | null };
 export type AgentStep = { tool: string; source: string; ok: boolean; sources: number; label?: string };
 export type ChatSession = { id: string; title: string; context: ChatContext; created_at: string };
 export type ChatReply = { blocks: { kind: string; text: string; citations: string[] }[];
-  sources: Record<string, { kind: string; text: string }>; superseded: boolean; steps: AgentStep[] };
+  sources: Record<string, { kind: string; text: string }>; superseded: boolean; steps: AgentStep[]; interview: InterviewState | null };
 export type ChatTurn = { id: number; request_id: string; question: string; language: 'vi' | 'en';
   state: 'RUNNING' | 'FAILED' | 'COMPLETED'; reply: ChatReply | null; error_code: string | null };
 export type ContextOption = { id: string; label: string; time: string };
@@ -29,8 +31,23 @@ export function parseSession(value: unknown): ChatSession {
   if (ctx.kind === 'agent') {
     const src = record(ctx.sources), ids = (value: unknown) => value == null ? [] : list(value).map(text);
     context.sources = { cvRevisionIds: ids(src.cvRevisionIds), taskIds: ids(src.taskIds), githubJobIds: ids(src.githubJobIds) };
+    if (ctx.interview != null) context.interview = { questionCount: count(record(ctx.interview).questionCount, 3, 10) };
   }
   return { id: text(r.id), title: text(r.title), context, created_at: text(r.created_at) };
+}
+function count(value: unknown, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) throw new ApiError('Số liệu phỏng vấn không hợp lệ.');
+  return value;
+}
+function nullableCount(value: unknown, min: number, max: number): number | null {
+  return value == null ? null : count(value, min, max);
+}
+function parseInterview(value: unknown): InterviewState {
+  const r = record(value);
+  if (!['ask', 'evaluate_and_ask', 'evaluate_and_finish'].includes(String(r.step)) || typeof r.final !== 'boolean') throw new ApiError('Trạng thái phỏng vấn không hợp lệ.');
+  const total = count(r.total, 3, 10);
+  return { step: r.step as InterviewState['step'], total, final: r.final, questionNumber: nullableCount(r.questionNumber, 1, total),
+    answeredQuestion: nullableCount(r.answeredQuestion, 1, total), score: nullableCount(r.score, 1, 5) };
 }
 function parseStep(value: unknown): AgentStep {
   const r = record(value);
@@ -55,7 +72,8 @@ export function parseTurn(value: unknown): ChatTurn {
       const citations = list(block.citations).map(text);
       if (citations.some(id => !sources[id])) throw new ApiError('Dẫn chứng không hợp lệ.');
       return { kind: text(block.kind), text: text(block.text), citations };
-    }), sources, superseded: response.superseded === true, steps: response.steps == null ? [] : list(response.steps).map(parseStep) };
+    }), sources, superseded: response.superseded === true, steps: response.steps == null ? [] : list(response.steps).map(parseStep),
+      interview: response.interview == null ? null : parseInterview(response.interview) };
   }
   if (r.state === 'COMPLETED' && !reply) throw new ApiError('Thiếu phản hồi đã lưu.');
   return { id: r.id, request_id: text(r.request_id), question: text(r.question),

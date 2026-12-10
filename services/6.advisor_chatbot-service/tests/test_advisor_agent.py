@@ -127,7 +127,7 @@ class ScriptedLLM:
         calls = self.steps.pop(0) if self.steps else []
         return {'role': 'model', 'parts': [{'functionCall': call, 'thoughtSignature': 'sig'} for call in calls]}
 
-    def generate(self, payload, rules=None, max_tokens=None):
+    def generate(self, payload, rules=None, max_tokens=None, schema=None):
         self.rules.append(rules)
         self.max_tokens = max_tokens
         self.payload = payload
@@ -196,6 +196,23 @@ def test_gemini_overload_is_retried_with_backoff_in_steps_and_final(monkeypatch)
     reply, store = run_turn(llm)
     assert reply.status_code == 200, reply.text
     assert store.finished is not None and llm.answers == []
+
+
+def test_failing_later_step_answers_with_sources_already_read(monkeypatch):
+    from app.pipeline import ProviderResponseError
+    monkeypatch.setattr('app.agent.OVERLOAD_BACKOFF_SECONDS', (0.01, 0.01))
+    llm = ScriptedLLM([[{'name': 'get_match_result', 'args': {'source': 'm1'}},
+                        {'name': 'get_project_evidence', 'args': {'source': 'gh1'}}], ProviderResponseError('network')], [ANSWER])
+    reply, store = run_turn(llm)
+    assert reply.status_code == 200, reply.text
+    assert len(store.finished['steps']) == 2
+
+
+def test_failing_first_step_still_fails_the_turn():
+    from app.pipeline import ProviderResponseError
+    llm = ScriptedLLM([ProviderResponseError('network')], [ANSWER])
+    reply, store = run_turn(llm)
+    assert reply.status_code == 503 and store.finished is None
 
 
 def test_persistent_overload_reports_overload_not_invalid_answer(monkeypatch):
@@ -315,3 +332,24 @@ def test_agent_binding_sql_checks_owner_state_and_freezes_the_allowlist():
         grants = db.execute("SELECT has_function_privilege('anon','advisor_agent_binding(text,jsonb)','EXECUTE'),"
                             "has_function_privilege('service_role','advisor_agent_binding(text,jsonb)','EXECUTE')").fetchone()
         assert grants == (False, True)
+
+        # Wave 2: the interview migration keeps plain agent bindings identical and adds interview mode.
+        db.execute((root / 'migrations' / '202612100001_advisor_interview.sql').read_text(encoding='utf-8'))
+        plain = str(uuid4())
+        assert chat('create', id=plain, title='Agent', context={'kind': 'agent', 'sources': {'cvRevisionIds': ['rev']}})['context'] ==             {'kind': 'agent', 'consentVersion': 1, 'sources': {'cvRevisionIds': ['rev'], 'taskIds': [], 'githubJobIds': []}}
+        iid = str(uuid4())
+        made = chat('create', id=iid, title='Interview', context={'kind': 'agent', 'interview': {'questionCount': 5},
+                                                                  'sources': {'cvRevisionIds': ['rev'], 'githubJobIds': [jid]}})
+        assert made['context']['interview'] == {'questionCount': 5}
+        assert chat('context', sessionId=iid) == {'binding': made['context']}
+        for bad in ({'questionCount': 2}, {'questionCount': 11}, {'questionCount': 4.5}, {'questionCount': '5'},
+                    {'questionCount': 5, 'x': 1}, []):
+            with pytest.raises(psycopg.Error) as error:
+                chat('create', id=str(uuid4()), title='I', context={'kind': 'agent', 'interview': bad, 'sources': {'cvRevisionIds': ['rev']}})
+            assert error.value.sqlstate == '22023'
+        with pytest.raises(psycopg.Error) as error:  # an interview needs a CV
+            chat('create', id=str(uuid4()), title='I', context={'kind': 'agent', 'interview': {'questionCount': 5}, 'sources': {'taskIds': ['task_a']}})
+        assert error.value.sqlstate == '22023'
+        db.execute("UPDATE advisor_sessions SET context=jsonb_set(context,'{interview,questionCount}','11') WHERE id=%s", (iid,))
+        with pytest.raises(psycopg.Error):
+            chat('context', sessionId=iid)

@@ -6,11 +6,14 @@ the same validate_reply contract as every other chat turn.
 """
 import asyncio
 import json
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 from app.agent_tools import DECLARATIONS, AgentTools, available
 from app.pipeline import OVERLOAD_BACKOFF_SECONDS, ProviderResponseError
+
+logger = logging.getLogger('advisor.agent')
 
 MAX_STEPS = 4
 MAX_CALLS_PER_STEP = 4
@@ -19,15 +22,26 @@ FINAL_RESERVE_SECONDS = 13
 
 
 async def gather_sources(llm, tools: AgentTools, binding: dict, question: str, recent: list,
-                         language: str, deadline: float) -> None:
-    """Run the tool loop; collected sources and steps stay on the tools object."""
+                         language: str, deadline: float, extra: dict | None = None) -> None:
+    """Run the tool loop; collected sources and steps stay on the tools object.
+
+    extra (e.g. the interview plan) is shown to the model so it reads what the task needs.
+    """
     contents = [{'role': 'user', 'parts': [{'text': json.dumps({
         'question': question, 'fallbackLanguage': language, 'recent': recent,
-        'availableSources': available(binding)}, ensure_ascii=False)}]}]
+        'availableSources': available(binding), **(extra or {})}, ensure_ascii=False)}]}]
     for _ in range(MAX_STEPS):
         if deadline - time.monotonic() < FINAL_RESERVE_SECONDS:
             break
-        content = await _step(llm, contents, deadline)
+        try:
+            content = await _step(llm, contents, deadline)
+        except ProviderResponseError as error:
+            # Once some sources were read, a slow or failing extra step should not sink the turn:
+            # answer with what was gathered. Without any source the failure is reported.
+            if not tools.sources or error.status in (400, 401, 403, 404, 429):
+                raise
+            logger.warning('agent_step_stopped reason=%s status=%s', error.reason, error.status)
+            break
         calls = [part['functionCall'] for part in content['parts']
                  if isinstance(part.get('functionCall'), dict)][:MAX_CALLS_PER_STEP]
         if not calls:

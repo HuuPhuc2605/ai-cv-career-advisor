@@ -28,6 +28,11 @@ class Advice(BaseModel):
     blocks: list[AdviceBlock] = Field(min_length=1, max_length=12)
 
 
+class InterviewAdvice(Advice):
+    """Mock interview turn: the usual blocks plus a 1-5 score for the answer just given (or null)."""
+    score: int | None = Field(None, ge=1, le=5)
+
+
 RULES = """You are CVision AI, a career and CV advisor for IT students/interns/freshers.
 Automatically detect and answer in the language of the CURRENT question on every turn.
 An explicit request to answer in Vietnamese or English takes precedence. For mixed-language
@@ -180,14 +185,14 @@ class GeminiClient:
         except (KeyError, IndexError, TypeError, ValueError):
             raise ProviderResponseError('malformed') from None
 
-    def generate(self, payload: dict, rules: str = RULES, max_tokens: int = 2200) -> dict:
+    def generate(self, payload: dict, rules: str = RULES, max_tokens: int = 2200, schema: type[BaseModel] = Advice) -> dict:
         try:
             response = self.http.post(f'models/{self.model}:generateContent', json={
                 'systemInstruction': {'parts': [{'text': rules}]},
                 'contents': [{'role': 'user', 'parts': [{'text': json.dumps(payload, ensure_ascii=False)}]}],
                 'generationConfig': {'temperature': 0.2, 'maxOutputTokens': max_tokens,
                                      'responseMimeType': 'application/json',
-                                     'responseJsonSchema': Advice.model_json_schema()},
+                                     'responseJsonSchema': schema.model_json_schema()},
             })
             response.raise_for_status()
             data = response.json()
