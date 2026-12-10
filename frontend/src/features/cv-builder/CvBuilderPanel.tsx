@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Eye, Github, LoaderCircle } from 'lucide-react';
 import { ApiError, record } from '../../shared/api/client';
-import { call, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, previewPdf, read, string } from './api';
-import type { Draft, Evidence, Profile, RepoProjectSource, Section, SkillEntry } from './api';
+import { call, completeGithubLink, disconnectGithub, download, emptyProfile, getJobStatus, getPdf, loadCvRevisions, loadOptions, loadRepositories, previewPdf, read, startGithubLink, string } from './api';
+import type { Draft, GithubCallback, Evidence, Profile, RepoProjectSource, Section, SkillEntry } from './api';
 import { useCursorPrefetch } from '../../shared/hooks/useCursorPrefetch';
 import { CvAppearance } from './CvAppearance';
 import { CvLivePreview } from './CvLivePreview';
@@ -153,7 +153,9 @@ function isCustomSection(section:Section){
 }
 type BuilderStep = 1 | 2 | 3;
 
-export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?:boolean}){
+export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}:{githubCallback?:GithubCallback;onGithubCallbackDone?:()=>void;active?:boolean}){
+  const callbackStarted=useRef(false);
+  const [purging,setPurging]=useState(false);
   const [options,setOptions]=useState<Awaited<ReturnType<typeof loadOptions>>>();
   const repos=useCursorPrefetch(loadRepositories,repo=>repo.id,15);
   const cvs=useCursorPrefetch(loadCvRevisions,revision=>revision.id);
@@ -377,7 +379,20 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
   }
   function showMoreRepos(){repos.revealNext();}
   function showMoreCvs(){cvs.revealNext();}
-  useEffect(()=>{alive.current=true;void run(refresh);return()=>{alive.current=false;};},[]);
+  useEffect(()=>{alive.current=true;void run(async()=>{
+    // Returning from GitHub OAuth: finish the link here, then load repos as usual.
+    if(githubCallback&&!callbackStarted.current){
+      callbackStarted.current=true;
+      try{await completeGithubLink(githubCallback);if(alive.current)setNotice('Đã liên kết GitHub. Chọn repo để thu thập bằng chứng.');}
+      catch(e){if(alive.current)setError(e instanceof Error?e.message:'Không hoàn tất liên kết GitHub. Hãy thử liên kết lại.');}
+      finally{onGithubCallbackDone?.();}
+    }
+    await refresh();
+  });return()=>{alive.current=false;};},[]);
+  function resetEditor(){
+    editorEpoch.current=0;setDraft(undefined);setSections([]);setProfile(emptyProfile);setChoices({});setDirty(false);
+    setCollection('');setSelected([]);setSelectedCollections([]);setPdfUrl(undefined);setPreview(undefined);setActiveStep(1);
+  }
   const latestJobs=draft?.jobs.filter((j,i,all)=>all.findIndex(other=>other.kind===j.kind)===i)||[];
   const evidenceGroups=draft?groupEvidence(draft.comparison):[];
   const allCollectionsSelected=Boolean(options?.collections.length)&&selectedCollections.length===options?.collections.length;
@@ -586,8 +601,22 @@ export function CvBuilderPanel({onGithub,active=true}:{onGithub:()=>void;active?
       {options&&!options.connected&&<aside className="cv-github-connect-card" aria-labelledby="cv-github-connect-title">
         <div className="cv-github-connect-mark" aria-hidden="true"><Github size={22}/></div>
         <div className="cv-github-connect-copy"><span className="cv-section-kicker">NGUỒN DẪN CHỨNG</span><h3 id="cv-github-connect-title">Liên kết GitHub để chọn repo</h3><p>{options.configured?'Cấp quyền đọc repo bạn chọn để CV có dẫn chứng rõ ràng từ dự án thật.':'Máy chủ chưa cấu hình GitHub App. Hãy liên hệ quản trị viên để bật chức năng liên kết.'}</p></div>
-        <button className="button primary cv-github-connect-button" type="button" disabled={!options.configured} onClick={options.configured?onGithub:undefined}>{options.configured?'Cấp quyền liên kết GitHub':'GitHub chưa sẵn sàng'} <ArrowUpRight size={17}/></button>
+        <button className="button primary cv-github-connect-button" type="button" disabled={!options.configured} onClick={options.configured?()=>void run(startGithubLink):undefined}>{options.configured?'Cấp quyền liên kết GitHub':'GitHub chưa sẵn sàng'} <ArrowUpRight size={17}/></button>
       </aside>}
+      {options?.connected&&<div className="cv-github-connection" role="group" aria-label="Kết nối GitHub">
+        <span><Github size={16} aria-hidden="true"/> Đã liên kết {options.login||'GitHub'} · token tối đa 8 giờ, hết hạn cần liên kết lại</span>
+        <div>
+          {options.installationUrl&&<a className="button plain" href={options.installationUrl} target="_blank" rel="noreferrer">Cấp quyền thêm repo</a>}
+          <button className="button plain" type="button" disabled={busy} onClick={()=>void run(startGithubLink)}>Liên kết lại</button>
+          <button className="button plain" type="button" disabled={busy} onClick={()=>void run(async()=>{await disconnectGithub(false);await refresh();})}>Ngắt liên kết, giữ lịch sử</button>
+          <button className="button plain" type="button" disabled={busy} onClick={()=>setPurging(true)}>Ngắt và xóa dữ liệu GitHub</button>
+        </div>
+        {purging&&<div className="cv-github-purge" role="alertdialog" aria-labelledby="cv-github-purge-title">
+          <p id="cv-github-purge-title"><strong>Xóa toàn bộ dữ liệu GitHub?</strong> Mọi lượt thu thập repo cùng CV và cuộc chat tạo từ chúng sẽ bị xóa vĩnh viễn.</p>
+          <button className="button primary" type="button" disabled={busy} onClick={()=>void run(async()=>{await disconnectGithub(true);setPurging(false);resetEditor();await refresh();if(alive.current)setNotice('Đã ngắt liên kết và xóa dữ liệu GitHub.');})}>Xóa vĩnh viễn</button>
+          <button className="button secondary" type="button" disabled={busy} onClick={()=>setPurging(false)}>Hủy</button>
+        </div>}
+      </div>}
       <fieldset className="cv-repo-picker" disabled={busy||!options?.connected}><legend><span>Chọn tối đa 3 repo để thu thập</span><small>{selected.length}/3 đã chọn</small></legend>{repos.items.map(r=><label className="github-check" key={r.id}><input type="checkbox" checked={selected.includes(r.id)} disabled={!selected.includes(r.id)&&selected.length>=3} onChange={e=>setSelected(old=>e.target.checked?[...old,r.id]:old.filter(id=>id!==r.id))}/><span>{r.name}</span></label>)}</fieldset>
       <div className="cv-source-actions">
         {repos.moreAvailable&&<button className="button secondary" disabled={busy||repos.loading&&!repos.readyCount} onClick={showMoreRepos}>{repos.readyCount?'Xem thêm 5 repo':repos.loading?'Đang tải repo…':'Tải thêm 5 repo từ GitHub'}</button>}

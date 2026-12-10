@@ -17,6 +17,16 @@ export type Draft = { id:string; github_job_id:string; version:number; profile:P
 export const emptyProfile:Profile = {accentColor:'#094CB2',photoData:'',headlineDetails:'',name:'',contact:{phone:'',email:'',address:'',github:'',linkedin:'',website:'',other:''},targetRole:'',summary:'',experience:'',education:'',projects:'',achievements:'',languages:'',skills:[],language:'vi'};
 const options = { authenticated:true, gateway:true };
 export const call = (path:string,method='GET',body?:unknown,workflowId='') => apiClient.request(path,{...options,method,body,...(workflowId?{headers:{'X-CV-Workflow-ID':workflowId}}:{})});
+export type GithubCallback = { code: string; state: string };
+/** Starts GitHub OAuth; only GitHub's authorize page is an accepted destination. */
+export async function startGithubLink(){
+  const url=new URL(string(record(await call('/github/link','POST')).url));
+  if(url.origin!=='https://github.com'||url.pathname!=='/login/oauth/authorize')throw new ApiError('Địa chỉ liên kết không hợp lệ.');
+  window.location.assign(url.href);
+}
+export const completeGithubLink = (callback:GithubCallback) => call('/github/callback','POST',callback);
+/** purge=true also deletes every collected GitHub run and the CVs/chats derived from them. */
+export const disconnectGithub = (purge:boolean) => call(`/github/connection${purge?'?purge=true':''}`,'DELETE');
 export const deleteGithubJobs = (ids?:string[]) => call('/cv-builder/github-jobs','DELETE',ids?{ids}:undefined);
 export function string(v:unknown):string { if(typeof v!=='string')throw new ApiError('Dữ liệu CV không hợp lệ.');return v; }
 export function list(v:unknown):unknown[] {if(!Array.isArray(v)||v.length>500)throw new ApiError('Danh sách CV không hợp lệ.');return v;}
@@ -79,6 +89,8 @@ export async function loadOptions(){
   const repositories:{id:number;name:string}[]=[];
   const cvItems=list(record(cvs).items).map(v=>{const r=record(v);return {id:string(r.revisionId),name:string(r.filename)};});
   return {connected:s.connected===true,configured:s.configured===true,repositories,
+    login:typeof s.login==='string'?s.login:undefined,
+    installationUrl:typeof s.installationUrl==='string'&&s.installationUrl.startsWith('https://github.com/')?s.installationUrl:undefined,
     cvs:cvItems,cvCursor:cvItems.length===20?cvItems.at(-1)?.id:undefined,
     collections:list(record(jobs).items).map(v=>{const r=record(v);return {id:string(r.id),state:string(r.state),createdAt:typeof r.createdAt==='string'?r.createdAt:typeof r.created_at==='string'?r.created_at:undefined};}),
     drafts:list(record(drafts).items).map(v=>{const r=record(v);return {id:string(r.id),name:typeof r.name==='string'?r.name:'CV chưa đặt tên',targetRole:typeof r.targetRole==='string'?r.targetRole:'',...(typeof r.createdAt==='string'?{createdAt:r.createdAt}:typeof r.created_at==='string'?{createdAt:r.created_at}:{})};})};

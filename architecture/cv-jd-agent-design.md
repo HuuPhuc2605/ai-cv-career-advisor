@@ -711,3 +711,12 @@ Mỗi tool đọc qua RPC owner-bound sẵn có, tối đa 8.000 ký tự/tool, 
 cho bước trả lời cuối (schema Advice + `validate_reply`, chỉ dẫn khóa nguồn tool đã trả). Lượt agent tối đa 35 s
 (lease 40 s), chat thường giữ 18 s. `reply.steps` lưu tool/alias/nhãn/số đoạn, UI hiện "Các bước agent đã làm".
 Không ghi dữ liệu, không web, không sửa CV. Người dùng phải áp migration lên Supabase trước khi dùng phiên agent.
+
+## Bỏ trang "Đối chiếu GitHub với CV", 2026-12-10
+
+Người dùng yêu cầu xóa trang cũ hiện ra sau khi liên kết GitHub. `features/github/GithubPanel` và view
+`github` đã bị xóa; OAuth callback (`?code&state`) giờ đưa về "GitHub, CV & Tạo PDF", nơi Builder gọi
+`POST /github/callback` rồi tải repo. Builder có thanh "Kết nối GitHub": Cấp quyền thêm repo, Liên kết lại,
+Ngắt liên kết (giữ lịch sử) và Ngắt và xóa dữ liệu GitHub (`DELETE /github/connection?purge=true`, có xác nhận).
+Chat ngữ cảnh `github` cũ không còn lối tạo mới từ UI (phiên cũ vẫn mở được); agent tư vấn thay thế.
+Backend GitHub API không đổi.

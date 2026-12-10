@@ -1,5 +1,14 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## Bỏ trang "Đối chiếu GitHub với CV", 2026-12-10
+
+Người dùng yêu cầu xóa trang cũ hiện ra sau khi liên kết GitHub. `features/github/GithubPanel` và view
+`github` đã bị xóa; OAuth callback (`?code&state`) giờ đưa về "GitHub, CV & Tạo PDF", nơi Builder gọi
+`POST /github/callback` rồi tải repo. Builder có thanh "Kết nối GitHub": Cấp quyền thêm repo, Liên kết lại,
+Ngắt liên kết (giữ lịch sử) và Ngắt và xóa dữ liệu GitHub (`DELETE /github/connection?purge=true`, có xác nhận).
+Chat ngữ cảnh `github` cũ không còn lối tạo mới từ UI (phiên cũ vẫn mở được); agent tư vấn thay thế.
+Backend GitHub API không đổi.
+
 ## Agent tư vấn tự gọi công cụ (đợt 1), 2026-12-09
 
 Người dùng chốt: làm agent công cụ trước, phỏng vấn thử dựa trên dự án thật là đợt 2; demo dưới 1 tháng; đồng ý bằng

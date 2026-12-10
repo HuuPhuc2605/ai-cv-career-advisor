@@ -394,3 +394,12 @@ Bước 2 (xác nhận bằng chứng) và bước 3 (thiết kế, xuất PDF) 
 bản xem trước PDF dính khi cuộn (`.cv-split`, `CvLivePreview`). Dùng cùng renderer PDF qua pdf-preview,
 debounce 900 ms, có trạng thái chữ "Đang cập nhật…/Đã cập nhật lúc…", lỗi kèm "Thử lại", nút
 "Ẩn xem trước"/"Hiện xem trước CV". Dưới 1100px xếp một cột, preview nằm sau form.
+
+## Bỏ trang "Đối chiếu GitHub với CV", 2026-12-10
+
+Người dùng yêu cầu xóa trang cũ hiện ra sau khi liên kết GitHub. `features/github/GithubPanel` và view
+`github` đã bị xóa; OAuth callback (`?code&state`) giờ đưa về "GitHub, CV & Tạo PDF", nơi Builder gọi
+`POST /github/callback` rồi tải repo. Builder có thanh "Kết nối GitHub": Cấp quyền thêm repo, Liên kết lại,
+Ngắt liên kết (giữ lịch sử) và Ngắt và xóa dữ liệu GitHub (`DELETE /github/connection?purge=true`, có xác nhận).
+Chat ngữ cảnh `github` cũ không còn lối tạo mới từ UI (phiên cũ vẫn mở được); agent tư vấn thay thế.
+Backend GitHub API không đổi.

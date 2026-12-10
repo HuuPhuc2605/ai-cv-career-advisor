@@ -17,7 +17,7 @@ import type { WorkspaceView } from '../pages/WorkspacePage';
 import { useSession } from '../features/auth/useSession';
 import { apiClient, ApiError } from '../shared/api/client';
 import { ChatBubble } from '../features/chat/ChatBubble';
-import type { Callback } from '../features/github/api';
+import type { GithubCallback } from '../features/cv-builder/api';
 import { useAccountAccess } from '../features/auth/useAccountAccess';
 import { AdminPage } from '../pages/AdminPage';
 import { AccessGate } from '../shared/ui/AccessGate';
@@ -25,7 +25,7 @@ import { demoNavigation, userNavigation } from './navigation/workspace-navigatio
 
 const MOBILE_WORKSPACE_QUERY = '(max-width: 900px)';
 
-function takeGithubCallback(): Callback | undefined {
+function takeGithubCallback(): GithubCallback | undefined {
   const params=new URLSearchParams(window.location.search);
   if(!params.has('code')&&!params.has('state'))return;
   const code=params.get('code'),state=params.get('state');
@@ -44,7 +44,8 @@ export function App() {
   const [screen, setScreen] = useState<'landing' | 'auth' | 'workspace'>(
     path.startsWith('/admin') ? 'auth' : 'landing',
   );
-  const [view, setView] = useState<WorkspaceView>(githubCallback?'github':'home');
+  // After GitHub OAuth the user lands back on the CV builder, which finishes the link.
+  const [view, setView] = useState<WorkspaceView>(githubCallback?'builder':'home');
   useEffect(() => {
     const pop=()=>{setPath(window.location.pathname);setMenu(false);};
     window.addEventListener('popstate',pop); return ()=>window.removeEventListener('popstate',pop);
@@ -159,7 +160,7 @@ export function App() {
     setSession((old) => old + 1);
   }
   function authenticated() {
-    setIsDemo(false); setSessionNotice(''); setView(githubCallback?'github':'home');
+    setIsDemo(false); setSessionNotice(''); setView(githubCallback?'builder':'home');
     setSession((old) => old + 1); setScreen('workspace');
   }
   if (checking) return <main className="session-status panel" aria-busy="true"><p role="status">Đang kiểm tra phiên đăng nhập…</p></main>;
@@ -187,7 +188,7 @@ export function App() {
   const nav = user ? userNavigation : demoNavigation;
   const navActive = (id: WorkspaceView) =>
     id === 'home' ? view === 'home' || view === 'analysis' :
-    id === 'builder' ? view === 'builder' || view === 'github' :
+    id === 'builder' ? view === 'builder' :
     view === id;
   return (
     <div className={`app-shell ${user ? 'connected-workspace' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>

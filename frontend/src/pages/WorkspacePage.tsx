@@ -4,7 +4,7 @@ import type { SelectedDocument } from '../features/documents/UploadPanel';
 import { ReviewPanel } from '../features/documents/ReviewPanel';
 import { AnalysisPanel } from '../features/analysis/AnalysisPanel';
 import { ChatPanel } from '../features/chat/ChatPanel';
-import type { Callback } from '../features/github/api';
+import type { GithubCallback } from '../features/cv-builder/api';
 import { EditorPanel } from '../features/cv-editor/EditorPanel';
 import { AccountPanel } from '../features/account/AccountPanel';
 import { CvWorkspacePage } from './CvWorkspacePage';
@@ -25,7 +25,7 @@ import {
   Sparkles,
   ArrowLeft,
 } from 'lucide-react';
-export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history' | 'chat' | 'github' | 'builder';
+export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history' | 'chat' | 'builder';
 export function WorkspacePage({
   view,
   onView,
@@ -38,7 +38,7 @@ export function WorkspacePage({
   onView: (view: WorkspaceView) => void;
   user?: AccountUser;
   onUserChange: (user: AccountUser) => void;
-  githubCallback?: Callback;
+  githubCallback?: GithubCallback;
   onGithubCallbackDone: () => void;
 }) {
   const [cv, setCv] = useState<SelectedDocument | null>(null);

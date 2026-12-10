@@ -6,8 +6,7 @@ import { CvBuilderPanel } from '../features/cv-builder/CvBuilderPanel';
 import { LiveMatchingPanel } from '../features/matching/LiveMatchingPanel';
 import { advisorQuestion } from '../features/matching/MatchingResults';
 import type { RequirementResult } from '../features/matching/contracts';
-import { GithubPanel } from '../features/github/GithubPanel';
-import type { Callback } from '../features/github/api';
+import type { GithubCallback } from '../features/cv-builder/api';
 import { HistoryPage } from './HistoryPage';
 import type { WorkspaceView } from './WorkspacePage';
 import type { ParsedArtifact } from '../shared/api/document-types';
@@ -19,7 +18,7 @@ type CvWorkspacePageProps = {
   onView: (view: WorkspaceView) => void;
   user: AccountUser;
   onUserChange: (user: AccountUser) => void;
-  githubCallback?: Callback;
+  githubCallback?: GithubCallback;
   onGithubCallbackDone: () => void;
 };
 
@@ -57,30 +56,14 @@ export function CvWorkspacePage({
       });
   }
 
-  function openGithubChat(jobId: string) {
-    void createSession({
-      id: crypto.randomUUID(),
-      title: 'Tư vấn từ GitHub đã duyệt',
-      context: { kind: 'github', githubJobId: jobId },
-    })
-      .then((session) => {
-        setChatId(session.id);
-        setChatDraft(undefined);
-        setChatTab('advisor');
-        onView('chat');
-      })
-      .catch((error) => {
-        setNotice(error instanceof Error ? error.message : 'Không tạo được chat.');
-      });
-  }
-
   return (
     <>
       <div hidden={view !== 'builder'}>
         <CvBuilderPanel
           key={user.id}
           active={view === 'builder'}
-          onGithub={() => onView('github')}
+          githubCallback={githubCallback}
+          onGithubCallbackDone={onGithubCallbackDone}
         />
       </div>
       {view === 'chat' && <section className="advisor-workspace">
@@ -91,15 +74,6 @@ export function CvWorkspacePage({
         <div hidden={chatTab!=='history'}><HistoryPage key={`${user.id}-chat-history`} active={chatTab==='history'} onContinue={(cv,jd)=>{setMatchingCv(cv);setMatchingJd(jd);setMatchingGeneration(generation=>generation+1);onView('analysis');}} /></div>
         <div hidden={chatTab!=='advisor'}><LiveChatPanel key={`${user.id}-advisor-${chatId ?? ''}`} initialSessionId={chatId} initialQuestion={chatDraft} /></div>
       </section>}
-      <div hidden={view !== 'github'}>
-        <GithubPanel
-          key={user.id}
-          active={view === 'github'}
-          callback={githubCallback}
-          onCallbackDone={onGithubCallbackDone}
-          onChat={openGithubChat}
-        />
-      </div>
       {notice && <p role="alert">{notice}</p>}
       <div hidden={view !== 'home'}>
         <LiveMatchingPanel

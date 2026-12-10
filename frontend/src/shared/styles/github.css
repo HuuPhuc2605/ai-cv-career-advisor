@@ -71,3 +71,8 @@
 .github-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 .github-dialog { max-width: min(36rem,90vw); max-height: 85dvh; overflow: auto; border: 1px solid var(--line); border-radius: 16px; padding: 1.5rem; color: var(--ink); background: var(--surface); }
 @media(max-width:600px) { .github-toolbar > .button { width: 100%; } .github-check { flex-wrap: wrap; } .github-check span { min-width: 0; flex: 1; } .cv-collections-heading, .cv-collection-actions { align-items: stretch; flex-direction: column; } .cv-evidence-line { align-items: flex-start; flex-direction: column; } .cv-evidence-status { margin-left: 1.75rem; } }
+.cv-github-connection { display: grid; gap: 8px; padding: 10px 12px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 10px; font-size: .875rem; }
+.cv-github-connection > span { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.cv-github-connection > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-github-purge { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border-radius: 8px; background: var(--soft); }
+.cv-github-purge p { flex: 1 1 100%; margin: 0; }
