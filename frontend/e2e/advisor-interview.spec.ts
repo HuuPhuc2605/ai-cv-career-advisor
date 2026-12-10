@@ -78,3 +78,35 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.screenshot({ path: resolve('..', '.local', 'advisor', 'screenshots', `interview-${width}-${theme}.png`), fullPage: true });
   });
 }
+
+test('a slow agent turn (over the 20 s default request timeout) is still received', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.route('**/auth/**', route => route.fulfill({ json: { accessToken: 'synthetic', expiresIn: 3600,
+    user: { id: 'slow-owner', email: 'slow@example.invalid', fullName: 'Minh Anh' } } }));
+  await page.route('**/api/**', async route => {
+    const req = route.request(), url = new URL(req.url()), path = url.pathname;
+    if (path === '/api/admin/access') return route.fulfill({ json: { role: 'user', blocked: false } });
+    if (path === '/api/chat/contexts') return route.fulfill({ json: { items: url.searchParams.get('kind') === 'cv' ? cvItems : [] } });
+    if (path === '/api/chat/sessions' && req.method() === 'POST') {
+      const created = req.postDataJSON();
+      return route.fulfill({ status: 201, json: { ...created, created_at: '2026-12-10T00:00:00Z', context: { ...created.context, consentVersion: 1 } } });
+    }
+    if (path.endsWith('/messages')) {
+      const body = req.postDataJSON();
+      await new Promise(resolve => setTimeout(resolve, 22_000));
+      return route.fulfill({ json: { id: 1, request_id: body.requestId, question: body.question, language: body.language, state: 'COMPLETED',
+        error_code: null, reply: { superseded: false, sources: {}, steps: [], blocks: [{ kind: 'question', text: q1, citations: [] }],
+          interview: { step: 'ask', total: 3, final: false, questionNumber: 1, answeredQuestion: null, score: null } } } });
+    }
+    return route.fulfill({ json: { items: [], nextCursor: null } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Lịch sử tư vấn AI', exact: true }).click();
+  await page.getByRole('tab', { name: 'Tư vấn AI', exact: true }).click();
+  await page.getByText('Ngữ cảnh: Tư vấn chung', { exact: true }).click();
+  await page.getByLabel('Ngữ cảnh', { exact: true }).selectOption('interview');
+  await page.getByRole('checkbox', { name: /cv-backend\.pdf/ }).check();
+  await page.getByRole('button', { name: 'Bắt đầu phỏng vấn', exact: true }).click();
+  await expect(page.getByText(q1)).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText('Không kết nối được máy chủ', { exact: false })).toHaveCount(0);
+});

@@ -99,7 +99,8 @@ export async function deleteSession(id: string) {
   if (r.deleted !== true) throw new ApiError('Chưa xác nhận xóa cuộc chat.');
 }
 export async function sendMessage(id: string, body: { requestId: string; question: string; language: 'vi' | 'en' }) {
-  return parseTurn(await apiClient.request(`/chat/sessions/${id}/messages`, { ...options, method: 'POST', body }));
+  // Agent and interview turns may run up to 35 s on the server (tool steps + answer); allow for that.
+  return parseTurn(await apiClient.request(`/chat/sessions/${id}/messages`, { ...options, method: 'POST', body, timeoutMs: 45000 }));
 }
 export async function contextOptions(kind: 'cv' | 'matching', before?: ContextOption) {
   const query = new URLSearchParams({ kind });

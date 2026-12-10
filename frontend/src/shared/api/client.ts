@@ -49,7 +49,7 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
   const listeners = new Set<() => void>();
   const publish = (next: AuthSession | null) => { session = next; listeners.forEach((listener) => listener()); };
   const clear = () => { generation++; refreshing = null; publish(null); };
-  async function raw(path: string, method: string, body?: unknown, token?: string, gateway = false, idempotencyKey?: string, binary = false, extraHeaders?: Record<string,string>): Promise<unknown> {
+  async function raw(path: string, method: string, body?: unknown, token?: string, gateway = false, idempotencyKey?: string, binary = false, extraHeaders?: Record<string,string>, timeoutMs?: number): Promise<unknown> {
     const suppliedRequestId = headerValue(extraHeaders, 'X-Request-Id');
     const correlationId = validRequestId(suppliedRequestId) ? suppliedRequestId : requestId();
     const workflowId = headerValue(extraHeaders, 'X-CV-Workflow-ID') || '';
@@ -66,7 +66,7 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
     let response: Response;
     try {
       response = await fetchImpl(gateway ? `/api${path}` : `/auth${path}`, {
-        method, credentials: 'include', signal: AbortSignal.timeout(body instanceof Blob ? 90000 : 20000),
+        method, credentials: 'include', signal: AbortSignal.timeout(timeoutMs ?? (body instanceof Blob ? 90000 : 20000)),
         headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-CSRF-Protection': '1', 'X-Request-Id': correlationId, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}), ...(body instanceof File ? { 'X-Document-Name': encodeURIComponent(body.name) } : {}), ...(extraHeaders || {}) },
         ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
       });
@@ -113,15 +113,15 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
     task.then(() => { if (refreshing === task) refreshing = null; }, () => { if (refreshing === task) refreshing = null; });
     return task;
   }
-  async function request(path: string, { method = 'GET', body, authenticated = false, retry = true, gateway = false, idempotencyKey, binary = false, headers }: { method?: string; body?: unknown; authenticated?: boolean; retry?: boolean; gateway?: boolean; idempotencyKey?: string; binary?: boolean; headers?: Record<string,string> } = {}): Promise<unknown> {
+  async function request(path: string, { method = 'GET', body, authenticated = false, retry = true, gateway = false, idempotencyKey, binary = false, headers, timeoutMs }: { method?: string; body?: unknown; authenticated?: boolean; retry?: boolean; gateway?: boolean; idempotencyKey?: string; binary?: boolean; headers?: Record<string,string>; timeoutMs?: number } = {}): Promise<unknown> {
     const suppliedRequestId = headerValue(headers, 'X-Request-Id');
     const requestHeaders = { ...(headers || {}), 'X-Request-Id': validRequestId(suppliedRequestId) ? suppliedRequestId : requestId() };
     const announceMutation=()=>{if(method!=='GET'&&typeof window!=='undefined')window.dispatchEvent(new Event('cvision:api-mutation'));};
-    if (!authenticated) return raw(path, method, body, undefined, gateway, idempotencyKey, binary, requestHeaders);
+    if (!authenticated) return raw(path, method, body, undefined, gateway, idempotencyKey, binary, requestHeaders, timeoutMs);
     const before = session || await refresh();
     const started = generation;
     try {
-      const value = await raw(path, method, body, before.accessToken, gateway, idempotencyKey, binary, requestHeaders);
+      const value = await raw(path, method, body, before.accessToken, gateway, idempotencyKey, binary, requestHeaders, timeoutMs);
       if (started !== generation) throw new ApiError('Phiên đã thay đổi.', 401);
       announceMutation();
       return value;
@@ -131,7 +131,7 @@ export function createApiClient(fetchImpl: typeof fetch = fetch) {
       const next = session?.accessToken !== before.accessToken && session ? session : await refresh();
       if (next.user.id !== before.user.id || started !== generation) throw new ApiError('Tài khoản đã thay đổi.', 401);
       try {
-        const value = await raw(path, method, body, next.accessToken, gateway, idempotencyKey, binary, requestHeaders);
+        const value = await raw(path, method, body, next.accessToken, gateway, idempotencyKey, binary, requestHeaders, timeoutMs);
         if (started !== generation) throw new ApiError('Phiên đã thay đổi.', 401);
         announceMutation();
         return value;
