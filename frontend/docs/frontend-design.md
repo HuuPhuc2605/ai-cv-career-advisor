@@ -426,7 +426,7 @@ tổng hợp: ghi, sửa, gửi (1440/390), hủy không gửi, lỗi 503 giữ 
 `VoiceRecorder` đo mức âm micro bằng Web Audio (`features/interview/voiceMetrics.ts`, có unit test), gửi kèm
 `requestId` nháp của câu trả lời; khi gửi câu trả lời, lượt message dùng đúng requestId đó để server ghép phân tích vào lượt.
 `VoiceFeedback.tsx` hiện thẻ "Cách trình bày" (vùng có nhãn) dưới câu trả lời của người dùng: thời lượng, tốc độ nói
-(tiếng/phút với tiếng Việt), ngắt quãng, từ đệm, lặp từ, độ rõ ràng/trôi chảy, giọng điệu, cấu trúc, cụm từ mơ hồ, gợi ý
+(từ/phút, mỗi tiếng tiếng Việt tính một từ), ngắt quãng, từ đệm, lặp từ, độ rõ ràng/trôi chảy, giọng điệu, cấu trúc, cụm từ mơ hồ, gợi ý
 và "Bản nói gọn hơn" thu gọn trong `<details>`. Dữ liệu từ phản hồi chép lời (trước khi tải lại) hoặc `turn.voice` từ
 server (`parseVoice` trong `shared/api/advisor.ts` kiểm từng trường). Tổng kết thêm "Độ trôi chảy khi nói: câu 1: x/5 → …".
 E2E `interview-voice.spec.ts` giả lập AudioContext, kiểm tham số gửi, requestId dùng lại, nội dung thẻ, dữ liệu đọc lại
@@ -434,6 +434,8 @@ từ server và xu hướng trôi chảy.
 
 
 ## Vị trí điểm và sóng âm khi ghi — 2026-12-11
+
+Tốc độ nói (2026-12-11): server tự nhận xét tốc độ từ số đo, không để Gemini đoán. `metrics.pace {label: slow|good|fast|too_fast, low, high}` theo khoảng dễ nghe 120–170 từ/phút (vi) hoặc 110–160 (en); `fast` là vượt tối đa 40. Khi tốc độ không ở mức vừa phải, gợi ý đầu tiên là câu có số đo, ví dụ "Bạn nói 240 từ/phút, nhanh hơn mức dễ nghe 120–170 từ/phút…". Prompt cấm model nhắc tốc độ; `check_delivery` vẫn bỏ gợi ý và mệnh đề lý do có nói về tốc độ, đổi `rushed` thành `hesitant`/`calm` nếu số đo không nhanh. Giao diện ghi đơn vị "từ/phút" (mỗi tiếng tiếng Việt tính là một từ) kèm nhãn Chậm/Vừa phải/Hơi nhanh/Quá nhanh và khoảng dễ nghe; ô tốc độ được tô màu hổ phách khi lệch khoảng. Ô điểm câu trả lời được làm lớn hơn (số điểm 1.35rem, thanh 5 nấc rộng hơn).
 
 Điểm của một câu trả lời (`features/interview/AnswerScore.tsx`) hiện ngay dưới câu trả lời được chấm, trước thẻ "Cách
 trình bày": "Điểm câu k", thanh 5 nấc, "x/5" và chữ đánh giá theo thang của server (1 Chưa đạt, 2 Cần cải thiện, 3 Đạt,

@@ -212,3 +212,26 @@ def test_metrics_count_fillers_on_whole_words_only():
     assert en['fillers'] == {'um': 1, 'you know': 1}
     assert en['wordsPerMinute'] == round(en['wordCount'] * 6)  # speaking time < 3 s falls back to duration
     assert 'wordsPerMinute' not in answer_metrics('Ngắn.', 'vi', BrowserMetrics(durationMs=2000, speakingMs=2000, pauses=0, longestPauseMs=0))
+
+
+def test_speed_is_judged_only_from_the_measured_pace():
+    from app.voice import BrowserMetrics, answer_metrics, check_delivery
+    timing = lambda speaking: BrowserMetrics(durationMs=speaking + 1000, speakingMs=speaking, pauses=0, longestPauseMs=0)
+    text = 'Em dùng Redis để cache giỏ hàng và đặt thời gian hết hạn cho từng key.'  # 16 words
+    fast = answer_metrics(text, 'vi', timing(4000))
+    assert fast['wordsPerMinute'] == 240 and fast['pace'] == {'label': 'too_fast', 'low': 120, 'high': 170}
+    assert answer_metrics(text, 'vi', timing(6000))['pace']['label'] == 'good'
+    assert answer_metrics(text, 'vi', timing(10000))['pace']['label'] == 'slow'
+    assert 'pace' not in answer_metrics(text, 'vi', None)
+    model = {**DELIVERY, 'tone': {'label': 'rushed', 'reason': 'Giọng đều, tốc độ hơi chậm.'},
+             'tips': ['Giảm tốc độ nói.', 'Nói chậm lại một chút.', 'Bỏ "ờ" ở đầu câu.']}
+    # Too fast: the measured tip comes first with the number; the model's own speed tips are dropped.
+    value = check_delivery(model, text, fast, 'vi')
+    assert value['tips'] == ['Bạn nói 240 từ/phút, nhanh hơn mức dễ nghe 120–170 từ/phút; hãy chậm lại và ngắt nhẹ sau mỗi ý chính.',
+                             'Bỏ "ờ" ở đầu câu.']
+    assert value['tone'] == {'label': 'rushed', 'reason': 'Giọng đều.'}  # rushed agrees with the measurement
+    # Good pace: no speed tip, and "rushed" without a fast measurement is not kept.
+    good = check_delivery(model, text, answer_metrics(text, 'vi', timing(6000)), 'vi')
+    assert good['tips'] == ['Bỏ "ờ" ở đầu câu.'] and good['tone']['label'] == 'calm'
+    only_speed = check_delivery({**model, 'tone': {'label': 'hesitant', 'reason': 'Tốc độ nói chậm.'}}, text, None, 'en')
+    assert only_speed['tone']['reason'] == 'Hesitations and fillers between ideas.'

@@ -15,7 +15,9 @@ export type ChatReply = { blocks: { kind: string; text: string; citations: strin
   sources: Record<string, { kind: string; text: string }>; superseded: boolean; steps: AgentStep[]; interview: InterviewState | null };
 /** Numbers for one spoken answer: words/fillers from the transcript, timing measured by the browser (if any). */
 export type VoiceMetrics = { wordCount: number; fillerCount: number; fillers: Record<string, number>; repeatCount: number;
-  durationSeconds?: number; speakingSeconds?: number; pauseCount?: number; longestPauseSeconds?: number; wordsPerMinute?: number };
+  durationSeconds?: number; speakingSeconds?: number; pauseCount?: number; longestPauseSeconds?: number; wordsPerMinute?: number;
+  /** Measured pace against the comfortable range (words per minute); absent on older answers or without timing. */
+  pace?: { label: 'slow' | 'good' | 'fast' | 'too_fast'; low: number; high: number } };
 /** Gemini's coaching on how the answer was said (not its technical score). */
 export type VoiceDelivery = { tone: { label: 'confident' | 'calm' | 'hesitant' | 'rushed' | 'monotone'; reason: string };
   clarity: number; fluency: number; structure: { label: 'direct' | 'star' | 'rambling' | 'unclear'; note: string };
@@ -82,6 +84,10 @@ export function parseVoice(value: unknown): VoiceAnswer {
   for (const [key, max] of [['durationSeconds', 200], ['speakingSeconds', 200], ['pauseCount', 500], ['longestPauseSeconds', 200], ['wordsPerMinute', 2000]] as const) {
     const n = optionalAmount(m[key], max);
     if (n !== undefined) metrics[key] = n;
+  }
+  if (m.pace != null) {
+    const pace = record(m.pace);
+    metrics.pace = { label: oneOf(pace.label, ['slow', 'good', 'fast', 'too_fast'] as const), low: amount(pace.low, 1000), high: amount(pace.high, 1000) };
   }
   let delivery: VoiceDelivery | null = null;
   if (r.delivery != null) {

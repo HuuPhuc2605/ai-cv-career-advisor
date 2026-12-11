@@ -291,10 +291,10 @@ def create_app(store=None, llm=None, identity=current_user):
         text = result['text'][:4000]
         if not text:
             raise HTTPException(422, 'Không nghe rõ lời nói trong bản ghi. Hãy nói gần micro hơn rồi ghi lại.')
-        delivery = check_delivery(result.get('delivery'), text)
+        metrics = answer_metrics(text, language, browser)
+        delivery = check_delivery(result.get('delivery'), text, metrics, language)
         if result.get('delivery') is not None and delivery is None:
             logger.warning('voice_delivery_rejected')
-        metrics = answer_metrics(text, language, browser)
         saved = False
         if request_id is not None:
             try:

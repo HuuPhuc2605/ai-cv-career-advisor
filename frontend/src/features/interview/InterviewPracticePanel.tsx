@@ -189,7 +189,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
             <div className="advisor-user-message"><span className="sr-only">Bạn: </span>{turn.question}</div>
             {turn.reply?.interview?.score != null && turn.reply.interview.answeredQuestion != null
               && <AnswerScore question={turn.reply.interview.answeredQuestion} score={turn.reply.interview.score} />}
-            <VoiceFeedback voice={turn.voice ?? voices[turn.request_id] ?? null} language={turn.language} />
+            <VoiceFeedback voice={turn.voice ?? voices[turn.request_id] ?? null} />
             {turn.reply && <AdvisorReply reply={turn.reply}
               onCopy={text => void run(async () => { await navigator.clipboard.writeText(text); })}
               header={<>

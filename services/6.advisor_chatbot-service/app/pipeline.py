@@ -161,8 +161,9 @@ speech, return an empty text and no delivery.
 Then, when there is speech, coach the DELIVERY (how it was said, not whether it is technically right)
 in "delivery". Write tone.reason, structure.note and every tip ONLY in feedbackLanguage (even when the
 candidate spoke another language); write rewrite in the language the candidate spoke.
-- tone.label: confident | calm | hesitant | rushed | monotone, from what you hear (pace, pitch,
-  hesitations, energy); tone.reason: one short sentence of evidence.
+- tone.label: confident | calm | hesitant | monotone, from what you hear (pitch, hesitations, energy,
+  confidence); tone.reason: one short sentence of evidence. Do NOT judge or mention speaking speed or
+  pace anywhere (tone, tips): the app measures words per minute itself and comments on it.
 - clarity 1-5 (pronunciation, articulation, easy to follow) and fluency 1-5 (flow, pauses, fillers,
   restarts). 3 = acceptable for an intern interview, 5 = smooth and clear.
 - structure.label: direct (answers first, then explains) | star (situation-task-action-result) |

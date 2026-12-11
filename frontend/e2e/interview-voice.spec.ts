@@ -11,7 +11,7 @@ const firstTurn = { id: 1, request_id: '00000000-0000-4000-8000-0000000000b1', q
 const spoken = 'Ờ, em dùng RabbitMQ để xử lý đơn hàng bất đồng bộ.';
 const voice = { requestId: null, saved: true,
   metrics: { wordCount: 11, fillerCount: 1, fillers: { 'ờ': 1 }, repeatCount: 0, durationSeconds: 7.4, speakingSeconds: 5.2, pauseCount: 1,
-    longestPauseSeconds: 1.3, wordsPerMinute: 127 },
+    longestPauseSeconds: 1.3, wordsPerMinute: 178, pace: { label: 'fast', low: 120, high: 170 } },
   delivery: { tone: { label: 'hesitant', reason: 'Có khoảng lặng trước khi vào ý chính.' }, clarity: 4, fluency: 3,
     structure: { label: 'direct', note: 'Nêu mục đích dùng RabbitMQ ngay câu đầu.' }, vaguePhrases: [],
     tips: ['Bỏ "ờ" ở đầu câu, nói thẳng kết luận.', 'Thêm một ví dụ về lỗi khi xử lý message.'],
@@ -113,7 +113,8 @@ for (const width of [1440, 390]) {
     // The answer turn reuses the requestId of its recording, so the analysis stays with it after reloads.
     expect(sent).toEqual([{ question: `${spoken} Có dùng dead letter queue.`, requestId: query.requestId }]);
     const card = page.getByRole('region', { name: 'Cách trình bày' });
-    await expect(card).toContainText(/Tốc độ nói\s*127 tiếng\/phút/);
+    // Speed is judged from the measured number, in words per minute.
+    await expect(card).toContainText(/Tốc độ nói\s*178 từ\/phút · Hơi nhanh \(dễ nghe: 120–170\)/);
     await expect(card).toContainText(/Ngắt quãng\s*1 \(dài nhất 1,3 giây\)/);
     await expect(card).toContainText(/Từ đệm\s*1 \("ờ" ×1\)/);
     await expect(card).toContainText(/Độ trôi chảy\s*3\/5/);

@@ -20,6 +20,12 @@ FILLERS = {
     'en': ['uh', 'um', 'uhm', 'erm', 'er', 'hmm', 'you know', 'i mean', 'sort of', 'kind of', 'basically'],
 }
 MAX_DURATION_MS = 130_000
+# Comfortable interview pace in words per minute (Vietnamese counts each spoken word "tiếng" as a word,
+# as Vietnamese speaking guides do). Speed is judged only from this measured number, never by the model.
+PACE_RANGE = {'vi': (120, 170), 'en': (110, 160)}
+# Tips or reasons about speed would contradict the measured pace, so the model's are dropped.
+SPEED_WORDS = re.compile(r'tốc độ|nhịp độ|nói (?:quá |hơi )?(?:nhanh|chậm)|nhanh quá|chậm quá|\b(?:pace|speed|fast|slow(?:ly)?|rushed|hurried)\b',
+                         re.IGNORECASE)
 
 
 class BrowserMetrics(BaseModel):
@@ -91,17 +97,59 @@ def answer_metrics(text: str, language: str, browser: BrowserMetrics | None) -> 
         # Speaking time below 3 s is too short (or mis-measured) for a meaningful rate.
         basis = speaking if speaking >= 3000 else duration
         if basis >= 3000 and words:
-            metrics['wordsPerMinute'] = round(len(words) * 60000 / basis)
+            wpm = round(len(words) * 60000 / basis)
+            low, high = PACE_RANGE[language]
+            metrics['wordsPerMinute'] = wpm
+            metrics['pace'] = {'label': 'slow' if wpm < low else 'good' if wpm <= high else 'fast' if wpm <= high + 40 else 'too_fast',
+                               'low': low, 'high': high}
     return metrics
+
+
+def pace_tip(metrics: dict, language: str) -> str | None:
+    """A tip about speed built from the measured words per minute, or None when the pace is fine/unknown."""
+    pace, wpm = metrics.get('pace'), metrics.get('wordsPerMinute')
+    if not pace or pace['label'] == 'good':
+        return None
+    low, high = pace['low'], pace['high']
+    if language == 'en':
+        return (f'You spoke at {wpm} words per minute, slower than the comfortable {low}-{high}; keep the flow going '
+                'and avoid long gaps between ideas.' if pace['label'] == 'slow' else
+                f'You spoke at {wpm} words per minute, faster than the comfortable {low}-{high}; slow down and pause '
+                'briefly after each key point.')
+    return (f'Bạn nói {wpm} từ/phút, chậm hơn mức dễ nghe {low}–{high} từ/phút; hãy nói liền mạch hơn và bớt '
+            'khoảng lặng giữa các ý.' if pace['label'] == 'slow' else
+            f'Bạn nói {wpm} từ/phút, nhanh hơn mức dễ nghe {low}–{high} từ/phút; hãy chậm lại và ngắt nhẹ sau '
+            'mỗi ý chính.')
+
+
+def _without_speed(text: str) -> str:
+    """Drop the clauses that talk about speed; what remains still explains the tone."""
+    sentences = []
+    for sentence in re.split(r'(?<=[.;!?])\s+', text.strip()):
+        clauses = re.split(r',\s*|\s+(?:và|nhưng|song|and|but)\s+', sentence.strip().rstrip('.;!?'))
+        kept = [c.strip() for c in clauses if c.strip() and not SPEED_WORDS.search(c)]
+        if kept:
+            clause = ', '.join(kept)
+            sentences.append(clause[0].upper() + clause[1:] + '.')
+    return ' '.join(sentences)
+
+
+TONE_REASON = {
+    'vi': {'confident': 'Giọng chắc, ít ngập ngừng.', 'calm': 'Giọng đều và bình tĩnh.',
+           'hesitant': 'Có ngập ngừng và từ đệm khi chuyển ý.', 'monotone': 'Giọng ít nhấn nhá ở các ý chính.'},
+    'en': {'confident': 'Steady voice with few hesitations.', 'calm': 'Even, composed voice.',
+           'hesitant': 'Hesitations and fillers between ideas.', 'monotone': 'Little emphasis on the key points.'},
+}
 
 
 def _numbers(text: str) -> set[str]:
     return set(re.findall(r'\d+(?:[.,]\d+)?', text))
 
 
-def check_delivery(raw, transcript: str) -> dict | None:
+def check_delivery(raw, transcript: str, metrics: dict | None = None, language: str = 'vi') -> dict | None:
     """Validated delivery analysis, or None. Unsupported parts are dropped instead of failing the answer:
-    vague phrases must occur in the transcript, and the rewrite may not add numbers that were never said."""
+    vague phrases must occur in the transcript, the rewrite may not add numbers that were never said, and
+    speed is only commented on from the measured pace (the model's own speed remarks are removed)."""
     if raw is None:
         return None
     try:
@@ -112,7 +160,15 @@ def check_delivery(raw, transcript: str) -> dict | None:
     value = delivery.model_dump()
     value['vaguePhrases'] = [p.strip() for p in value['vaguePhrases']
                              if p.strip() and unicodedata.normalize('NFC', p.strip()).lower() in said]
-    value['tips'] = [t.strip() for t in value['tips'] if t.strip()][:4]
+    tips = [t.strip() for t in value['tips'] if t.strip() and not SPEED_WORDS.search(t)]
+    measured = pace_tip(metrics or {}, language)
+    value['tips'] = ([measured] if measured else []) + tips[:4 - (1 if measured else 0)]
+    if SPEED_WORDS.search(value['tone']['reason']) or value['tone']['label'] == 'rushed':
+        # The model guessed the speed: keep its label only if the measurement agrees.
+        pace = (metrics or {}).get('pace')
+        if value['tone']['label'] == 'rushed' and not (pace and pace['label'] in ('fast', 'too_fast')):
+            value['tone']['label'] = 'hesitant' if (metrics or {}).get('fillerCount') else 'calm'
+        value['tone']['reason'] = _without_speed(value['tone']['reason']) or TONE_REASON[language][value['tone']['label']]
     rewrite = (value.get('rewrite') or '').strip()
     value['rewrite'] = rewrite if rewrite and _numbers(rewrite) <= _numbers(transcript) else None
     return value if value['tips'] else None
