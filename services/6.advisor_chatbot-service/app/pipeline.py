@@ -175,6 +175,17 @@ candidate spoke another language); write rewrite in the language the candidate s
 The measured timing in the request is from the browser and may be imperfect; use it only as context.
 Output ONLY JSON {"text": string, "delivery": {...} | null}."""
 TRANSCRIBE_TIMEOUT_SECONDS = 35
+# Interview questions read aloud. flash-lite TTS answers in about 3 s for a 10 s question (probe 2026-12-11).
+DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts'
+DEFAULT_TTS_VOICE = 'Kore'
+SPEAK_TIMEOUT_SECONDS = 20
+
+
+def wav_from_pcm(pcm: bytes, rate: int) -> bytes:
+    """Wrap 16-bit mono PCM (Gemini's audio/L16) in a WAV header so browsers can play it."""
+    import struct
+    return (b'RIFF' + struct.pack('<I', 36 + len(pcm)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, rate, rate * 2, 2, 16)
+            + b'data' + struct.pack('<I', len(pcm)) + pcm)
 
 
 def _transcription_schema() -> dict:
@@ -190,12 +201,17 @@ TRANSCRIPTION_SCHEMA = _transcription_schema()
 
 
 class GeminiClient:
-    def __init__(self, key: str, model: str, timeout: float = 12, transport=None, audio_model: str | None = None):
-        if not re.fullmatch(r'[A-Za-z0-9._-]+', model) or not key or (audio_model and not re.fullmatch(r'[A-Za-z0-9._-]+', audio_model)):
+    def __init__(self, key: str, model: str, timeout: float = 12, transport=None, audio_model: str | None = None,
+                 tts_model: str | None = None, tts_voice: str | None = None):
+        names = (model, audio_model, tts_model, tts_voice)
+        if not key or not model or any(n and not re.fullmatch(r'[A-Za-z0-9._-]+', n) for n in names):
             raise ValueError('LLM configuration required')
         self.model = model
         # Voice answers may use a stronger model for tone analysis (ADVISOR_AUDIO_MODEL); defaults to the same model.
         self.audio_model = audio_model or model
+        # Interview questions are read aloud with a Gemini TTS model (ADVISOR_TTS_MODEL / ADVISOR_TTS_VOICE).
+        self.tts_model = tts_model or DEFAULT_TTS_MODEL
+        self.tts_voice = tts_voice or DEFAULT_TTS_VOICE
         self.http = httpx.Client(base_url='https://generativelanguage.googleapis.com/v1beta/',
             headers={'x-goog-api-key': key}, timeout=timeout, transport=transport)
 
@@ -224,6 +240,34 @@ class GeminiClient:
         except (httpx.TimeoutException, httpx.RequestError):
             raise ProviderResponseError('network') from None
         except (KeyError, IndexError, TypeError, ValueError):
+            raise ProviderResponseError('malformed') from None
+
+    def speak(self, text: str) -> bytes:
+        """Text to speech for one interview question. Returns WAV bytes; the language is read from the text."""
+        try:
+            response = self.http.post(f'models/{self.tts_model}:generateContent', timeout=SPEAK_TIMEOUT_SECONDS, json={
+                'contents': [{'role': 'user', 'parts': [{'text': text}]}],
+                'generationConfig': {'responseModalities': ['AUDIO'],
+                                     'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': self.tts_voice}}}},
+            })
+            response.raise_for_status()
+            parts = response.json().get('candidates', [])[0].get('content', {}).get('parts', [])
+            data = next(p['inlineData'] for p in parts if isinstance(p, dict) and isinstance(p.get('inlineData'), dict))
+            mime = str(data.get('mimeType', '')).lower().replace(' ', '')
+            audio = base64.b64decode(data['data'], validate=True)
+            if mime.startswith(('audio/wav', 'audio/x-wav')) and audio[:4] == b'RIFF' and audio[8:12] == b'WAVE':
+                return audio
+            if mime.startswith(('audio/l16', 'audio/pcm')):
+                rate = re.search(r'rate=(\d+)', mime)
+                return wav_from_pcm(audio, int(rate.group(1)) if rate else 24000)
+            raise ProviderResponseError('malformed', response.status_code)
+        except ProviderResponseError:
+            raise
+        except httpx.HTTPStatusError as error:
+            raise ProviderResponseError('http', error.response.status_code) from None
+        except (httpx.TimeoutException, httpx.RequestError):
+            raise ProviderResponseError('network') from None
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError, StopIteration):
             raise ProviderResponseError('malformed') from None
 
     def transcribe(self, audio: bytes, mime: str, language: str, context: dict | None = None) -> dict:

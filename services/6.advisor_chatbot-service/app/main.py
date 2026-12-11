@@ -1,10 +1,12 @@
 """Authenticated REST chat with durable claims and fail-closed source validation."""
 import asyncio
+import base64
 import logging
+import re
 import os
 import time
 import httpx
-from collections import deque
+from collections import OrderedDict, deque
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -27,6 +29,28 @@ AUDIO_TYPES = {'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav'
 MAX_AUDIO_BYTES = 2 * 1024 * 1024
 MIN_AUDIO_BYTES = 1024
 TRANSCRIPTIONS_PER_WINDOW, TRANSCRIPTION_WINDOW_SECONDS = 12, 300
+# Questions read aloud: new audio at most 20 times per 10 minutes per user; replays come from a small cache.
+SPEECHES_PER_WINDOW, SPEECH_WINDOW_SECONDS, SPEECH_CACHE_SIZE = 20, 600, 32
+MAX_SPOKEN_CHARS = 1200
+
+
+class SpeechInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    requestId: UUID
+
+
+def spoken_question(turn: dict) -> str | None:
+    """The interviewer's question of one turn as plain text to read aloud, or None if the turn asks nothing."""
+    reply = turn.get('reply') or {}
+    blocks = [b.get('text') for b in reply.get('blocks') or [] if isinstance(b, dict) and b.get('kind') == 'question']
+    text = next((t for t in reversed(blocks) if isinstance(t, str) and t.strip()), None)
+    if not text:
+        return None
+    text = re.sub(r'\s+', ' ', re.sub(r'\[\[|\]\]|[*_`#>]', '', text)).strip()[:MAX_SPOKEN_CHARS]
+    number = (reply.get('interview') or {}).get('questionNumber')
+    if isinstance(number, int) and not isinstance(number, bool):
+        text = f"{'Question' if turn.get('language') == 'en' else 'Câu hỏi'} {number}. {text}"
+    return text
 
 
 SourceId = Annotated[str, Field(min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')]
@@ -105,7 +129,9 @@ def create_app(store=None, llm=None, identity=current_user):
         if not store:
             app.state.github_store.http.timeout = httpx.Timeout(5)
         app.state.llm = llm or GeminiClient(os.environ['GEMINI_API_KEY'], os.environ['ADVISOR_MODEL'],
-                                            audio_model=os.environ.get('ADVISOR_AUDIO_MODEL') or None)
+                                            audio_model=os.environ.get('ADVISOR_AUDIO_MODEL') or None,
+                                            tts_model=os.environ.get('ADVISOR_TTS_MODEL') or None,
+                                            tts_voice=os.environ.get('ADVISOR_TTS_VOICE') or None)
         # Bound persistence independently; outer deadline does not extend a DB transaction.
         if not store:
             app.state.store.http.timeout = httpx.Timeout(3)
@@ -306,6 +332,46 @@ def create_app(store=None, llm=None, identity=current_user):
                 logger.warning('voice_save_failed status=%s code=%s', error.status, error.code)
         return {'text': text, 'language': language,
                 'voice': {'requestId': str(request_id) if request_id else None, 'metrics': metrics, 'delivery': delivery, 'saved': saved}}
+
+    speech_calls: dict[str, deque] = {}
+    speech_cache: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
+
+    @app.post('/chat/sessions/{session_id}/speech')
+    async def speech(session_id: UUID, body: SpeechInput, user: str = Depends(identity)):
+        """Read one interview question aloud (Gemini TTS). Only the owner's own question turn is spoken."""
+        page = await op(user, 'read', sessionId=str(session_id), limit=20)
+        if 'interview' not in ((page.get('session') or {}).get('context') or {}):
+            raise HTTPException(409, 'Chỉ buổi phỏng vấn mới có câu hỏi đọc thành tiếng.')
+        turn = next((t for t in page.get('turns') or [] if isinstance(t, dict) and t.get('request_id') == str(body.requestId)), None)
+        text = spoken_question(turn) if turn and turn.get('state') == 'COMPLETED' else None
+        if not text:
+            raise HTTPException(404, 'Lượt này không có câu hỏi để đọc.')
+        key = (user, str(session_id), str(body.requestId))
+        audio = speech_cache.get(key)
+        if audio is None:
+            now = time.monotonic()
+            calls = speech_calls.setdefault(user, deque())
+            while calls and now - calls[0] > SPEECH_WINDOW_SECONDS:
+                calls.popleft()
+            if len(calls) >= SPEECHES_PER_WINDOW:
+                raise HTTPException(429, 'Đã đọc quá nhiều câu hỏi trong 10 phút; câu hỏi vẫn hiện bằng chữ.')
+            calls.append(now)
+            overloads = list(OVERLOAD_BACKOFF_SECONDS[:1])
+            while True:
+                try:
+                    audio = await asyncio.to_thread(app.state.llm.speak, text)
+                    break
+                except ProviderResponseError as error:
+                    if error.status in (500, 502, 503, 504) and overloads:
+                        await asyncio.sleep(overloads.pop(0))
+                        continue
+                    logger.warning('speech_failed reason=%s status=%s', error.reason, error.status)
+                    raise HTTPException(503, 'Chưa đọc được câu hỏi bằng giọng Gemini.') from None
+            speech_cache[key] = audio
+            while len(speech_cache) > SPEECH_CACHE_SIZE:
+                speech_cache.popitem(last=False)
+        speech_cache.move_to_end(key)
+        return {'mime': 'audio/wav', 'audio': base64.b64encode(audio).decode('ascii')}
 
     @app.post('/chat/sessions/{session_id}/messages')
     async def message(session_id: UUID, body: TurnInput, user: str = Depends(identity)):

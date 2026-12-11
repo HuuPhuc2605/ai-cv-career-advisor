@@ -24,6 +24,7 @@ body và context dùng camelCase như ví dụ dưới. Lỗi dùng FastAPI {det
 | DELETE /chat/sessions/{id} | → {deleted:true}, cascade tin nhắn/ngữ cảnh |
 | POST /chat/sessions/{id}/messages | {requestId:UUID,question:string,language:vi hoặc en} → turn,200 |
 | POST /chat/sessions/{id}/transcriptions | language=vi hoặc en, requestId?:UUID, durationMs/speakingMs/pauses/longestPauseMs? (đủ cả 4); body là audio thô (audio/webm, ogg, mp4, mpeg, wav), 1 KB–2 MB → {text,language,voice:{requestId,metrics,delivery\|null,saved}},200 |
+| POST /chat/sessions/{id}/speech | {requestId:UUID} (không nhận trường khác) → {mime:'audio/wav', audio:base64},200; 404 lượt không có câu hỏi/phiên không thuộc người dùng; 409 không phải phiên interview; 429 quá 20 lần đọc mới/10 phút; 503 Gemini lỗi |
 | GET /chat/contexts | kind=cv hoặc matching,before?:id,cursorTime?:ISO timestamp cho matching → {items:[metadata]} |
 | GET /health | Tiến trình,200 |
 | GET /ready | Persistence,200 hoặc503; không kiểm quota/model |
@@ -171,3 +172,9 @@ khi chưa áp migration) thì lượt hiện không có `voice`. Bảng không c
 
 Tốc độ nói (2026-12-11): server tự nhận xét tốc độ từ số đo, không để Gemini đoán. `metrics.pace {label: slow|good|fast|too_fast, low, high}` theo khoảng dễ nghe 120–170 từ/phút (vi) hoặc 110–160 (en); `fast` là vượt tối đa 40. Khi tốc độ không ở mức vừa phải, gợi ý đầu tiên là câu có số đo, ví dụ "Bạn nói 240 từ/phút, nhanh hơn mức dễ nghe 120–170 từ/phút…". Prompt cấm model nhắc tốc độ; `check_delivery` vẫn bỏ gợi ý và mệnh đề lý do có nói về tốc độ, đổi `rushed` thành `hesitant`/`calm` nếu số đo không nhanh. Giao diện ghi đơn vị "từ/phút" (mỗi tiếng tiếng Việt tính là một từ) kèm nhãn Chậm/Vừa phải/Hơi nhanh/Quá nhanh và khoảng dễ nghe; ô tốc độ được tô màu hổ phách khi lệch khoảng. Ô điểm câu trả lời được làm lớn hơn (số điểm 1.35rem, thanh 5 nấc rộng hơn).
 
+`POST /chat/sessions/{id}/speech` (2026-12-11) đọc câu hỏi phỏng vấn thành tiếng. Server lấy block `question` của lượt
+COMPLETED có `request_id` bằng `requestId` trong 20 lượt gần nhất (qua `advisor_operation` read, nên chỉ chủ phiên đọc được),
+bỏ markdown và `[[ ]]`, thêm "Câu hỏi n." (hoặc "Question n."), tối đa 1.200 ký tự; client không gửi văn bản. Model
+`ADVISOR_TTS_MODEL` (mặc định `gemini-3.8-flash-lite-tts`), giọng `ADVISOR_TTS_VOICE` (mặc định `Kore`); PCM L16 được bọc
+WAV. Cache trong bộ nhớ 32 mục theo (user, phiên, requestId); đọc lại từ cache không tính vào giới hạn 20 lần/10 phút. Không
+lưu hay log audio.

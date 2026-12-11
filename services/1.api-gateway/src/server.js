@@ -83,7 +83,7 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
     } else if ((pathname === '/api/chat/contexts' && req.method === 'GET')
       || (pathname === '/api/chat/sessions' && ['GET', 'POST'].includes(req.method))
       || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}$/.test(pathname) && ['GET', 'DELETE'].includes(req.method))
-      || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}\/(?:messages|transcriptions)$/.test(pathname) && req.method === 'POST')) {
+      || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}\/(?:messages|transcriptions|speech)$/.test(pathname) && req.method === 'POST')) {
       port = advisorPort; path = req.url.replace(/^\/api/, '');
     } else if ((pathname === '/api/cv-builder/bootstrap' && req.method === 'GET')
       || (pathname === '/api/cv-builder/github-jobs' && req.method === 'DELETE')

@@ -11,6 +11,8 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 950 });
     await page.addInitScript(theme => { localStorage.setItem('cviva-theme', theme); }, theme);
+    // No recording in this browser: the interview room falls back to typed answers.
+    await page.addInitScript(() => { delete (window as unknown as { MediaRecorder?: unknown }).MediaRecorder; });
     let created: { context?: unknown } | null = null;
     const questions: string[] = [];
     const listModes: string[] = [];
@@ -82,7 +84,8 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await expect(page.getByRole('note', { name: /Điểm câu trả lời câu 3: 4 trên 5, Tốt/ })).toBeVisible();
     await expect(page.getByText('Tổng kết buổi phỏng vấn')).toBeVisible();
     await expect(page.locator('.advisor-interview-final .interview-chip')).toHaveText(['câu 1: 3/5', 'câu 2: 3/5', 'câu 3: 4/5']);
-    await expect(answer).toHaveAttribute('placeholder', 'Hỏi thêm về buổi phỏng vấn…');
+    await expect(page.getByLabel('Câu hỏi thêm về buổi phỏng vấn')).toHaveAttribute('placeholder', 'Hỏi thêm về buổi phỏng vấn…');
+    await expect(page.getByRole('region', { name: 'Phòng phỏng vấn' })).toHaveCount(0);
     await expect(page.getByText('Đã tổng kết', { exact: true })).toBeVisible();
     expect(listModes).toContain('interview');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

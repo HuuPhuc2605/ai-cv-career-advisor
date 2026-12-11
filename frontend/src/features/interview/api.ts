@@ -15,6 +15,23 @@ export function createInterview(id: string, title: string, sources: AgentSources
 
 /** Max recording length; ~120 s of 32 kbps opus stays far below the 2 MB gateway limit. */
 export const MAX_RECORDING_SECONDS = 120;
+/** Thinking time after a question is read; recording starts by itself when it runs out. */
+export const PREPARE_SECONDS = 60;
+
+/**
+ * The question of one interview turn as speech (Gemini TTS, WAV). The server reads the question from the turn itself,
+ * so only the owner's own questions can be spoken; no free text is sent.
+ */
+export async function speakQuestion(sessionId: string, requestId: string): Promise<Blob> {
+  const value = record(await apiClient.request(`/chat/sessions/${sessionId}/speech`, {
+    authenticated: true, gateway: true, method: 'POST', body: { requestId }, timeoutMs: 30000,
+  }));
+  if (value.mime !== 'audio/wav' || typeof value.audio !== 'string' || !value.audio) throw new ApiError('Máy chủ không trả âm thanh hợp lệ.');
+  let bytes: Uint8Array<ArrayBuffer>;
+  try { bytes = Uint8Array.from(atob(value.audio), c => c.charCodeAt(0)); }
+  catch { throw new ApiError('Máy chủ không trả âm thanh hợp lệ.'); }
+  return new Blob([bytes], { type: 'audio/wav' });
+}
 
 /**
  * Speech to text plus delivery analysis for one recorded answer. The audio goes to the advisor (and Google

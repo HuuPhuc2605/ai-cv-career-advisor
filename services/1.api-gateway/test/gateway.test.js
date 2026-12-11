@@ -21,7 +21,7 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
   try {
     for (const [method, path] of [['GET', '/chat/contexts?kind=cv'], ['POST', '/chat/sessions'],
       ['GET', '/chat/sessions'], ['GET', `/chat/sessions/${id}`], ['DELETE', `/chat/sessions/${id}`],
-      ['POST', `/chat/sessions/${id}/messages`], ['POST', `/chat/sessions/${id}/transcriptions?language=vi`], ['GET','/github/status'], ['POST','/github/link'],
+      ['POST', `/chat/sessions/${id}/messages`], ['POST', `/chat/sessions/${id}/transcriptions?language=vi`], ['POST', `/chat/sessions/${id}/speech`], ['GET','/github/status'], ['POST','/github/link'],
       ['POST','/github/callback'], ['GET','/github/repositories'], ['GET','/github/jobs'],
       ['POST','/github/jobs'], ['GET',`/github/jobs/${id}`], ['GET',`/github/jobs/${id}/status`], ['DELETE',`/github/jobs/${id}`],
       ['POST',`/github/jobs/${id}/preview`], ['POST',`/github/jobs/${id}/generate`],

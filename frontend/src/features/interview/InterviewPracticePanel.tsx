@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ClipboardList, PanelLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowUp, Mic, PanelLeft, Plus, Timer, Trash2, Volume2 } from 'lucide-react';
 import { ApiError } from '../../shared/api/client';
 import { AdvisorReply } from '../../shared/ui/AdvisorReply';
 import { AgentSourcePicker, emptyPicked } from '../../shared/ui/AgentSourcePicker';
-import { INTERVIEW_START, agentChoices, createInterview, deleteSession, listInterviews, readSession, sendMessage, transcribeAnswer } from './api';
+import { INTERVIEW_START, PREPARE_SECONDS, agentChoices, createInterview, deleteSession, listInterviews, readSession, sendMessage, speakQuestion, transcribeAnswer } from './api';
 import { AnswerScore } from './AnswerScore';
+import { InterviewStage } from './InterviewStage';
+import type { StageQuestion } from './InterviewStage';
+import { checkMicrophone } from './useRecorder';
 import { VoiceFeedback } from './VoiceFeedback';
-import { VoiceRecorder } from './VoiceRecorder';
 import type { AgentChoices, ChatSession, ChatTurn, PickKind, VoiceAnswer } from './api';
 
 type Body = { requestId: string; question: string; language: 'vi' | 'en' };
 const noChoices: AgentChoices = { choices: { cv: [], matching: [], github: [] }, githubUnusable: 0 };
 const focusLabel = { applied: 'Ứng dụng trong dự án', concept: 'Kiến thức công nghệ' } as const;
+
+/** The question a completed, not-final interview turn asks, if any: what the interview room works on. */
+function openQuestion(turn: ChatTurn | undefined): StageQuestion | null {
+  const interview = turn?.reply?.interview;
+  if (!turn || turn.state !== 'COMPLETED' || !interview || interview.final) return null;
+  const text = [...(turn.reply?.blocks ?? [])].reverse().find(block => block.kind === 'question' && block.text.trim())?.text;
+  return text ? { requestId: turn.request_id, text, number: interview.questionNumber, total: interview.total,
+    focus: interview.focus ? focusLabel[interview.focus] : null, language: turn.language } : null;
+}
 
 /**
  * "Luyện tập phỏng vấn": mock interviews on the candidate's CV and real repositories. The server plans
@@ -34,9 +45,11 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
   const [moreTurns, setMoreTurns] = useState(false);
   const [pending, setPending] = useState<Body | null>(null);
   const creation = useRef<string | null>(null);
-  // A recorded answer is analysed before it is sent; its requestId links the analysis to the answer turn.
-  const draftRequest = useRef<string | null>(null);
   const [voices, setVoices] = useState<Record<string, VoiceAnswer>>({});
+  // null until asked; '' when the microphone works, otherwise why answers are typed instead.
+  const [micProblem, setMicProblem] = useState<string | null>(null);
+  // A question that arrived while the candidate is here is read aloud at once; an opened old one waits for a click.
+  const [autoFor, setAutoFor] = useState<string | null>(null);
   const alive = useRef(true);
   const loaded = useRef(false);
   const scrollArea = useRef<HTMLDivElement>(null);
@@ -70,7 +83,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
   async function open(session: ChatSession) {
     await run(async () => {
       const value = await readSession(session.id);
-      if (alive.current) { draftRequest.current = null; setSelected(value.session); setTurns(value.turns); setPending(null); setAnswer(''); setMoreTurns(value.turns.length === 20); }
+      if (alive.current) { setSelected(value.session); setTurns(value.turns); setPending(null); setAnswer(''); setMoreTurns(value.turns.length === 20); }
     });
   }
   async function send(body: Body) {
@@ -97,8 +110,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
       try {
         const turn = await sendMessage(current.id, body);
         if (alive.current) {
-          setTurns(old => [...old.filter(t => t.request_id !== turn.request_id), turn]); setPending(null); setAnswer('');
-          if (draftRequest.current === body.requestId) draftRequest.current = null;
+          setTurns(old => [...old.filter(t => t.request_id !== turn.request_id), turn]); setPending(null); setAnswer(''); setAutoFor(turn.request_id);
         }
       } catch (e) {
         // The server may have finished even if the HTTP reply was lost; keep the same requestId for retry.
@@ -107,7 +119,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
           if (alive.current) {
             setTurns(value.turns); setMoreTurns(value.turns.length === 20);
             if (value.turns.some(t => t.request_id === body.requestId && t.state === 'COMPLETED')) {
-              setPending(null); setAnswer(''); if (draftRequest.current === body.requestId) draftRequest.current = null; return;
+              setPending(null); setAnswer(''); return;
             }
           }
         } catch { /* The original failure remains visible. */ }
@@ -122,7 +134,6 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
     setPicked(old => ({ ...old, [group]: old[group].includes(id) ? old[group].filter(v => v !== id) : [...old[group], id] }));
   }
   function newInterview() {
-    draftRequest.current = null;
     setSelected(null); setTurns([]); setPending(null); setAnswer(''); setTitle(''); setError('');
     setMoreTurns(false); creation.current = null; setHistoryOpen(false);
   }
@@ -137,7 +148,9 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
     const question = turn.reply?.interview?.answeredQuestion;
     return delivery && question != null ? [`câu ${question}: ${delivery.fluency}/5`] : [];
   });
-  const answerBody = () => ({ requestId: draftRequest.current ?? crypto.randomUUID(), question: answer.trim(), language: latest?.language || 'vi' });
+  const question = finished ? null : openQuestion(latest);
+  async function microphone() { const problem = await checkMicrophone(); if (alive.current) setMicProblem(problem); return problem; }
+  const answerBody = () => ({ requestId: crypto.randomUUID(), question: answer.trim(), language: latest?.language || 'vi' });
   const canStart = !busy && !pending && !selected && picked.cv.length > 0;
   const canSend = !busy && !pending && !running && Boolean(selected) && Boolean(answer.trim());
   const progress = !selected ? 'Thiết lập buổi phỏng vấn' : finished ? 'Đã tổng kết'
@@ -166,10 +179,16 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
       <div className="advisor-conversation" aria-busy={busy}>
         <div className="advisor-messages" ref={scrollArea} aria-live="polite" role="log" aria-label="Nội dung phỏng vấn">
           {!selected && !pending && <div className="interview-setup">
-            <span className="advisor-welcome-mark"><ClipboardList size={26} /></span>
-            <h2>Luyện tập phỏng vấn kỹ thuật</h2>
-            <p>Agent đọc CV (bắt buộc), repo GitHub và kết quả đối chiếu nếu bạn chọn, rồi hỏi từng câu về công nghệ trong CV và dự án thật của bạn. Bạn có thể gõ hoặc nói câu trả lời. Mỗi câu trả lời được chấm trên thang 1–5 kèm gợi ý; cuối buổi có tổng kết.</p>
-            <div className="advisor-form">
+            <div className="interview-setup-intro">
+              <h2>Luyện tập phỏng vấn kỹ thuật</h2>
+              <p>Agent đọc CV của bạn, repo GitHub và kết quả đối chiếu nếu bạn chọn, rồi hỏi về công nghệ và dự án thật trong đó, từng câu một.</p>
+              <ol className="interview-steps">
+                <li><Volume2 size={20} aria-hidden="true" /><strong>AI đọc câu hỏi</strong><span>Câu hỏi được đọc thành tiếng và hiện bằng chữ.</span></li>
+                <li><Timer size={20} aria-hidden="true" /><strong>{PREPARE_SECONDS / 60} phút chuẩn bị</strong><span>Hết giờ, micro tự bật. Sẵn sàng sớm thì trả lời ngay.</span></li>
+                <li><Mic size={20} aria-hidden="true" /><strong>Trả lời bằng giọng nói</strong><span>Dừng ghi là câu trả lời được gửi; điểm 1–5 và nhận xét cách nói hiện ngay dưới câu trả lời.</span></li>
+              </ol>
+            </div>
+            <div className="advisor-form interview-setup-form">
               <label htmlFor="interview-title">Tên buổi phỏng vấn (tùy chọn)</label>
               <input id="interview-title" value={title} maxLength={120} disabled={busy} onChange={e => { setTitle(e.target.value); creation.current = null; }} />
               <label htmlFor="interview-count">Số câu hỏi</label>
@@ -178,7 +197,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
               <div className="advisor-agent-sources"><AgentSourcePicker data={data} picked={picked} disabled={busy} onToggle={toggle} /></div>
               <p className="caption">Agent chỉ đọc các nguồn đã chọn và gửi phần liên quan cho Google Gemini. Không thể thêm nguồn sau khi bắt đầu.</p>
               <button type="button" className="button primary" disabled={!canStart}
-                onClick={() => void send({ requestId: crypto.randomUUID(), question: INTERVIEW_START, language: 'vi' })}>
+                onClick={() => void microphone().then(() => send({ requestId: crypto.randomUUID(), question: INTERVIEW_START, language: 'vi' }))}>
                 {picked.cv.length ? 'Bắt đầu phỏng vấn' : 'Chọn ít nhất 1 CV để bắt đầu'}</button>
             </div>
           </div>}
@@ -213,23 +232,23 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
             const body = pending ?? (latest ? { requestId: latest.request_id, question: latest.question, language: latest.language } : null);
             if (body) void send(body);
           }}>Thử lại cùng lượt</button>}
-          <VoiceRecorder disabled={busy || !!pending || running}
-            transcribe={async (audio, metrics) => {
-              const requestId = draftRequest.current ??= crypto.randomUUID();
-              const result = await transcribeAnswer(selected.id, audio, latest?.language || 'vi', requestId, metrics);
+          {question && !pending && !running && <InterviewStage key={question.requestId} question={question} autoStart={autoFor === question.requestId}
+            micProblem={micProblem} checkMic={microphone} speak={() => speakQuestion(selected.id, question.requestId)}
+            transcribe={async (audio, metrics, requestId) => {
+              const result = await transcribeAnswer(selected.id, audio, question.language, requestId, metrics);
               const voice = result.voice;
               if (voice && alive.current) setVoices(old => ({ ...old, [requestId]: voice }));
               return result.text;
             }}
-            onText={text => { setAnswer(old => (old.trim() ? `${old.trim()} ${text}` : text).slice(0, 4000)); input.current?.focus(); }} />
-          <form className="advisor-composer" onSubmit={e => { e.preventDefault(); if (canSend) void send(answerBody()); }}>
-            <label className="sr-only" htmlFor="interview-answer">Câu trả lời của bạn</label>
-            <textarea ref={input} id="interview-answer" value={answer} maxLength={4000} disabled={busy || !!pending || running} onChange={e => setAnswer(e.target.value)} rows={2}
-              placeholder={finished ? 'Hỏi thêm về buổi phỏng vấn…' : 'Nhập câu trả lời của bạn…'} onKeyDown={e => {
+            onAnswer={body => void send(body)} />}
+          {finished && <form className="advisor-composer" onSubmit={e => { e.preventDefault(); if (canSend) void send(answerBody()); }}>
+            <label className="sr-only" htmlFor="interview-followup">Câu hỏi thêm về buổi phỏng vấn</label>
+            <textarea ref={input} id="interview-followup" value={answer} maxLength={4000} disabled={busy || !!pending || running} onChange={e => setAnswer(e.target.value)} rows={2}
+              placeholder="Hỏi thêm về buổi phỏng vấn…" onKeyDown={e => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) void send(answerBody()); }
               }} />
-            <button type="submit" className="advisor-send" aria-label="Gửi câu trả lời" disabled={!canSend}><ArrowUp size={20} /></button>
-          </form>
+            <button type="submit" className="advisor-send" aria-label="Gửi câu hỏi" disabled={!canSend}><ArrowUp size={20} /></button>
+          </form>}
           <p className="advisor-footnote">Điểm và nhận xét do AI tạo để luyện tập, không phải kết quả tuyển dụng.</p>
         </div>}
         {!selected && error && <p className="match-error" role="alert">{error}</p>}

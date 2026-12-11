@@ -442,3 +442,18 @@ trình bày": "Điểm câu k", thanh 5 nấc, "x/5" và chữ đánh giá theo 
 4 Tốt, 5 Xuất sắc); vùng `role="note"` có nhãn đầy đủ cho trình đọc màn hình. Frontend không tính điểm. Tổng kết hiện điểm
 từng câu dạng chip. Khi ghi âm, biểu tượng micro có vòng phồng theo mức âm (`--level`) và dải 24 vạch sóng lấy từ RMS
 micro thật (cùng bộ đo ngắt quãng); reduced motion tắt hiệu ứng chuyển tiếp nhưng vạch vẫn phản ánh mức âm.
+
+## Phòng phỏng vấn bằng giọng nói — 2026-12-11
+
+Trong lúc phỏng vấn không còn ô chat: `features/interview/InterviewStage.tsx` (vùng "Phòng phỏng vấn") điều khiển từng câu
+hỏi. Câu hỏi được đọc bằng Gemini TTS (`speakQuestion`, `questionVoice.ts`; lỗi thì dùng giọng trình duyệt cùng ngôn ngữ,
+không có thì chỉ hiện chữ), sau đó đếm ngược `PREPARE_SECONDS` = 60 s và tự bật ghi âm (`useRecorder.ts`, thay
+`VoiceRecorder.tsx`; mỗi lượt ghi tự giải phóng micro/meter của chính nó). Dừng ghi là chép lời rồi gửi ngay với requestId
+của bản ghi. Nút chính là một vòng tròn 104 px (84 px trên điện thoại) có nhãn chữ bên dưới: "Nghe câu hỏi và bắt đầu" →
+"Trả lời ngay" (vòng tiến trình chuẩn bị) → "Dừng và gửi câu trả lời" (nền `--danger-bg`, viền nở theo mức âm, sóng 24
+vạch) → "Đang chép lời…"; hành động phụ là nút plain 44 px ("Nghe lại câu hỏi", "Bỏ qua phần đọc", "Ghi âm lại từ đầu",
+"Gõ câu trả lời"). Thiếu micro hoặc bị từ chối thì chuyển sang ô gõ trong phòng phỏng vấn. Ô chat chỉ quay lại sau tổng kết
+(nhãn "Câu hỏi thêm về buổi phỏng vấn"). Màn thiết lập: tiêu đề serif, ba bước (đọc câu hỏi, 1 phút chuẩn bị, trả lời bằng
+giọng nói) bên trái và form bên phải từ 1100 px, xếp chồng trên màn hẹp. Màu chỉ từ token `theme.css`; reduced motion tắt
+nhịp thở và chuyển tiếp. E2E `interview-voice.spec.ts` giả lập micro, phát âm thanh, giọng trình duyệt và đồng hồ.
+

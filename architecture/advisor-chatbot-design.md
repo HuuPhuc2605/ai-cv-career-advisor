@@ -171,6 +171,24 @@ cho bước trả lời cuối (schema Advice + `validate_reply`, chỉ dẫn kh
 (lease 40 s), chat thường giữ 18 s. `reply.steps` lưu tool/alias/nhãn/số đoạn, UI hiện "Các bước agent đã làm".
 Không ghi dữ liệu, không web, không sửa CV. Người dùng phải áp migration lên Supabase trước khi dùng phiên agent.
 
+## Phòng phỏng vấn: AI đọc câu hỏi, 1 phút chuẩn bị, tự ghi âm và tự gửi, 2026-12-11
+
+Người dùng yêu cầu thiết kế lại trang phỏng vấn (theo nguyên tắc taste-skill áp cho màn hình ứng dụng), AI tự đọc câu hỏi
+khi bấm bắt đầu, cho 1 phút chuẩn bị rồi ghi âm ngay sau đó, phóng to biểu tượng micro và tắt ô chat khi phỏng vấn. Đã chốt:
+giọng đọc là Gemini TTS (dự phòng giọng trình duyệt cùng ngôn ngữ, không có thì chỉ hiện chữ); dừng ghi là tự gửi câu trả lời,
+không có bước sửa bản chép lời. Endpoint mới `POST /chat/sessions/{id}/speech {requestId}`: server tự đọc block `question`
+của lượt COMPLETED cùng requestId trong phiên interview của chính chủ (không nhận văn bản tự do), bỏ markdown/`[[ ]]`, thêm
+"Câu hỏi n."; gọi `GeminiClient.speak` (`ADVISOR_TTS_MODEL`, mặc định `gemini-3.8-flash-lite-tts`, khoảng 3 s cho câu 10 s
+theo probe thật; `ADVISOR_TTS_VOICE` mặc định `Kore`; PCM L16 được bọc WAV), trả `{mime:'audio/wav', audio: base64}`. Cache
+trong bộ nhớ 32 câu theo (user, phiên, requestId), tối đa 20 lần đọc mới mỗi 10 phút mỗi người, 5xx thử lại một lần, lỗi
+thì 503 để trình duyệt dùng giọng dự phòng. Không lưu audio, không migration. Gateway thêm route `speech` (giới hạn 64 KB).
+Frontend: `InterviewStage` thay ô chat trong lúc phỏng vấn (ô chat chỉ quay lại sau tổng kết để hỏi thêm). Các bước: đọc
+câu hỏi → đếm ngược 60 s (vòng tiến trình quanh nút micro 104 px; "Trả lời ngay", "Nghe lại câu hỏi") → tự bật ghi âm (tối
+đa 2 phút, sóng âm, "Dừng và gửi câu trả lời", "Ghi âm lại từ đầu") → chép lời rồi tự gửi với requestId của bản ghi. Câu
+hỏi đến trong lúc người dùng đang ở màn hình thì tự đọc; mở lại buổi cũ thì chờ bấm "Nghe câu hỏi và bắt đầu". Quyền micro
+được hỏi ngay khi bấm "Bắt đầu phỏng vấn"; bị từ chối hoặc trình duyệt không hỗ trợ thì chuyển sang gõ câu trả lời. Chép lời
+lỗi thì không gửi gì, cho "Ghi âm lại" hoặc "Gõ câu trả lời". Màn thiết lập chia hai cột: ba bước của buổi phỏng vấn và form.
+
 ## Phân tích cách trình bày câu trả lời bằng giọng nói (đợt 3 của kế hoạch giọng nói), 2026-12-11
 
 Cùng một lần gọi `GeminiClient.transcribe` (model `ADVISOR_AUDIO_MODEL`, để trống thì dùng `ADVISOR_MODEL`) trả `text`
