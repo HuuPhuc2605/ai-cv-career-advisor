@@ -3,7 +3,8 @@ import { ArrowUp, CheckCircle2, ClipboardList, PanelLeft, Plus, Trash2 } from 'l
 import { ApiError } from '../../shared/api/client';
 import { AdvisorReply } from '../../shared/ui/AdvisorReply';
 import { AgentSourcePicker, emptyPicked } from '../../shared/ui/AgentSourcePicker';
-import { INTERVIEW_START, agentChoices, createInterview, deleteSession, listInterviews, readSession, sendMessage } from './api';
+import { INTERVIEW_START, agentChoices, createInterview, deleteSession, listInterviews, readSession, sendMessage, transcribeAnswer } from './api';
+import { VoiceRecorder } from './VoiceRecorder';
 import type { AgentChoices, ChatSession, ChatTurn, PickKind } from './api';
 
 type Body = { requestId: string; question: string; language: 'vi' | 'en' };
@@ -150,7 +151,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
           {!selected && !pending && <div className="interview-setup">
             <span className="advisor-welcome-mark"><ClipboardList size={26} /></span>
             <h2>Luyện tập phỏng vấn kỹ thuật</h2>
-            <p>Agent đọc CV (bắt buộc), repo GitHub và kết quả đối chiếu nếu bạn chọn, rồi hỏi từng câu về công nghệ trong CV và dự án thật của bạn. Mỗi câu trả lời được chấm trên thang 1–5 kèm gợi ý; cuối buổi có tổng kết.</p>
+            <p>Agent đọc CV (bắt buộc), repo GitHub và kết quả đối chiếu nếu bạn chọn, rồi hỏi từng câu về công nghệ trong CV và dự án thật của bạn. Bạn có thể gõ hoặc nói câu trả lời. Mỗi câu trả lời được chấm trên thang 1–5 kèm gợi ý; cuối buổi có tổng kết.</p>
             <div className="advisor-form">
               <label htmlFor="interview-title">Tên buổi phỏng vấn (tùy chọn)</label>
               <input id="interview-title" value={title} maxLength={120} disabled={busy} onChange={e => { setTitle(e.target.value); creation.current = null; }} />
@@ -193,6 +194,9 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
             const body = pending ?? (latest ? { requestId: latest.request_id, question: latest.question, language: latest.language } : null);
             if (body) void send(body);
           }}>Thử lại cùng lượt</button>}
+          <VoiceRecorder disabled={busy || !!pending || running}
+            transcribe={audio => transcribeAnswer(selected.id, audio, latest?.language || 'vi')}
+            onText={text => { setAnswer(old => (old.trim() ? `${old.trim()} ${text}` : text).slice(0, 4000)); input.current?.focus(); }} />
           <form className="advisor-composer" onSubmit={e => { e.preventDefault(); if (canSend) void send({ requestId: crypto.randomUUID(), question: answer.trim(), language: latest?.language || 'vi' }); }}>
             <label className="sr-only" htmlFor="interview-answer">Câu trả lời của bạn</label>
             <textarea ref={input} id="interview-answer" value={answer} maxLength={4000} disabled={busy || !!pending || running} onChange={e => setAnswer(e.target.value)} rows={2}

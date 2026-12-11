@@ -83,7 +83,7 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
     } else if ((pathname === '/api/chat/contexts' && req.method === 'GET')
       || (pathname === '/api/chat/sessions' && ['GET', 'POST'].includes(req.method))
       || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}$/.test(pathname) && ['GET', 'DELETE'].includes(req.method))
-      || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}\/messages$/.test(pathname) && req.method === 'POST')) {
+      || (/^\/api\/chat\/sessions\/[0-9a-f-]{36}\/(?:messages|transcriptions)$/.test(pathname) && req.method === 'POST')) {
       port = advisorPort; path = req.url.replace(/^\/api/, '');
     } else if ((pathname === '/api/cv-builder/bootstrap' && req.method === 'GET')
       || (pathname === '/api/cv-builder/github-jobs' && req.method === 'DELETE')
@@ -125,7 +125,9 @@ export function createGateway({ userPort = 3001, parserPort = 8001, workflowPort
       }
     }
     const limit = pathname === '/api/documents' ? 10 * 1024 * 1024
-      : /^\/api\/documents\/[A-Za-z0-9_-]+\/revisions$/.test(pathname) ? 1024 * 1024 : 64 * 1024;
+      : /^\/api\/documents\/[A-Za-z0-9_-]+\/revisions$/.test(pathname) ? 1024 * 1024
+      // Recorded interview answers (<= 120 s of opus audio) are streamed to the advisor for transcription.
+      : /^\/api\/chat\/sessions\/[0-9a-f-]{36}\/transcriptions$/.test(pathname) ? 2 * 1024 * 1024 : 64 * 1024;
     if (Number(req.headers['content-length']) > limit) return fail(413, 'Tệp hoặc yêu cầu quá lớn.', 'VALIDATION_BODY_TOO_LARGE');
     const jsonBody = contractGroup(pathname) && req.method !== 'GET' && req.method !== 'HEAD'
       && String(req.headers['content-type'] || '').toLowerCase().includes('application/json');

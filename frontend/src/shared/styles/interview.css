@@ -8,3 +8,14 @@
 .interview-setup > p { text-align: center; font-size: .85rem; color: var(--muted); line-height: 1.6; margin: 0 0 18px; }
 .interview-setup .advisor-form { font-size: .85rem; }
 .interview-setup .advisor-form > .button.primary { margin-top: 6px; align-self: flex-start; }
+/* Voice answers (VoiceRecorder): one row above the composer. */
+.interview-voice { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 8px; font-size: .85rem; }
+.interview-voice .button { display: inline-flex; gap: 6px; align-items: center; }
+.interview-voice > .caption { flex: 1 1 220px; color: var(--muted); }
+.interview-voice > .match-error { flex-basis: 100%; margin: 0; }
+.interview-voice-live { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.interview-voice-live > span { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: interview-pulse 1.2s ease-in-out infinite; }
+.interview-voice-live .spin { animation: interview-spin 1s linear infinite; }
+@keyframes interview-pulse { 50% { opacity: .35; } }
+@keyframes interview-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .interview-voice-live > span, .interview-voice-live .spin { animation: none; } }

@@ -106,7 +106,8 @@ GET /api/documents, /api/documents/{id}/extractions, /api/documents/{id}/extract
 ## Advisor REST — 2026-10-17
 
 Allowlist /api/chat/contexts GET; /api/chat/sessions GET/POST;
-/api/chat/sessions/{UUID} GET/DELETE; /api/chat/sessions/{UUID}/messages POST.
+/api/chat/sessions/{UUID} GET/DELETE; /api/chat/sessions/{UUID}/messages POST;
+/api/chat/sessions/{UUID}/transcriptions POST (audio thô, giới hạn riêng 2 MB, 2026-12-11).
 Upstream ADVISOR_SERVICE_HOST/PORT (mặc định127.0.0.1:8003), giữ Bearer JWT,
 Origin, no-store và body limit64KB. Không expose RPC/admin/WebSocket.
 Xem hợp đồng Service6 v1, không nhận host hoặc userId định tuyến từ client.

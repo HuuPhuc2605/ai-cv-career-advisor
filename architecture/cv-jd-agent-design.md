@@ -721,6 +721,18 @@ Ngắt liên kết (giữ lịch sử) và Ngắt và xóa dữ liệu GitHub (`
 Chat ngữ cảnh `github` cũ không còn lối tạo mới từ UI (phiên cũ vẫn mở được); agent tư vấn thay thế.
 Backend GitHub API không đổi.
 
+## Trả lời phỏng vấn bằng giọng nói (đợt 2 của kế hoạch giọng nói), 2026-12-11
+
+Trong buổi phỏng vấn, nút "Trả lời bằng giọng nói" (`features/interview/VoiceRecorder.tsx`) xin quyền micro khi bấm,
+ghi bằng MediaRecorder (webm/opus, dự phòng ogg/mp4, 32 kbps, tối đa 2 phút, có đồng hồ, "Dừng và chép lời", "Hủy"), tắt
+micro ngay khi dừng. Audio gửi thô tới `POST /api/chat/sessions/{id}/transcriptions?language=` (Gateway giới hạn riêng 2 MB,
+các route chat khác giữ 64 KB). Advisor kiểm MIME/kích thước/chủ phiên/phiên interview/12 lần mỗi 5 phút, gửi inline
+cho Gemini (`GeminiClient.transcribe`, `ADVISOR_MODEL` flash-lite đủ dùng theo probe thật; không tự chạy Whisper, không
+GPU), không lưu hay log audio, trả `{text}`. Bản chép lời chèn vào ô trả lời để người dùng sửa rồi gửi qua `messages`
+như câu gõ, nên chấm điểm và dữ liệu lưu không đổi; không có migration. Dòng đồng ý: "Ghi âm được gửi Google Gemini để
+chép lời, không được lưu." Lỗi micro (bị từ chối/không có/đang bận), quá tải và lời trống có thông báo riêng; lỗi không
+xóa chữ đã gõ. Đợt 3 (chỉ số trôi chảy, giọng điệu, gợi ý, migration `advisor_voice_answers`) chưa làm.
+
 ## "Luyện tập phỏng vấn" thành chức năng riêng (đợt 1 của kế hoạch giọng nói), 2026-12-11
 
 Người dùng yêu cầu tách phỏng vấn thử thành mục menu riêng, đợt 2 thêm speech-to-text, đợt 3 phân tích hành văn/giọng

@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createGateway } from '../src/server.js';
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+// The gateway answers 413 before reading an oversized body, so the upload itself may be reset.
+const rejectedStatus = (url, headers, size) => new Promise((resolve, reject) => {
+  const req = http.request(url, { method: 'POST', headers: { ...headers, 'Content-Length': size } }, res => { res.resume(); resolve(res.statusCode); });
+  req.on('error', reject);
+  req.end(Buffer.alloc(size));
+});
 const close = (server) => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); });
 
 test('advisor routes use fixed authenticated upstream with bounded allowlist', async () => {
@@ -15,7 +21,7 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
   try {
     for (const [method, path] of [['GET', '/chat/contexts?kind=cv'], ['POST', '/chat/sessions'],
       ['GET', '/chat/sessions'], ['GET', `/chat/sessions/${id}`], ['DELETE', `/chat/sessions/${id}`],
-      ['POST', `/chat/sessions/${id}/messages`], ['GET','/github/status'], ['POST','/github/link'],
+      ['POST', `/chat/sessions/${id}/messages`], ['POST', `/chat/sessions/${id}/transcriptions?language=vi`], ['GET','/github/status'], ['POST','/github/link'],
       ['POST','/github/callback'], ['GET','/github/repositories'], ['GET','/github/jobs'],
       ['POST','/github/jobs'], ['GET',`/github/jobs/${id}`], ['GET',`/github/jobs/${id}/status`], ['DELETE',`/github/jobs/${id}`],
       ['POST',`/github/jobs/${id}/preview`], ['POST',`/github/jobs/${id}/generate`],
@@ -29,6 +35,13 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
     assert.equal((await fetch(base + '/api/github/admin',{headers})).status,404);
     assert.equal((await fetch(base + '/api/github/callback',{headers})).status,404);
     assert.equal((await fetch(base + `/api/chat/sessions/${id}`, { method: 'PUT', headers })).status, 404);
+    assert.equal((await fetch(base + `/api/chat/sessions/${id}/transcriptions`, { headers })).status, 404);
+    // Recorded answers may reach 2 MB; anything larger stops at the gateway.
+    const audio = { ...headers, 'Content-Type': 'audio/webm' };
+    const url = base + `/api/chat/sessions/${id}/transcriptions?language=vi`;
+    assert.equal((await fetch(url, { method: 'POST', headers: audio, body: new Uint8Array(1536 * 1024) })).status, 200);
+    assert.equal(await rejectedStatus(url, audio, 2 * 1024 * 1024 + 1), 413);
+    assert.equal(await rejectedStatus(base + `/api/chat/sessions/${id}/messages`, audio, 65 * 1024), 413);
   } finally { await close(gateway); await close(backend); }
 });
 

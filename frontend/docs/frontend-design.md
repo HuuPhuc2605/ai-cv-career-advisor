@@ -411,3 +411,13 @@ màn thiết lập (tên, 3–10 câu, CV bắt buộc + GitHub/đối chiếu t
 "Câu hỏi x/N · Ứng dụng trong dự án | Kiến thức công nghệ" (theo `interview.focus` server gán), điểm từng câu và tổng kết do server chấm; thanh tiêu đề hiện tiến độ. Panel gắn khi mở lần đầu rồi giữ ẩn
 để không mất buổi đang làm; bong bóng chat ẩn trên màn này. API tư vấn dùng chung ở `shared/api/advisor.ts`
 (`listSessions(mode)`), phần hiển thị câu trả lời ở `shared/ui/AdvisorReply`. E2E `e2e/interview.spec.ts`.
+
+## Trả lời phỏng vấn bằng giọng nói — 2026-12-11
+
+`features/interview/VoiceRecorder.tsx` nằm trên ô trả lời: "Trả lời bằng giọng nói" → "Đang ghi âm m:ss / 2:00",
+"Dừng và chép lời", "Hủy" → "Đang chép lời…". Gọi `transcribeAnswer` (`features/interview/api.ts`, client chung, Blob +
+Content-Type audio) rồi nối bản chép lời vào ô trả lời để sửa trước khi gửi; không tự gửi. Micro chỉ mở khi bấm và tắt khi
+dừng/hủy/unmount; trình duyệt không hỗ trợ thì hiện dòng gợi ý gõ câu trả lời. Kiểu trong `interview.css` (chấm đỏ dùng
+`--red`, tắt hiệu ứng khi reduced motion). E2E `e2e/interview-voice.spec.ts` giả lập getUserMedia/MediaRecorder bằng byte
+tổng hợp: ghi, sửa, gửi (1440/390), hủy không gửi, lỗi 503 giữ chữ đã gõ, micro bị từ chối.
+

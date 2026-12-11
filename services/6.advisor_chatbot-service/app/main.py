@@ -4,6 +4,7 @@ import logging
 import os
 import time
 import httpx
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -18,6 +19,13 @@ from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, InterviewAdvice,
 from app.agent import final_payload, gather_sources, prune_citations, public_steps
 from app.agent_tools import AgentTools
 from app.correlation import correlation_middleware
+
+
+# Recorded interview answers: MediaRecorder formats from Chromium/Firefox (webm/ogg opus) and Safari (mp4).
+AUDIO_TYPES = {'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav'}
+MAX_AUDIO_BYTES = 2 * 1024 * 1024
+MIN_AUDIO_BYTES = 1024
+TRANSCRIPTIONS_PER_WINDOW, TRANSCRIPTION_WINDOW_SECONDS = 12, 300
 
 
 SourceId = Annotated[str, Field(min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')]
@@ -194,6 +202,60 @@ def create_app(store=None, llm=None, identity=current_user):
     @app.delete('/chat/sessions/{session_id}')
     async def delete(session_id: UUID, user: str = Depends(identity)):
         return await op(user, 'delete', sessionId=str(session_id))
+
+    transcription_calls: dict[str, deque] = {}
+
+    def allow_transcription(user: str) -> bool:
+        now = time.monotonic()
+        calls = transcription_calls.setdefault(user, deque())
+        while calls and now - calls[0] > TRANSCRIPTION_WINDOW_SECONDS:
+            calls.popleft()
+        if len(calls) >= TRANSCRIPTIONS_PER_WINDOW:
+            return False
+        calls.append(now)
+        return True
+
+    @app.post('/chat/sessions/{session_id}/transcriptions')
+    async def transcription(session_id: UUID, request: Request, user: str = Depends(identity),
+                            language: Literal['vi', 'en'] = 'vi'):
+        """Speech to text for one recorded interview answer. Audio stays in memory: never stored or logged."""
+        mime = request.headers.get('content-type', '').split(';')[0].strip().lower()
+        if mime not in AUDIO_TYPES:
+            raise HTTPException(415, 'Định dạng ghi âm chưa được hỗ trợ.')
+        declared = request.headers.get('content-length', '')
+        if declared.isdigit() and int(declared) > MAX_AUDIO_BYTES:
+            raise HTTPException(413, 'Bản ghi âm vượt quá 2 MB (tối đa khoảng 2 phút).')
+        audio = bytearray()
+        async for chunk in request.stream():
+            audio.extend(chunk)
+            if len(audio) > MAX_AUDIO_BYTES:
+                raise HTTPException(413, 'Bản ghi âm vượt quá 2 MB (tối đa khoảng 2 phút).')
+        if len(audio) < MIN_AUDIO_BYTES:
+            raise HTTPException(422, 'Bản ghi âm quá ngắn.')
+        page = await op(user, 'read', sessionId=str(session_id), limit=1)
+        if 'interview' not in ((page.get('session') or {}).get('context') or {}):
+            raise HTTPException(409, 'Chỉ buổi phỏng vấn mới nhận câu trả lời bằng giọng nói.')
+        if not allow_transcription(user):
+            raise HTTPException(429, 'Bạn đã chép lời quá nhiều lần trong 5 phút. Hãy thử lại sau ít phút.')
+        overloads = list(OVERLOAD_BACKOFF_SECONDS)
+        while True:
+            try:
+                text = await asyncio.to_thread(app.state.llm.transcribe, bytes(audio), mime, language)
+                break
+            except ProviderResponseError as error:
+                if error.status in (500, 502, 503, 504) and overloads:
+                    logger.warning('transcription_provider_retry status=%s', error.status)
+                    await asyncio.sleep(overloads.pop(0))
+                    continue
+                logger.warning('transcription_failed reason=%s status=%s bytes=%s', error.reason, error.status, len(audio))
+                if error.status == 429:
+                    raise HTTPException(503, 'Dịch vụ chép lời đang hết hạn mức Gemini. Hãy thử lại sau hoặc gõ câu trả lời.') from None
+                if error.status in (500, 502, 503, 504):
+                    raise HTTPException(503, 'Gemini đang quá tải nên chưa chép lời được. Hãy thử lại sau ít phút hoặc gõ câu trả lời.') from None
+                raise HTTPException(503, 'Chưa chép lời được bản ghi âm. Hãy thử lại hoặc gõ câu trả lời.') from None
+        if not text:
+            raise HTTPException(422, 'Không nghe rõ lời nói trong bản ghi. Hãy nói gần micro hơn rồi ghi lại.')
+        return {'text': text[:4000], 'language': language}
 
     @app.post('/chat/sessions/{session_id}/messages')
     async def message(session_id: UUID, body: TurnInput, user: str = Depends(identity)):
