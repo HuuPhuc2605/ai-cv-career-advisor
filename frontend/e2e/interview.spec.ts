@@ -39,7 +39,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
           : last ? [{ kind: 'advice', text: 'Tổng kết: bạn giải thích rõ vai trò cache; cần luyện thêm về TTL.', citations: [] }]
           : [{ kind: 'advice', text: 'Bạn nêu đúng ý giảm tải DB, còn thiếu chiến lược làm mới cache.', citations: [] },
             { kind: 'question', text: questions.length === 2 ? q2 : 'Bạn kiểm thử phần cache này ra sao?', citations: [] }];
-        const interview = first ? { step: 'ask', total: 3, final: false, questionNumber: 1, answeredQuestion: null, score: null }
+        const interview = first ? { step: 'ask', total: 3, final: false, questionNumber: 1, answeredQuestion: null, score: null, focus: 'applied' }
           : last ? { step: 'evaluate_and_finish', total: 3, final: true, questionNumber: null, answeredQuestion: 3, score: 4 }
           : { step: 'evaluate_and_ask', total: 3, final: false, questionNumber: questions.length, answeredQuestion: questions.length - 1, score: 3 };
         return route.fulfill({ json: { id: questions.length, request_id: body.requestId, question: body.question, language: body.language,
@@ -64,7 +64,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     expect((created as unknown as { context: unknown }).context).toEqual({ kind: 'agent', interview: { questionCount: 3 },
       sources: { cvRevisionIds: ['rev-1'], taskIds: [], githubJobIds: ['job-1'] } });
     expect(questions[0]).toBe('Bắt đầu phỏng vấn thử');
-    await expect(page.locator('.advisor-interview-question')).toHaveText('Câu hỏi 1/3');
+    await expect(page.locator('.advisor-interview-question')).toHaveText('Câu hỏi 1/3 · Ứng dụng trong dự án');
     await expect(page.locator('.advisor-toolbar-title span').filter({ hasText: 'Câu hỏi 1/3' })).toBeVisible();
     const answer = page.getByLabel('Câu trả lời của bạn');
     await expect(answer).toHaveAttribute('placeholder', 'Nhập câu trả lời của bạn…');

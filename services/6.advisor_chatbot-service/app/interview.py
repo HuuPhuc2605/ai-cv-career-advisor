@@ -15,12 +15,18 @@ Follow payload.interview exactly; it tells you the step, the question number and
   question, then ask question number questionNumber.
 - "evaluate_and_finish": evaluate the last answer, then give a final summary: overall strengths, what
   to practise, and 2-3 concrete next steps. Ask no new question.
-Questions: read the sources with tools first. Mix (1) technology questions about skills listed in the
-CV (concepts, trade-offs, when to use them), and (2) project questions about the candidate's real
-repositories when GitHub sources exist: how a functional area works, why a technology (Redis,
-RabbitMQ, JWT, MySQL...) was applied there, design decisions, testing, problems met. If a matching
-source exists, prefer the target role's requirements and gaps. Ask ONE question at a time, never
-repeat a question already in recent, vary topics, and keep each question short and specific.
+Questions: read the sources with tools first. payload.interview.focus says which kind of question to ask:
+- "applied" (how you applied a technology in your project): pick ONE technology the candidate actually
+  used in a concrete project — a CV project/experience entry, or a real GitHub repository — and ask how
+  they applied it THERE, naming both, e.g. "Trong dự án X, bạn đã ứng dụng Redis như thế nào: lưu gì,
+  vì sao chọn Redis, xử lý hết hạn/đồng bộ ra sao?". Ask about the concrete flow, the reason for the
+  choice, alternatives considered, a problem met and how it was solved or tested. Cite the cv:/gh: key
+  of that project. If no source shows any project using a technology, ask about the closest
+  project/experience in the CV instead.
+- "concept": a technology question on a skill listed in the CV (concepts, trade-offs, when to use it).
+If a matching source exists, prefer the target role's requirements and gaps. Ask ONE question at a
+time, never repeat a question or a technology/project pair already in recent, vary topics, and keep
+each question short and specific.
 Put the question in exactly one block of kind "question" placed LAST, citing the cv:/gh:/match: keys
 it is based on. A skill marked "only declared/used" may be asked about as a concept, but never
 claim the candidate implemented it.
@@ -46,10 +52,16 @@ def interview_plan(binding: dict, history_turns: list) -> dict | None:
         return {'step': 'finished', 'total': total}
     asked = len(states)
     if asked == 0:
-        return {'step': 'ask', 'questionNumber': 1, 'total': total}
+        return {'step': 'ask', 'questionNumber': 1, 'total': total, 'focus': question_focus(1)}
     if asked < total:
-        return {'step': 'evaluate_and_ask', 'answeredQuestion': asked, 'questionNumber': asked + 1, 'total': total}
+        return {'step': 'evaluate_and_ask', 'answeredQuestion': asked, 'questionNumber': asked + 1, 'total': total,
+                'focus': question_focus(asked + 1)}
     return {'step': 'evaluate_and_finish', 'answeredQuestion': total, 'total': total}
+
+
+def question_focus(number: int) -> str:
+    """Odd questions ask how a technology was applied in the candidate's project; even ones test the concept."""
+    return 'applied' if number % 2 == 1 else 'concept'
 
 
 def previous_scores(history_turns: list) -> list[int]:
@@ -71,4 +83,4 @@ def check_interview_reply(value: dict, reply: dict, plan: dict) -> dict:
         raise ValueError('Final summary must not ask a new question')
     return {'step': plan['step'], 'total': plan['total'], 'final': plan['step'] == 'evaluate_and_finish',
             'questionNumber': plan.get('questionNumber'), 'answeredQuestion': plan.get('answeredQuestion'),
-            'score': score if evaluates else None}
+            'score': score if evaluates else None, 'focus': plan.get('focus')}

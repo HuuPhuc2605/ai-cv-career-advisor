@@ -56,10 +56,12 @@ def test_context_accepts_interview_only_for_agent_with_a_cv():
 
 def test_plan_follows_completed_turns_and_ends_after_the_summary():
     assert interview_plan(BINDING, []) is None
-    assert interview_plan(INTERVIEW, []) == {'step': 'ask', 'questionNumber': 1, 'total': 3}
+    # Odd questions ask how a technology was applied in the candidate's project, even ones the concept.
+    assert interview_plan(INTERVIEW, []) == {'step': 'ask', 'questionNumber': 1, 'total': 3, 'focus': 'applied'}
     one = [turn('ask')]
     assert interview_plan(INTERVIEW, one)['step'] == 'evaluate_and_ask'
-    assert interview_plan(INTERVIEW, one)['questionNumber'] == 2
+    assert interview_plan(INTERVIEW, one)['questionNumber'] == 2 and interview_plan(INTERVIEW, one)['focus'] == 'concept'
+    assert interview_plan(INTERVIEW, one + [turn('evaluate_and_ask', 3, n=2)])['focus'] == 'applied'
     failed = {'state': 'FAILED', 'reply': None}
     three = [turn('ask'), failed, turn('evaluate_and_ask', 3, n=2), turn('evaluate_and_ask', 4, n=3)]
     assert interview_plan(INTERVIEW, three) == {'step': 'evaluate_and_finish', 'answeredQuestion': 3, 'total': 3}
@@ -92,9 +94,10 @@ def test_first_turn_reads_repo_and_asks_a_cited_question():
     assert reply.status_code == 200, reply.text
     saved = store.finished
     assert saved['interview'] == {'step': 'ask', 'total': 3, 'final': False, 'questionNumber': 1,
-                                  'answeredQuestion': None, 'score': None}
+                                  'answeredQuestion': None, 'score': None, 'focus': 'applied'}
     assert saved['blocks'][-1]['kind'] == 'question' and 'gh:gh1:8:app:rabbitmq' in saved['sources']
     assert llm.rules == [INTERVIEW_RULES] and llm.payload['interview']['step'] == 'ask'
+    assert llm.payload['interview']['focus'] == 'applied' and 'applied' in INTERVIEW_RULES
     # The tool loop also knows it is planning an interview question.
     assert json.loads(llm.contents[0][0]['parts'][0]['text'])['interview']['questionNumber'] == 1
 

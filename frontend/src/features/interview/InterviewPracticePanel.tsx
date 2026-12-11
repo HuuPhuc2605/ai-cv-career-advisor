@@ -8,6 +8,7 @@ import type { AgentChoices, ChatSession, ChatTurn, PickKind } from './api';
 
 type Body = { requestId: string; question: string; language: 'vi' | 'en' };
 const noChoices: AgentChoices = { choices: { cv: [], matching: [], github: [] }, githubUnusable: 0 };
+const focusLabel = { applied: 'Ứng dụng trong dự án', concept: 'Kiến thức công nghệ' } as const;
 
 /**
  * "Luyện tập phỏng vấn": mock interviews on the candidate's CV and real repositories. The server plans
@@ -177,7 +178,8 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
                   {scores.length > 0 && <span> · Điểm từng câu: {scores.map(s => `câu ${s.question}: ${s.score}/5`).join(', ')}</span>}</p>}
               </>}
               blockTag={kind => turn.reply?.interview?.questionNumber != null && kind === 'question'
-                ? <small className="advisor-source-tag advisor-interview-question">Câu hỏi {turn.reply.interview.questionNumber}/{turn.reply.interview.total}</small> : null} />}
+                ? <small className="advisor-source-tag advisor-interview-question">Câu hỏi {turn.reply.interview.questionNumber}/{turn.reply.interview.total}
+                  {turn.reply.interview.focus && ` · ${focusLabel[turn.reply.interview.focus]}`}</small> : null} />}
             {turn.state === 'FAILED' && <p className="warning-text">Lượt này chưa hoàn tất. {turn.error_code === 'SOURCE_UNAVAILABLE' ? 'Nguồn không còn truy cập được; hãy tạo buổi phỏng vấn mới.' : 'Bạn có thể thử lại.'}</p>}
             {turn.state === 'RUNNING' && <p role="status">Đang xử lý hoặc chờ phục hồi lượt bị ngắt…</p>}
           </article>)}

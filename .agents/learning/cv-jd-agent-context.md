@@ -1,5 +1,14 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## Câu hỏi "bạn đã ứng dụng công nghệ đó trong dự án như thế nào", 2026-12-11
+
+Người dùng yêu cầu thêm loại câu hỏi về cách ứng dụng công nghệ trong dự án. Server (`question_focus` trong
+`app/interview.py`) gán `focus` cho từng câu: câu lẻ `applied` (chọn một công nghệ ứng viên thật sự dùng trong một dự án
+ở CV hoặc repo GitHub, hỏi luồng cụ thể, lý do chọn, phương án khác, khó khăn và cách kiểm thử; trích dẫn khóa cv:/gh: của
+dự án đó), câu chẵn `concept` (kiến thức công nghệ). `payload.interview.focus` gửi cho Gemini; reply lưu thêm
+`interview.focus` (lượt cũ không có thì frontend coi là null). Nhãn câu hỏi hiện "Câu hỏi x/N · Ứng dụng trong dự án" hoặc
+"· Kiến thức công nghệ". Không cần migration.
+
 ## "Luyện tập phỏng vấn" thành chức năng riêng (đợt 1 của kế hoạch giọng nói), 2026-12-11
 
 Người dùng yêu cầu tách phỏng vấn thử thành mục menu riêng, đợt 2 thêm speech-to-text, đợt 3 phân tích hành văn/giọng
@@ -23,7 +32,7 @@ xong tự commit/push/deploy. Phỏng vấn là phiên agent có `context.interv
 bằng 3 tool chỉ đọc; `INTERVIEW_RULES` yêu cầu câu hỏi công nghệ trong CV + câu hỏi về repo thật (chức năng, lý do áp
 dụng Redis/RabbitMQ/JWT…, thiết kế, test), một câu hỏi/lượt, block `question` duy nhất ở cuối có dẫn nguồn; skill chỉ
 "khai báo" chỉ được hỏi như khái niệm. Schema `InterviewAdvice` thêm `score` 1–5 (null khi chỉ hỏi), kiểm bởi
-`check_interview_reply`; reply lưu `interview {step,total,final,questionNumber,answeredQuestion,score}`. Lịch sử phỏng vấn
+`check_interview_reply`; reply lưu `interview {step,total,final,questionNumber,answeredQuestion,score,focus}`. Lịch sử phỏng vấn
 gửi tối đa 11 lượt/16.000 ký tự. Bước tool sau đã có nguồn mà lỗi/timeout thì trả lời bằng nguồn đã đọc. UI: Ngữ cảnh
 "Phỏng vấn thử" (chọn nguồn, số câu, nút "Bắt đầu phỏng vấn"), nhãn "Câu hỏi x/N", "Điểm câu trả lời câu k", "Tổng kết
 buổi phỏng vấn" kèm điểm từng câu (frontend không tính điểm trung bình). Người dùng phải áp migration trước khi dùng.

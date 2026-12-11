@@ -744,7 +744,7 @@ xong tự commit/push/deploy. Phỏng vấn là phiên agent có `context.interv
 bằng 3 tool chỉ đọc; `INTERVIEW_RULES` yêu cầu câu hỏi công nghệ trong CV + câu hỏi về repo thật (chức năng, lý do áp
 dụng Redis/RabbitMQ/JWT…, thiết kế, test), một câu hỏi/lượt, block `question` duy nhất ở cuối có dẫn nguồn; skill chỉ
 "khai báo" chỉ được hỏi như khái niệm. Schema `InterviewAdvice` thêm `score` 1–5 (null khi chỉ hỏi), kiểm bởi
-`check_interview_reply`; reply lưu `interview {step,total,final,questionNumber,answeredQuestion,score}`. Lịch sử phỏng vấn
+`check_interview_reply`; reply lưu `interview {step,total,final,questionNumber,answeredQuestion,score,focus}`. Lịch sử phỏng vấn
 gửi tối đa 11 lượt/16.000 ký tự. Bước tool sau đã có nguồn mà lỗi/timeout thì trả lời bằng nguồn đã đọc. UI: Ngữ cảnh
 "Phỏng vấn thử" (chọn nguồn, số câu, nút "Bắt đầu phỏng vấn"), nhãn "Câu hỏi x/N", "Điểm câu trả lời câu k", "Tổng kết
 buổi phỏng vấn" kèm điểm từng câu (frontend không tính điểm trung bình). Người dùng phải áp migration trước khi dùng.

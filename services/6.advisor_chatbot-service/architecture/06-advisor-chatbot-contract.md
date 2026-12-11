@@ -129,7 +129,9 @@ tạo buổi phỏng vấn; binding lưu thêm `interview {questionCount}` (migr
 Mỗi `POST /chat/sessions/{id}/messages` là một bước do server quyết định từ các lượt COMPLETED: lượt 1 hỏi câu 1; lượt k
 (2..N) chấm câu trả lời k-1 rồi hỏi câu k; lượt N+1 chấm câu N và tổng kết; sau đó là chat agent thường. Reply thêm
 `interview {step:'ask'|'evaluate_and_ask'|'evaluate_and_finish', total, final, questionNumber|null, answeredQuestion|null,
-score:1..5|null}`; khi hỏi, block cuối (duy nhất) có kind `question`. Điểm do model chấm theo rubric (đúng, sâu, rõ, khớp
+score:1..5|null, focus:'applied'|'concept'|null}`; khi hỏi, block cuối (duy nhất) có kind `question`. `focus` do server
+gán: câu lẻ `applied` (bạn đã ứng dụng công nghệ X trong dự án Y như thế nào), câu chẵn `concept`; null khi tổng kết và trên
+lượt tạo trước 2026-12-11. Điểm do model chấm theo rubric (đúng, sâu, rõ, khớp
 bằng chứng), không phải điểm tuyển dụng.
 
 ## Danh sách phiên theo chế độ — 2026-12-11

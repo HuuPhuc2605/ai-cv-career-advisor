@@ -6,7 +6,9 @@ export type AgentSources = { cvRevisionIds: string[]; taskIds: string[]; githubJ
 export type ChatContext = { kind: 'general' | 'cv' | 'matching' | 'github' | 'agent'; cvRevisionId?: string; taskId?: string; githubJobId?:string;
   sources?: AgentSources; interview?: { questionCount: number } };
 export type InterviewState = { step: 'ask' | 'evaluate_and_ask' | 'evaluate_and_finish'; total: number; final: boolean;
-  questionNumber: number | null; answeredQuestion: number | null; score: number | null };
+  questionNumber: number | null; answeredQuestion: number | null; score: number | null;
+  /** 'applied': how the candidate applied a technology in a project; 'concept': a technology question. Absent on older turns. */
+  focus: 'applied' | 'concept' | null };
 export type AgentStep = { tool: string; source: string; ok: boolean; sources: number; label?: string };
 export type ChatSession = { id: string; title: string; context: ChatContext; created_at: string };
 export type ChatReply = { blocks: { kind: string; text: string; citations: string[] }[];
@@ -49,7 +51,8 @@ function parseInterview(value: unknown): InterviewState {
   if (!['ask', 'evaluate_and_ask', 'evaluate_and_finish'].includes(String(r.step)) || typeof r.final !== 'boolean') throw new ApiError('Trạng thái phỏng vấn không hợp lệ.');
   const total = count(r.total, 3, 10);
   return { step: r.step as InterviewState['step'], total, final: r.final, questionNumber: nullableCount(r.questionNumber, 1, total),
-    answeredQuestion: nullableCount(r.answeredQuestion, 1, total), score: nullableCount(r.score, 1, 5) };
+    answeredQuestion: nullableCount(r.answeredQuestion, 1, total), score: nullableCount(r.score, 1, 5),
+    focus: r.focus === 'applied' || r.focus === 'concept' ? r.focus : null };
 }
 function parseStep(value: unknown): AgentStep {
   const r = record(value);

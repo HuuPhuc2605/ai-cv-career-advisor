@@ -408,6 +408,6 @@ Backend GitHub API không đổi.
 
 Mục menu "Luyện tập phỏng vấn" (view `interview`, `features/interview/`) thay lựa chọn "Phỏng vấn thử" trong Tư vấn AI:
 màn thiết lập (tên, 3–10 câu, CV bắt buộc + GitHub/đối chiếu tùy chọn qua `AgentSourcePicker`), hỏi–đáp với nhãn
-"Câu hỏi x/N", điểm từng câu và tổng kết do server chấm; thanh tiêu đề hiện tiến độ. Panel gắn khi mở lần đầu rồi giữ ẩn
+"Câu hỏi x/N · Ứng dụng trong dự án | Kiến thức công nghệ" (theo `interview.focus` server gán), điểm từng câu và tổng kết do server chấm; thanh tiêu đề hiện tiến độ. Panel gắn khi mở lần đầu rồi giữ ẩn
 để không mất buổi đang làm; bong bóng chat ẩn trên màn này. API tư vấn dùng chung ở `shared/api/advisor.ts`
 (`listSessions(mode)`), phần hiển thị câu trả lời ở `shared/ui/AdvisorReply`. E2E `e2e/interview.spec.ts`.

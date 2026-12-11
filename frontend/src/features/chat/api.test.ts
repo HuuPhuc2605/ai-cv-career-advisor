@@ -32,8 +32,11 @@ test('reads interview sessions and per-turn interview state', () => {
   assert.deepEqual(session.context.interview, { questionCount: 5 });
   const parsed = parseTurn(turn({ superseded: false, sources: {}, steps: [],
     blocks: [{ kind: 'advice', text: 'Tốt.', citations: [] }, { kind: 'question', text: 'Redis TTL là gì?', citations: [] }],
-    interview: { step: 'evaluate_and_ask', total: 5, final: false, questionNumber: 2, answeredQuestion: 1, score: 4 } }));
+    interview: { step: 'evaluate_and_ask', total: 5, final: false, questionNumber: 2, answeredQuestion: 1, score: 4, focus: 'applied' } }));
   assert.equal(parsed.reply?.interview?.score, 4);
+  assert.equal(parsed.reply?.interview?.focus, 'applied');
+  assert.equal(parseTurn(turn({ superseded: false, sources: {}, blocks: [],
+    interview: { step: 'ask', total: 5, final: false, questionNumber: 1, answeredQuestion: null, score: null } })).reply?.interview?.focus, null);
   assert.equal(parsed.reply?.interview?.questionNumber, 2);
   assert.equal(parseTurn(turn({ superseded: false, sources: {}, blocks: [] })).reply?.interview, null);
   for (const bad of [{ step: 'ask', total: 5, final: false, questionNumber: 6, answeredQuestion: null, score: null },
