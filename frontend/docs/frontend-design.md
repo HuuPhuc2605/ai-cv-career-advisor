@@ -403,3 +403,11 @@ Người dùng yêu cầu xóa trang cũ hiện ra sau khi liên kết GitHub. `
 Ngắt liên kết (giữ lịch sử) và Ngắt và xóa dữ liệu GitHub (`DELETE /github/connection?purge=true`, có xác nhận).
 Chat ngữ cảnh `github` cũ không còn lối tạo mới từ UI (phiên cũ vẫn mở được); agent tư vấn thay thế.
 Backend GitHub API không đổi.
+
+## Luyện tập phỏng vấn — 2026-12-11
+
+Mục menu "Luyện tập phỏng vấn" (view `interview`, `features/interview/`) thay lựa chọn "Phỏng vấn thử" trong Tư vấn AI:
+màn thiết lập (tên, 3–10 câu, CV bắt buộc + GitHub/đối chiếu tùy chọn qua `AgentSourcePicker`), hỏi–đáp với nhãn
+"Câu hỏi x/N", điểm từng câu và tổng kết do server chấm; thanh tiêu đề hiện tiến độ. Panel gắn khi mở lần đầu rồi giữ ẩn
+để không mất buổi đang làm; bong bóng chat ẩn trên màn này. API tư vấn dùng chung ở `shared/api/advisor.ts`
+(`listSessions(mode)`), phần hiển thị câu trả lời ở `shared/ui/AdvisorReply`. E2E `e2e/interview.spec.ts`.

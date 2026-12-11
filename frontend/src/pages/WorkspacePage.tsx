@@ -25,7 +25,7 @@ import {
   Sparkles,
   ArrowLeft,
 } from 'lucide-react';
-export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history' | 'chat' | 'builder';
+export type WorkspaceView = 'home' | 'analysis' | 'versions' | 'account' | 'history' | 'chat' | 'builder' | 'interview';
 export function WorkspacePage({
   view,
   onView,

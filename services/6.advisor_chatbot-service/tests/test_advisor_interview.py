@@ -154,3 +154,33 @@ def test_an_invented_key_on_a_fact_block_is_still_rejected():
     llm = ScriptedLLM([[{'name': 'get_project_evidence', 'args': {'source': 'gh1'}}], []], [bad, bad])
     reply, _ = run(llm, history)
     assert reply.status_code == 503 and 'kiểm tra dẫn chứng' in reply.json()['detail']
+
+
+class ListStore:
+    def __init__(self, migrated=True):
+        self.calls, self.migrated = [], migrated
+        self.sessions = [{'id': 's1', 'context': {'kind': 'agent', 'interview': {'questionCount': 3}}},
+                         {'id': 's2', 'context': {'kind': 'general'}}]
+
+    def rpc(self, name, **kwargs):
+        from cvision_runtime.backend import PersistenceError
+        self.calls.append((name, kwargs))
+        if name == 'advisor_list_sessions':
+            if not self.migrated:
+                raise PersistenceError(404, 'PGRST202')
+            return {'items': self.sessions[:1] if kwargs['p_mode'] == 'interview' else self.sessions[1:]}
+        return {'items': self.sessions}
+
+
+@pytest.mark.parametrize('migrated', [True, False])
+def test_sessions_are_listed_by_mode_with_a_fallback_before_the_migration(migrated):
+    store = ListStore(migrated)
+    app = create_app(store=store, llm=ScriptedLLM([], []), identity=lambda: 'user-1')
+    with TestClient(app) as client:
+        interviews = client.get('/chat/sessions?mode=interview').json()['items']
+        chats = client.get('/chat/sessions?mode=chat').json()['items']
+        legacy = client.get('/chat/sessions').json()['items']
+        assert client.get('/chat/sessions?mode=other').status_code == 422
+    assert [s['id'] for s in interviews] == ['s1'] and [s['id'] for s in chats] == ['s2'] and len(legacy) == 2
+    if migrated:
+        assert store.calls[0] == ('advisor_list_sessions', {'p_user_id': 'user-1', 'p_mode': 'interview', 'p_before': None, 'p_limit': 20})

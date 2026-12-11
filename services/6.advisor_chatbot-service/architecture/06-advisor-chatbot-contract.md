@@ -131,3 +131,11 @@ Mỗi `POST /chat/sessions/{id}/messages` là một bước do server quyết đ
 `interview {step:'ask'|'evaluate_and_ask'|'evaluate_and_finish', total, final, questionNumber|null, answeredQuestion|null,
 score:1..5|null}`; khi hỏi, block cuối (duy nhất) có kind `question`. Điểm do model chấm theo rubric (đúng, sâu, rõ, khớp
 bằng chứng), không phải điểm tuyển dụng.
+
+## Danh sách phiên theo chế độ — 2026-12-11
+
+`GET /chat/sessions?mode=chat|interview&limit=1..50&before=<sessionId>` trả `{items}` như cũ nhưng chỉ gồm phiên chat
+(binding không có `interview`) hoặc chỉ phiên phỏng vấn. Không có `mode` thì giữ hành vi cũ (mọi phiên). RPC
+`advisor_list_sessions(p_user_id, p_mode, p_before, p_limit)` (service_role, khóa tài khoản và chặn tài khoản đang xóa
+như `advisor_operation`), migration `202612110001_advisor_session_mode.sql`. Khi RPC chưa có (404/PGRST202), API lọc
+trên một trang `list` cũ nên có thể trả ít hơn `limit`. Gateway không đổi (query string được chuyển nguyên).

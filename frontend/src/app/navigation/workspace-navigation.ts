@@ -1,4 +1,5 @@
 import {
+  ClipboardList,
   FileCheck2,
   FileOutput,
   FileSearch,
@@ -19,6 +20,7 @@ export const userNavigation: WorkspaceNavigationItem[] = [
   { id: 'home', label: 'CV, Đối chiếu & Bằng chứng', icon: FileCheck2 },
   { id: 'builder', label: 'GitHub, CV & Tạo PDF', icon: FileOutput },
   { id: 'chat', label: 'Lịch sử tư vấn AI', icon: MessageCircle },
+  { id: 'interview', label: 'Luyện tập phỏng vấn', icon: ClipboardList },
   { id: 'account', label: 'Tài khoản & dữ liệu', icon: Settings2 },
 ];
 

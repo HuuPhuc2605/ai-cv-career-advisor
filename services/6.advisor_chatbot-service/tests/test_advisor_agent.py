@@ -353,3 +353,20 @@ def test_agent_binding_sql_checks_owner_state_and_freezes_the_allowlist():
         db.execute("UPDATE advisor_sessions SET context=jsonb_set(context,'{interview,questionCount}','11') WHERE id=%s", (iid,))
         with pytest.raises(psycopg.Error):
             chat('context', sessionId=iid)
+
+        # "Luyện tập phỏng vấn": sessions are listed by mode, owner-bound, with the usual limits.
+        db.execute((root / 'migrations' / '202612110001_advisor_session_mode.sql').read_text(encoding='utf-8'))
+        def listed(mode, user='a', before=None, limit=20):
+            value = db.execute('SELECT advisor_list_sessions(%s,%s,%s,%s)', (user, mode, before, limit)).fetchone()[0]
+            return [item['id'] for item in value['items']]
+        assert listed('interview') == [iid]
+        assert iid not in listed('chat') and plain in listed('chat')
+        assert listed('interview', user='b') == []
+        assert listed('chat', limit=1) == listed('chat')[:1]
+        for mode, limit in (('all', 20), ('chat', 0), ('chat', 51)):
+            with pytest.raises(psycopg.Error) as error:
+                listed(mode, limit=limit)
+            assert error.value.sqlstate == '22023'
+        grants = db.execute("SELECT has_function_privilege('anon','advisor_list_sessions(text,text,uuid,integer)','EXECUTE'),"
+                            "has_function_privilege('service_role','advisor_list_sessions(text,text,uuid,integer)','EXECUTE')").fetchone()
+        assert grants == (False, True)

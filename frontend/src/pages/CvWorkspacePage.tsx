@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AccountPanel } from '../features/account/AccountPanel';
 import { LiveChatPanel } from '../features/chat/LiveChatPanel';
+import { InterviewPracticePanel } from '../features/interview/InterviewPracticePanel';
 import { createSession } from '../features/chat/api';
 import { CvBuilderPanel } from '../features/cv-builder/CvBuilderPanel';
 import { LiveMatchingPanel } from '../features/matching/LiveMatchingPanel';
@@ -31,6 +32,9 @@ export function CvWorkspacePage({
   onGithubCallbackDone,
 }: CvWorkspacePageProps) {
   const [chatId, setChatId] = useState<string>();
+  // Mounted on first visit, then kept (hidden) so an interview in progress survives navigation.
+  const [interviewOpened, setInterviewOpened] = useState(false);
+  if (view === 'interview' && !interviewOpened) setInterviewOpened(true);
   const [chatTab, setChatTab] = useState<'history'|'advisor'>('history');
   const [chatDraft, setChatDraft] = useState<string>();
   const [notice, setNotice] = useState('');
@@ -66,6 +70,11 @@ export function CvWorkspacePage({
           onGithubCallbackDone={onGithubCallbackDone}
         />
       </div>
+      {interviewOpened && <div hidden={view !== 'interview'}>
+        <section className="advisor-workspace interview-workspace">
+          <InterviewPracticePanel key={`${user.id}-interview`} active={view === 'interview'} />
+        </section>
+      </div>}
       {view === 'chat' && <section className="advisor-workspace">
         <div className="advisor-tabs" role="tablist" aria-label="Lịch sử và tư vấn AI">
           <button role="tab" aria-selected={chatTab==='history'} className={chatTab==='history'?'active':''} onClick={()=>setChatTab('history')}>Lịch sử CV & đối chiếu</button>

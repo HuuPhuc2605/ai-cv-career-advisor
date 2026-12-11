@@ -292,7 +292,7 @@ export function App() {
           <span>CVision AI · Đồng hành cùng bước tiến của bạn.</span>
           <span>Hỗ trợ Việt & Anh</span>
         </footer>
-        {user && view !== 'chat' && <ChatBubble key={user.id} />}
+        {user && view !== 'chat' && view !== 'interview' && <ChatBubble key={user.id} />}
       </div>
     </div>
   );

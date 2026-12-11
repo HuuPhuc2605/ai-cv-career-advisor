@@ -721,6 +721,19 @@ Ngắt liên kết (giữ lịch sử) và Ngắt và xóa dữ liệu GitHub (`
 Chat ngữ cảnh `github` cũ không còn lối tạo mới từ UI (phiên cũ vẫn mở được); agent tư vấn thay thế.
 Backend GitHub API không đổi.
 
+## "Luyện tập phỏng vấn" thành chức năng riêng (đợt 1 của kế hoạch giọng nói), 2026-12-11
+
+Người dùng yêu cầu tách phỏng vấn thử thành mục menu riêng, đợt 2 thêm speech-to-text, đợt 3 phân tích hành văn/giọng
+điệu/độ trôi chảy của ghi âm. Đã chốt: STT do Gemini nghe ghi âm (không tự chạy Whisper, không GPU; VM chỉ chuyển tiếp
+audio ≤2 MB), không lưu file ghi âm (chỉ chữ + chỉ số), chuyển hẳn phỏng vấn khỏi Tư vấn AI. Đợt 1 đã làm: mục
+"Luyện tập phỏng vấn" (`features/interview/InterviewPracticePanel`, view `interview`, gắn khi mở lần đầu rồi giữ ẩn);
+Tư vấn AI bỏ lựa chọn "Phỏng vấn thử". API tư vấn chuyển sang `shared/api/advisor.ts` (chat và interview dùng chung,
+không import chéo feature); `AdvisorReply`, `AgentSourcePicker` ở `shared/ui`. Danh sách phiên lọc theo
+`GET /chat/sessions?mode=chat|interview` qua RPC mới `advisor_list_sessions` (migration
+`202612110001_advisor_session_mode.sql`, phải áp trước deploy; nếu chưa áp, API lọc trên một trang cũ). Không đổi
+binding, pipeline chấm hay dữ liệu cũ; phiên phỏng vấn cũ hiện ở mục mới. Đợt 2/3 theo kế hoạch: endpoint
+`transcriptions`, `ADVISOR_AUDIO_MODEL`, bảng `advisor_voice_answers` (không audio).
+
 ## Phỏng vấn thử dựa trên dự án thật (agent đợt 2), 2026-12-10
 
 Người dùng chốt: hỏi–đáp và chấm từng câu; CV bắt buộc, GitHub và kết quả đối chiếu tùy chọn; người dùng chọn 3–10 câu;

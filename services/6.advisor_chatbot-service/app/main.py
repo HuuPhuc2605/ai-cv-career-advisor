@@ -170,8 +170,20 @@ def create_app(store=None, llm=None, identity=current_user):
             api_failure(error)
 
     @app.get('/chat/sessions')
-    async def sessions(user: str = Depends(identity), limit: int = Query(20, ge=1, le=50), before: UUID | None = None):
-        return await op(user, 'list', limit=limit, **({'before': str(before)} if before else {}))
+    async def sessions(user: str = Depends(identity), limit: int = Query(20, ge=1, le=50), before: UUID | None = None,
+                       mode: Literal['chat', 'interview'] | None = None):
+        if mode is None:
+            return await op(user, 'list', limit=limit, **({'before': str(before)} if before else {}))
+        try:
+            return await asyncio.to_thread(app.state.store.rpc, 'advisor_list_sessions', p_user_id=user, p_mode=mode,
+                                           p_before=str(before) if before else None, p_limit=limit)
+        except PersistenceError as error:
+            if error.status != 404 and error.code != 'PGRST202':
+                api_failure(error)
+        # Migration 202612110001 not applied yet: filter one unfiltered page (may return fewer items).
+        page = await op(user, 'list', limit=limit, **({'before': str(before)} if before else {}))
+        return {'items': [s for s in page.get('items') or []
+                          if ('interview' in (s.get('context') or {})) == (mode == 'interview')]}
 
     @app.get('/chat/sessions/{session_id}')
     async def read(session_id: UUID, user: str = Depends(identity),

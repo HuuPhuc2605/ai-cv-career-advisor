@@ -11,6 +11,7 @@ import './shared/styles/matching.css';
 import './shared/styles/refinement.css';
 import './shared/styles/history.css';
 import './shared/styles/advisor.css';
+import './shared/styles/interview.css';
 import './shared/styles/github.css';
 import './shared/styles/admin.css';
 import './shared/styles/workspace-refresh.css';
