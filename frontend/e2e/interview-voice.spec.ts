@@ -36,9 +36,9 @@ async function fakeMicrophone(page: Page, deny = false) {
       stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob([new Uint8Array(4096)], { type: this.mimeType }) }); this.onstop?.(); }
     }
     w.MediaRecorder = FakeRecorder;
-    // A steady speaking level, so the browser timing (speaking time, no pauses) is predictable.
+    // A speaking level that rises and falls but never drops to silence, so there are no pauses.
     class FakeAudioContext {
-      createAnalyser() { return { fftSize: 1024, getFloatTimeDomainData: (a: Float32Array) => a.fill(0.1) }; }
+      createAnalyser() { return { fftSize: 1024, getFloatTimeDomainData: (a: Float32Array) => a.fill(0.04 + 0.12 * Math.abs(Math.sin(performance.now() / 180))) }; }
       createMediaStreamSource() { return { connect: () => undefined }; }
       close() { return Promise.resolve(); }
     }
@@ -86,9 +86,16 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('Ghi âm được gửi Google Gemini để chép lời, không được lưu.', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Trả lời bằng giọng nói' }).click();
     await expect(page.getByText(/Đang ghi âm 0:0\d \/ 2:00/)).toBeVisible();
+    await page.waitForTimeout(1300); // long enough for the browser timing to be sent
+    // The wave and the mic follow the measured level: bars rise above the flat 12% and differ over time.
+    const bars = page.locator('.interview-voice-wave > span');
+    await expect(bars).toHaveCount(24);
+    const heights = await bars.evaluateAll(els => els.map(el => parseFloat((el as HTMLElement).style.height)));
+    expect(Math.max(...heights.slice(-8))).toBeGreaterThan(40);
+    expect(new Set(heights.slice(-8)).size).toBeGreaterThan(1);
+    expect(await page.locator('.interview-voice-mic').evaluate(el => Number((el as HTMLElement).style.getPropertyValue('--level')))).toBeGreaterThan(0.3);
     await page.mouse.move(0, 0); // show the controls without the hover state of the button just pressed
     await page.screenshot({ path: resolve('..', '.local', 'advisor', 'screenshots', `interview-voice-recording-${width}.png`) });
-    await page.waitForTimeout(1300); // long enough for the browser timing to be sent
     await page.getByRole('button', { name: 'Dừng và chép lời' }).click();
     const answer = page.getByLabel('Câu trả lời của bạn');
     await expect(answer).toHaveValue(spoken);
@@ -102,7 +109,7 @@ for (const width of [1440, 390]) {
     // The transcript is only a draft: the candidate fixes it before sending.
     await answer.fill(`${spoken} Có dùng dead letter queue.`);
     await page.getByRole('button', { name: 'Gửi câu trả lời' }).click();
-    await expect(page.getByText('Điểm câu trả lời câu 1:')).toBeVisible();
+    await expect(page.getByRole('note', { name: 'Điểm câu trả lời câu 1: 4 trên 5, Tốt' })).toBeVisible();
     // The answer turn reuses the requestId of its recording, so the analysis stays with it after reloads.
     expect(sent).toEqual([{ question: `${spoken} Có dùng dead letter queue.`, requestId: query.requestId }]);
     const card = page.getByRole('region', { name: 'Cách trình bày' });

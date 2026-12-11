@@ -432,3 +432,11 @@ server (`parseVoice` trong `shared/api/advisor.ts` kiểm từng trường). T�
 E2E `interview-voice.spec.ts` giả lập AudioContext, kiểm tham số gửi, requestId dùng lại, nội dung thẻ, dữ liệu đọc lại
 từ server và xu hướng trôi chảy.
 
+
+## Vị trí điểm và sóng âm khi ghi — 2026-12-11
+
+Điểm của một câu trả lời (`features/interview/AnswerScore.tsx`) hiện ngay dưới câu trả lời được chấm, trước thẻ "Cách
+trình bày": "Điểm câu k", thanh 5 nấc, "x/5" và chữ đánh giá theo thang của server (1 Chưa đạt, 2 Cần cải thiện, 3 Đạt,
+4 Tốt, 5 Xuất sắc); vùng `role="note"` có nhãn đầy đủ cho trình đọc màn hình. Frontend không tính điểm. Tổng kết hiện điểm
+từng câu dạng chip. Khi ghi âm, biểu tượng micro có vòng phồng theo mức âm (`--level`) và dải 24 vạch sóng lấy từ RMS
+micro thật (cùng bộ đo ngắt quãng); reduced motion tắt hiệu ứng chuyển tiếp nhưng vạch vẫn phản ánh mức âm.

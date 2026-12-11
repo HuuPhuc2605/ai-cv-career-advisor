@@ -74,9 +74,14 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
       await expect.poll(() => questions.at(-1)).toBe(text);
     }
     await expect(page.locator('.advisor-interview-question').nth(1)).toHaveText('Câu hỏi 2/3');
-    await expect(page.getByText('Điểm câu trả lời câu 1:')).toBeVisible();
+    // The score sits right under the answer it grades.
+    const score1 = page.getByRole('note', { name: 'Điểm câu trả lời câu 1: 3 trên 5, Đạt' });
+    await expect(score1).toBeVisible();
+    await expect(score1).toContainText('Điểm câu 1');
+    expect(await score1.evaluate(el => el.previousElementSibling?.textContent)).toContain('Để giảm tải cho MySQL khi xem tour.');
+    await expect(page.getByRole('note', { name: /Điểm câu trả lời câu 3: 4 trên 5, Tốt/ })).toBeVisible();
     await expect(page.getByText('Tổng kết buổi phỏng vấn')).toBeVisible();
-    await expect(page.getByText('câu 1: 3/5, câu 2: 3/5, câu 3: 4/5', { exact: false })).toBeVisible();
+    await expect(page.locator('.advisor-interview-final .interview-chip')).toHaveText(['câu 1: 3/5', 'câu 2: 3/5', 'câu 3: 4/5']);
     await expect(answer).toHaveAttribute('placeholder', 'Hỏi thêm về buổi phỏng vấn…');
     await expect(page.getByText('Đã tổng kết', { exact: true })).toBeVisible();
     expect(listModes).toContain('interview');

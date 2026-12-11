@@ -1,6 +1,17 @@
 /* Luyện tập phỏng vấn (features/interview). Shares the advisor chat layout; colors come from theme.css tokens. */
-.advisor-interview-score { display: flex; gap: 6px; align-items: center; margin: 0 0 8px; font-size: .875rem; color: var(--ink); }
-.advisor-interview-final { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--soft); font-size: .875rem; }
+/* Score of one answer (AnswerScore), right under the answer it grades. */
+.interview-answer-score { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; width: fit-content; max-width: 100%; white-space: nowrap; margin: -14px 0 18px auto; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); font-size: .85rem; color: var(--ink); }
+.interview-answer-score > svg { color: var(--primary); flex-shrink: 0; }
+.interview-answer-score strong { font-variant-numeric: tabular-nums; }
+.interview-score-meter { display: inline-flex; gap: 3px; }
+.interview-score-meter > span { width: 14px; height: 6px; border-radius: 3px; background: var(--neutral-bg); }
+.interview-score-meter > span.on { background: var(--primary); }
+.interview-score-verdict { color: var(--muted); }
+.interview-answer-score + .interview-delivery { margin-top: -10px; }
+@media (max-width: 600px) { .interview-answer-score { gap: 6px; padding-inline: 10px; } .interview-score-meter > span { width: 9px; } }
+.advisor-interview-final { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--soft); font-size: .875rem; }
+.advisor-interview-final p { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 0; }
+.interview-chip { padding: 2px 9px; border-radius: 999px; background: var(--surface); font-weight: 600; font-variant-numeric: tabular-nums; }
 .advisor-interview-question { color: var(--primary); font-weight: 600; }
 .interview-setup { max-width: 560px; margin: 0 auto; padding: 28px 0 24px; }
 .interview-setup > .advisor-welcome-mark { display: flex; width: fit-content; margin: 0 auto; }
@@ -13,12 +24,17 @@
 .interview-voice .button { display: inline-flex; gap: 6px; align-items: center; }
 .interview-voice > .caption { flex: 1 1 220px; color: var(--muted); }
 .interview-voice > .match-error { flex-basis: 100%; margin: 0; }
-.interview-voice-live { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.interview-voice-live > span { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: interview-pulse 1.2s ease-in-out infinite; }
+.interview-voice-live { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.interview-voice-meter, .interview-voice-actions { display: inline-flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
+@media (max-width: 600px) { .interview-voice > .caption { flex-basis: 100%; } .interview-voice-wave { width: 84px; } }
+/* While recording: the mic swells and a wave follows the real microphone level (--level, bar heights). */
+.interview-voice-mic { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--danger-bg); color: var(--red); flex-shrink: 0; }
+.interview-voice-mic::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--red); border-radius: 50%; opacity: calc(.2 + var(--level, 0) * .7); transform: scale(calc(1 + var(--level, 0) * .6)); transition: transform 100ms linear, opacity 100ms linear; }
+.interview-voice-wave { display: inline-flex; gap: 2px; align-items: center; width: 118px; height: 28px; }
+.interview-voice-wave > span { flex: 1; min-height: 3px; border-radius: 2px; background: var(--primary); transition: height 100ms linear; }
 .interview-voice-live .spin { animation: interview-spin 1s linear infinite; }
-@keyframes interview-pulse { 50% { opacity: .35; } }
 @keyframes interview-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .interview-voice-live > span, .interview-voice-live .spin { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .interview-voice-live .spin { animation: none; } .interview-voice-mic::before, .interview-voice-wave > span { transition: none; } }
 /* "Cách trình bày" (VoiceFeedback): delivery analysis under a spoken answer. */
 .interview-delivery { margin: 8px 0 12px auto; max-width: min(560px, 100%); padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); font-size: .85rem; line-height: 1.55; color: var(--ink); }
 .interview-delivery h3 { display: flex; gap: 6px; align-items: center; margin: 0 0 8px; font-family: inherit; font-size: .9rem; color: var(--primary); }

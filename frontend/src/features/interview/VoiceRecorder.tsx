@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { LoaderCircle, Mic, Square, X } from 'lucide-react';
 import { MAX_RECORDING_SECONDS } from './api';
 import { createPauseTracker, rms } from './voiceMetrics';
@@ -6,6 +7,8 @@ import type { RecordingMetrics } from './voiceMetrics';
 
 type Phase = 'idle' | 'recording' | 'transcribing';
 const formats = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
+const BARS = 24;
+const silence = () => Array.from({ length: BARS }, () => 0);
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 function microphoneError(error: unknown) {
@@ -27,6 +30,8 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
   const [phase, setPhase] = useState<Phase>('idle');
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState('');
+  // Recent microphone levels (0..1), newest last: drives the live wave and the mic pulse.
+  const [levels, setLevels] = useState<number[]>(silence);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -64,11 +69,13 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
         context.createMediaStreamSource(media).connect(analyser);
         const samples = new Float32Array(analyser.fftSize);
         const meterTracker = createPauseTracker();
-        let last = performance.now();
+        let last = performance.now(), tick = 0;
         const poll = window.setInterval(() => {
           analyser.getFloatTimeDomainData(samples);
-          const now = performance.now();
-          meterTracker.sample(rms(samples), now - last); last = now;
+          const now = performance.now(), level = rms(samples);
+          meterTracker.sample(level, now - last); last = now;
+          // Speech RMS is roughly 0.02-0.3; a square root keeps quiet speech visible.
+          if (++tick % 2 === 0) setLevels(old => [...old.slice(1), Math.min(1, Math.sqrt(level / 0.25))]);
         }, 50);
         tracker = meterTracker; meter.current = { context, poll };
       } catch { tracker = null; }
@@ -82,7 +89,7 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
       };
       stream.current = media; recorder.current = next; discard.current = false;
       next.start(1000);
-      setSeconds(0); setPhase('recording');
+      setSeconds(0); setLevels(silence()); setPhase('recording');
       const began = Date.now();
       timer.current = window.setInterval(() => {
         const elapsed = Math.floor((Date.now() - began) / 1000);
@@ -116,9 +123,16 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
     {phase === 'idle' && <button key="record" type="button" className="button secondary" disabled={disabled} onClick={() => void start()}>
       <Mic size={16} aria-hidden="true" /> Trả lời bằng giọng nói</button>}
     {phase === 'recording' && <>
-      <span className="interview-voice-live" role="status"><span aria-hidden="true" /> Đang ghi âm {clock(seconds)} / {clock(MAX_RECORDING_SECONDS)}</span>
-      <button key="stop" type="button" className="button primary" onClick={() => stop(true)}><Square size={14} aria-hidden="true" /> Dừng và chép lời</button>
-      <button type="button" className="button plain" onClick={() => stop(false)}><X size={16} aria-hidden="true" /> Hủy</button>
+      <span className="interview-voice-meter">
+        <span className="interview-voice-mic" aria-hidden="true" style={{ '--level': levels[BARS - 1] } as CSSProperties}><Mic size={16} /></span>
+        <span className="interview-voice-wave" aria-hidden="true">{levels.map((level, i) =>
+          <span key={i} style={{ height: `${Math.round(12 + level * 88)}%` }} />)}</span>
+        <span className="interview-voice-live" role="status">Đang ghi âm {clock(seconds)} / {clock(MAX_RECORDING_SECONDS)}</span>
+      </span>
+      <span className="interview-voice-actions">
+        <button key="stop" type="button" className="button primary" onClick={() => stop(true)}><Square size={14} aria-hidden="true" /> Dừng và chép lời</button>
+        <button type="button" className="button plain" onClick={() => stop(false)}><X size={16} aria-hidden="true" /> Hủy</button>
+      </span>
     </>}
     {phase === 'transcribing' && <span className="interview-voice-live" role="status">
       <LoaderCircle size={16} className="spin" aria-hidden="true" /> Đang chép lời và phân tích cách trình bày…</span>}

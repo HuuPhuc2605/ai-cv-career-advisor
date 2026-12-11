@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, CheckCircle2, ClipboardList, PanelLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowUp, ClipboardList, PanelLeft, Plus, Trash2 } from 'lucide-react';
 import { ApiError } from '../../shared/api/client';
 import { AdvisorReply } from '../../shared/ui/AdvisorReply';
 import { AgentSourcePicker, emptyPicked } from '../../shared/ui/AgentSourcePicker';
 import { INTERVIEW_START, agentChoices, createInterview, deleteSession, listInterviews, readSession, sendMessage, transcribeAnswer } from './api';
+import { AnswerScore } from './AnswerScore';
 import { VoiceFeedback } from './VoiceFeedback';
 import { VoiceRecorder } from './VoiceRecorder';
 import type { AgentChoices, ChatSession, ChatTurn, PickKind, VoiceAnswer } from './api';
@@ -186,15 +187,15 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
           })}>Lượt cũ hơn</button>}
           {turns.map(turn => <article key={turn.request_id} className="advisor-turn">
             <div className="advisor-user-message"><span className="sr-only">Bạn: </span>{turn.question}</div>
+            {turn.reply?.interview?.score != null && turn.reply.interview.answeredQuestion != null
+              && <AnswerScore question={turn.reply.interview.answeredQuestion} score={turn.reply.interview.score} />}
             <VoiceFeedback voice={turn.voice ?? voices[turn.request_id] ?? null} language={turn.language} />
             {turn.reply && <AdvisorReply reply={turn.reply}
               onCopy={text => void run(async () => { await navigator.clipboard.writeText(text); })}
               header={<>
-                {turn.reply.interview?.score != null && <p className="advisor-interview-score" role="note">
-                  <CheckCircle2 size={15} aria-hidden="true" /> Điểm câu trả lời câu {turn.reply.interview.answeredQuestion}: <strong>{turn.reply.interview.score}/5</strong></p>}
-                {turn.reply.interview?.final && <p className="advisor-interview-final"><strong>Tổng kết buổi phỏng vấn</strong>
-                  {scores.length > 0 && <span> · Điểm từng câu: {scores.map(s => `câu ${s.question}: ${s.score}/5`).join(', ')}</span>}
-                  {fluency.length > 0 && <span> · Độ trôi chảy khi nói: {fluency.join(' → ')}</span>}</p>}
+                {turn.reply.interview?.final && <div className="advisor-interview-final"><strong>Tổng kết buổi phỏng vấn</strong>
+                  {scores.length > 0 && <p><span>Điểm từng câu:</span> {scores.map(s => <span key={s.question} className="interview-chip">câu {s.question}: {s.score}/5</span>)}</p>}
+                  {fluency.length > 0 && <p><span>Độ trôi chảy khi nói:</span> {fluency.join(' → ')}</p>}</div>}
               </>}
               blockTag={kind => turn.reply?.interview?.questionNumber != null && kind === 'question'
                 ? <small className="advisor-source-tag advisor-interview-question">Câu hỏi {turn.reply.interview.questionNumber}/{turn.reply.interview.total}
