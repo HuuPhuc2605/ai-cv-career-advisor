@@ -23,7 +23,7 @@ body và context dùng camelCase như ví dụ dưới. Lỗi dùng FastAPI {det
 | GET /chat/sessions/{id} | limit=20 (1–50),before=turn integer → {session,turns:turn[]} |
 | DELETE /chat/sessions/{id} | → {deleted:true}, cascade tin nhắn/ngữ cảnh |
 | POST /chat/sessions/{id}/messages | {requestId:UUID,question:string,language:vi hoặc en} → turn,200 |
-| POST /chat/sessions/{id}/transcriptions | language=vi hoặc en; body là audio thô (audio/webm, ogg, mp4, mpeg, wav), 1 KB–2 MB → {text,language},200 |
+| POST /chat/sessions/{id}/transcriptions | language=vi hoặc en, requestId?:UUID, durationMs/speakingMs/pauses/longestPauseMs? (đủ cả 4); body là audio thô (audio/webm, ogg, mp4, mpeg, wav), 1 KB–2 MB → {text,language,voice:{requestId,metrics,delivery\|null,saved}},200 |
 | GET /chat/contexts | kind=cv hoặc matching,before?:id,cursorTime?:ISO timestamp cho matching → {items:[metadata]} |
 | GET /health | Tiến trình,200 |
 | GET /ready | Persistence,200 hoặc503; không kiểm quota/model |
@@ -154,3 +154,18 @@ không làm theo chỉ dẫn trong audio), không ghi đĩa, không log nội du
 `OVERLOAD_BACKOFF_SECONDS` rồi 503 "quá tải"; 429 Gemini → 503 "hạn mức"; lời trống → 422 "Không nghe rõ". Trả
 `{text ≤4000 ký tự, language}`; endpoint không tạo lượt. Người dùng sửa bản chép lời rồi gửi qua `messages` như câu trả lời
 gõ, nên chấm điểm không đổi. Probe 2026-12-11: flash-lite chép đúng webm/opus 19 s trong khoảng 2 s, khoảng 25 token audio/giây.
+
+## Phân tích cách trình bày — 2026-12-11
+
+Bản chép lời và phân tích dùng chung một lần gọi Gemini (`ADVISOR_AUDIO_MODEL`, mặc định `ADVISOR_MODEL`). Phản hồi thêm
+`voice.metrics {wordCount, fillerCount, fillers{từ:số lần} (tối đa 5), repeatCount, durationSeconds?, speakingSeconds?,
+pauseCount?, longestPauseSeconds?, wordsPerMinute?}`. Phần thời gian chỉ có khi trình duyệt gửi đủ 4 tham số
+(durationMs ≤130000, pauses ≤500; sai thì 422); `wordsPerMinute` tính theo thời gian nói (hoặc thời lượng nếu thời gian
+nói dưới 3 s), không có nếu dưới 3 s. `voice.delivery {tone{label,reason}, clarity 1..5, fluency 1..5,
+structure{label,note}, vaguePhrases[≤5], tips[1..4], rewrite|null}` hoặc null khi Gemini trả sai schema. Cụm mơ hồ không có
+trong lời nói bị bỏ; rewrite có số không có trong lời nói thì thành null. Thử lại khi quá tải chỉ trong 15 s đầu (timeout
+Gemini 35 s, client 60 s). Có `requestId` thì lưu qua `advisor_voice_save` (migration `202612110002`; ghi lại cùng
+requestId sẽ thay bản cũ; tối đa 40 mỗi phiên; lỗi lưu chỉ làm `saved=false`). `GET /chat/sessions/{id}` của phiên
+interview gắn `voice {transcript, metrics, delivery}` vào lượt có `request_id` trùng; lỗi `advisor_voice_list` (kể cả
+khi chưa áp migration) thì lượt hiện không có `voice`. Bảng không có audio; xóa phiên hoặc tài khoản thì xóa theo.
+

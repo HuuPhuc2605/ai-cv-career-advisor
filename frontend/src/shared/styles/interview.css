@@ -19,3 +19,20 @@
 @keyframes interview-pulse { 50% { opacity: .35; } }
 @keyframes interview-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .interview-voice-live > span, .interview-voice-live .spin { animation: none; } }
+/* "Cách trình bày" (VoiceFeedback): delivery analysis under a spoken answer. */
+.interview-delivery { margin: 8px 0 12px auto; max-width: min(560px, 100%); padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); font-size: .85rem; line-height: 1.55; color: var(--ink); }
+.interview-delivery h3 { display: flex; gap: 6px; align-items: center; margin: 0 0 8px; font-family: inherit; font-size: .9rem; color: var(--primary); }
+.interview-delivery p { margin: 6px 0; }
+.interview-delivery-metrics { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.interview-delivery-metrics > div { padding: 4px 9px; border-radius: 999px; background: var(--soft); }
+.interview-delivery-metrics dt { display: inline; color: var(--muted); }
+.interview-delivery-metrics dt::after { content: ': '; }
+.interview-delivery-metrics dd { display: inline; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.interview-delivery-tips strong { display: inline-flex; gap: 5px; align-items: center; }
+.interview-delivery-tips ul { margin: 4px 0 6px; padding-left: 20px; }
+.interview-delivery details { margin: 6px 0; }
+.interview-delivery summary { cursor: pointer; font-weight: 600; color: var(--primary); }
+.interview-delivery summary:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; border-radius: 4px; }
+.interview-delivery details p { padding: 8px 10px; border-radius: 8px; background: var(--soft); }
+.interview-delivery > .caption { color: var(--muted); font-size: .78rem; }
+.advisor-user-message + .interview-delivery { margin-top: -14px; }

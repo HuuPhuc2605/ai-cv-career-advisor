@@ -1,5 +1,23 @@
 # Ngữ cảnh bắt buộc trước khi code
 
+## Phân tích cách trình bày câu trả lời bằng giọng nói (đợt 3 của kế hoạch giọng nói), 2026-12-11
+
+Cùng một lần gọi `GeminiClient.transcribe` (model `ADVISOR_AUDIO_MODEL`, để trống thì dùng `ADVISOR_MODEL`) trả `text`
+và `delivery`: giọng điệu (confident|calm|hesitant|rushed|monotone + lý do), độ rõ ràng và độ trôi chảy 1–5, cấu trúc
+(direct|star|rambling|unclear + ghi chú), cụm từ mơ hồ, 1–4 gợi ý, bản nói gọn hơn. Nhận xét viết theo ngôn ngữ giao
+diện; bản nói gọn giữ ngôn ngữ người nói. `app/voice.py` kiểm tra: cụm từ mơ hồ phải có trong bản chép lời, bản nói gọn
+có số không xuất hiện trong lời nói thì bị bỏ, sai schema thì `delivery=null` (bản chép lời vẫn trả về). Chỉ số khách
+quan: trình duyệt đo bằng Web Audio (`voiceMetrics.ts`, RMS mỗi 50 ms, ngưỡng theo nền ồn, ngắt quãng ≥0,7 s giữa hai
+đoạn nói) rồi gửi `durationMs, speakingMs, pauses, longestPauseMs` (đủ cả 4 hoặc không gửi, có giới hạn); server đếm từ
+(tiếng Việt là số tiếng), từ đệm theo danh sách vi/en khớp nguyên từ (không đếm "thì", "là", "kiểu", "like"), lặp từ
+liền nhau và tốc độ nói. Endpoint nhận thêm `requestId` của lượt trả lời sắp gửi và lưu qua migration
+`202612110002_advisor_voice_answers.sql` (bảng `advisor_voice_answers` khóa `(session_id, request_id)`, cascade theo
+phiên, RPC `advisor_voice_save`/`advisor_voice_list` kiểm chủ phiên, phiên interview, tối đa 40 dòng mỗi phiên, chỉ
+service_role). Không lưu audio. `GET /chat/sessions/{id}` gắn `voice` vào lượt có cùng requestId; chưa áp migration thì
+vẫn chép lời và phân tích được nhưng không lưu lại (`saved=false`). Giao diện: thẻ "Cách trình bày" dưới câu trả lời;
+tổng kết buổi phỏng vấn thêm "Độ trôi chảy khi nói: câu 1: x/5 → …". Probe thật flash-lite: khoảng 2 s mỗi lần, phân
+tích hợp lệ. Người dùng phải áp migration trước khi muốn lưu lại phân tích.
+
 ## Trả lời phỏng vấn bằng giọng nói (đợt 2 của kế hoạch giọng nói), 2026-12-11
 
 Trong buổi phỏng vấn, nút "Trả lời bằng giọng nói" (`features/interview/VoiceRecorder.tsx`) xin quyền micro khi bấm,
@@ -10,7 +28,7 @@ cho Gemini (`GeminiClient.transcribe`, `ADVISOR_MODEL` flash-lite đủ dùng th
 GPU), không lưu hay log audio, trả `{text}`. Bản chép lời chèn vào ô trả lời để người dùng sửa rồi gửi qua `messages`
 như câu gõ, nên chấm điểm và dữ liệu lưu không đổi; không có migration. Dòng đồng ý: "Ghi âm được gửi Google Gemini để
 chép lời, không được lưu." Lỗi micro (bị từ chối/không có/đang bận), quá tải và lời trống có thông báo riêng; lỗi không
-xóa chữ đã gõ. Đợt 3 (chỉ số trôi chảy, giọng điệu, gợi ý, migration `advisor_voice_answers`) chưa làm.
+xóa chữ đã gõ. Đợt 3 đã làm (xem mục trên).
 
 ## Câu hỏi "bạn đã ứng dụng công nghệ đó trong dự án như thế nào", 2026-12-11
 

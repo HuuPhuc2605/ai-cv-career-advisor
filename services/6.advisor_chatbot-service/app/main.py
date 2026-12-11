@@ -19,6 +19,7 @@ from app.pipeline import (AGENT_MAX_OUTPUT_TOKENS, AGENT_RULES, InterviewAdvice,
 from app.agent import final_payload, gather_sources, prune_citations, public_steps
 from app.agent_tools import AgentTools
 from app.correlation import correlation_middleware
+from app.voice import BrowserMetrics, answer_metrics, check_delivery
 
 
 # Recorded interview answers: MediaRecorder formats from Chromium/Firefox (webm/ogg opus) and Safari (mp4).
@@ -103,7 +104,8 @@ def create_app(store=None, llm=None, identity=current_user):
         app.state.github_store = store or Backend(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SECRET_KEY'])
         if not store:
             app.state.github_store.http.timeout = httpx.Timeout(5)
-        app.state.llm = llm or GeminiClient(os.environ['GEMINI_API_KEY'], os.environ['ADVISOR_MODEL'])
+        app.state.llm = llm or GeminiClient(os.environ['GEMINI_API_KEY'], os.environ['ADVISOR_MODEL'],
+                                            audio_model=os.environ.get('ADVISOR_AUDIO_MODEL') or None)
         # Bound persistence independently; outer deadline does not extend a DB transaction.
         if not store:
             app.state.store.http.timeout = httpx.Timeout(3)
@@ -196,8 +198,22 @@ def create_app(store=None, llm=None, identity=current_user):
     @app.get('/chat/sessions/{session_id}')
     async def read(session_id: UUID, user: str = Depends(identity),
                    limit: int = Query(20, ge=1, le=50), before: int | None = Query(None, ge=1)):
-        return await op(user, 'read', sessionId=str(session_id), limit=limit,
+        page = await op(user, 'read', sessionId=str(session_id), limit=limit,
                         **({'before': str(before)} if before else {}))
+        if 'interview' in ((page.get('session') or {}).get('context') or {}) and page.get('turns'):
+            # Voice answers (transcript, metrics, delivery) join their answer turn by requestId.
+            try:
+                voices = await asyncio.to_thread(app.state.store.rpc, 'advisor_voice_list',
+                                                 p_user_id=user, p_session_id=str(session_id))
+                by_request = {v['requestId']: v for v in voices.get('items') or [] if isinstance(v, dict)}
+                for turn in page['turns']:
+                    voice = by_request.get(turn.get('request_id'))
+                    if voice:
+                        turn['voice'] = {k: voice.get(k) for k in ('transcript', 'metrics', 'delivery')}
+            except PersistenceError as error:
+                # Before the voice migration (or on a transient failure) turns are shown without voice analysis.
+                logger.warning('voice_list_unavailable status=%s code=%s', error.status, error.code)
+        return page
 
     @app.delete('/chat/sessions/{session_id}')
     async def delete(session_id: UUID, user: str = Depends(identity)):
@@ -217,8 +233,21 @@ def create_app(store=None, llm=None, identity=current_user):
 
     @app.post('/chat/sessions/{session_id}/transcriptions')
     async def transcription(session_id: UUID, request: Request, user: str = Depends(identity),
-                            language: Literal['vi', 'en'] = 'vi'):
-        """Speech to text for one recorded interview answer. Audio stays in memory: never stored or logged."""
+                            language: Literal['vi', 'en'] = 'vi', request_id: UUID | None = Query(None, alias='requestId'),
+                            duration_ms: int | None = Query(None, alias='durationMs'), speaking_ms: int | None = Query(None, alias='speakingMs'),
+                            pauses: int | None = Query(None), longest_pause_ms: int | None = Query(None, alias='longestPauseMs')):
+        """Speech to text plus delivery analysis for one recorded interview answer.
+
+        Audio stays in memory: never stored or logged. With requestId (the answer turn about to be sent),
+        the transcript, metrics and delivery are saved for that turn; the audio itself never is.
+        """
+        timing = (duration_ms, speaking_ms, pauses, longest_pause_ms)
+        browser = None
+        if any(v is not None for v in timing):
+            try:
+                browser = BrowserMetrics(durationMs=duration_ms, speakingMs=speaking_ms, pauses=pauses, longestPauseMs=longest_pause_ms)
+            except ValueError:
+                raise HTTPException(422, 'Chỉ số ghi âm không hợp lệ.') from None
         mime = request.headers.get('content-type', '').split(';')[0].strip().lower()
         if mime not in AUDIO_TYPES:
             raise HTTPException(415, 'Định dạng ghi âm chưa được hỗ trợ.')
@@ -233,17 +262,23 @@ def create_app(store=None, llm=None, identity=current_user):
         if len(audio) < MIN_AUDIO_BYTES:
             raise HTTPException(422, 'Bản ghi âm quá ngắn.')
         page = await op(user, 'read', sessionId=str(session_id), limit=1)
+        last = (page.get('turns') or [None])[-1] or {}
+        asked = [b.get('text') for b in ((last.get('reply') or {}).get('blocks') or []) if isinstance(b, dict) and b.get('kind') == 'question']
         if 'interview' not in ((page.get('session') or {}).get('context') or {}):
             raise HTTPException(409, 'Chỉ buổi phỏng vấn mới nhận câu trả lời bằng giọng nói.')
         if not allow_transcription(user):
             raise HTTPException(429, 'Bạn đã chép lời quá nhiều lần trong 5 phút. Hãy thử lại sau ít phút.')
         overloads = list(OVERLOAD_BACKOFF_SECONDS)
+        started = time.monotonic()
         while True:
             try:
-                text = await asyncio.to_thread(app.state.llm.transcribe, bytes(audio), mime, language)
+                context = {'interviewQuestion': asked[-1][:1000] if asked and isinstance(asked[-1], str) else None,
+                           'measuredTiming': browser.model_dump() if browser else None}
+                result = await asyncio.to_thread(app.state.llm.transcribe, bytes(audio), mime, language, context)
                 break
             except ProviderResponseError as error:
-                if error.status in (500, 502, 503, 504) and overloads:
+                # Retry an overload only early on, so one request stays well inside the 60 s client timeout.
+                if error.status in (500, 502, 503, 504) and overloads and time.monotonic() - started + overloads[0] < 15:
                     logger.warning('transcription_provider_retry status=%s', error.status)
                     await asyncio.sleep(overloads.pop(0))
                     continue
@@ -253,9 +288,24 @@ def create_app(store=None, llm=None, identity=current_user):
                 if error.status in (500, 502, 503, 504):
                     raise HTTPException(503, 'Gemini đang quá tải nên chưa chép lời được. Hãy thử lại sau ít phút hoặc gõ câu trả lời.') from None
                 raise HTTPException(503, 'Chưa chép lời được bản ghi âm. Hãy thử lại hoặc gõ câu trả lời.') from None
+        text = result['text'][:4000]
         if not text:
             raise HTTPException(422, 'Không nghe rõ lời nói trong bản ghi. Hãy nói gần micro hơn rồi ghi lại.')
-        return {'text': text[:4000], 'language': language}
+        delivery = check_delivery(result.get('delivery'), text)
+        if result.get('delivery') is not None and delivery is None:
+            logger.warning('voice_delivery_rejected')
+        metrics = answer_metrics(text, language, browser)
+        saved = False
+        if request_id is not None:
+            try:
+                await asyncio.to_thread(app.state.store.rpc, 'advisor_voice_save', p_user_id=user, p_session_id=str(session_id),
+                                        p_request_id=str(request_id), p_transcript=text, p_metrics=metrics, p_delivery=delivery)
+                saved = True
+            except PersistenceError as error:
+                # The transcript still reaches the user; only the stored analysis is missing (e.g. migration not applied).
+                logger.warning('voice_save_failed status=%s code=%s', error.status, error.code)
+        return {'text': text, 'language': language,
+                'voice': {'requestId': str(request_id) if request_id else None, 'metrics': metrics, 'delivery': delivery, 'saved': saved}}
 
     @app.post('/chat/sessions/{session_id}/messages')
     async def message(session_id: UUID, body: TurnInput, user: str = Depends(identity)):

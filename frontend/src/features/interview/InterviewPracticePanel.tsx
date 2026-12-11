@@ -4,8 +4,9 @@ import { ApiError } from '../../shared/api/client';
 import { AdvisorReply } from '../../shared/ui/AdvisorReply';
 import { AgentSourcePicker, emptyPicked } from '../../shared/ui/AgentSourcePicker';
 import { INTERVIEW_START, agentChoices, createInterview, deleteSession, listInterviews, readSession, sendMessage, transcribeAnswer } from './api';
+import { VoiceFeedback } from './VoiceFeedback';
 import { VoiceRecorder } from './VoiceRecorder';
-import type { AgentChoices, ChatSession, ChatTurn, PickKind } from './api';
+import type { AgentChoices, ChatSession, ChatTurn, PickKind, VoiceAnswer } from './api';
 
 type Body = { requestId: string; question: string; language: 'vi' | 'en' };
 const noChoices: AgentChoices = { choices: { cv: [], matching: [], github: [] }, githubUnusable: 0 };
@@ -32,6 +33,9 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
   const [moreTurns, setMoreTurns] = useState(false);
   const [pending, setPending] = useState<Body | null>(null);
   const creation = useRef<string | null>(null);
+  // A recorded answer is analysed before it is sent; its requestId links the analysis to the answer turn.
+  const draftRequest = useRef<string | null>(null);
+  const [voices, setVoices] = useState<Record<string, VoiceAnswer>>({});
   const alive = useRef(true);
   const loaded = useRef(false);
   const scrollArea = useRef<HTMLDivElement>(null);
@@ -65,7 +69,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
   async function open(session: ChatSession) {
     await run(async () => {
       const value = await readSession(session.id);
-      if (alive.current) { setSelected(value.session); setTurns(value.turns); setPending(null); setAnswer(''); setMoreTurns(value.turns.length === 20); }
+      if (alive.current) { draftRequest.current = null; setSelected(value.session); setTurns(value.turns); setPending(null); setAnswer(''); setMoreTurns(value.turns.length === 20); }
     });
   }
   async function send(body: Body) {
@@ -91,14 +95,19 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
       }
       try {
         const turn = await sendMessage(current.id, body);
-        if (alive.current) { setTurns(old => [...old.filter(t => t.request_id !== turn.request_id), turn]); setPending(null); setAnswer(''); }
+        if (alive.current) {
+          setTurns(old => [...old.filter(t => t.request_id !== turn.request_id), turn]); setPending(null); setAnswer('');
+          if (draftRequest.current === body.requestId) draftRequest.current = null;
+        }
       } catch (e) {
         // The server may have finished even if the HTTP reply was lost; keep the same requestId for retry.
         try {
           const value = await readSession(current.id);
           if (alive.current) {
             setTurns(value.turns); setMoreTurns(value.turns.length === 20);
-            if (value.turns.some(t => t.request_id === body.requestId && t.state === 'COMPLETED')) { setPending(null); setAnswer(''); return; }
+            if (value.turns.some(t => t.request_id === body.requestId && t.state === 'COMPLETED')) {
+              setPending(null); setAnswer(''); if (draftRequest.current === body.requestId) draftRequest.current = null; return;
+            }
           }
         } catch { /* The original failure remains visible. */ }
         throw e;
@@ -112,6 +121,7 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
     setPicked(old => ({ ...old, [group]: old[group].includes(id) ? old[group].filter(v => v !== id) : [...old[group], id] }));
   }
   function newInterview() {
+    draftRequest.current = null;
     setSelected(null); setTurns([]); setPending(null); setAnswer(''); setTitle(''); setError('');
     setMoreTurns(false); creation.current = null; setHistoryOpen(false);
   }
@@ -121,6 +131,12 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
   const finished = Boolean(state?.final);
   const scores = turns.flatMap(turn => turn.reply?.interview?.score != null && turn.reply.interview.answeredQuestion != null
     ? [{ question: turn.reply.interview.answeredQuestion, score: turn.reply.interview.score }] : []);
+  const fluency = turns.flatMap(turn => {
+    const delivery = (turn.voice ?? voices[turn.request_id])?.delivery;
+    const question = turn.reply?.interview?.answeredQuestion;
+    return delivery && question != null ? [`câu ${question}: ${delivery.fluency}/5`] : [];
+  });
+  const answerBody = () => ({ requestId: draftRequest.current ?? crypto.randomUUID(), question: answer.trim(), language: latest?.language || 'vi' });
   const canStart = !busy && !pending && !selected && picked.cv.length > 0;
   const canSend = !busy && !pending && !running && Boolean(selected) && Boolean(answer.trim());
   const progress = !selected ? 'Thiết lập buổi phỏng vấn' : finished ? 'Đã tổng kết'
@@ -170,13 +186,15 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
           })}>Lượt cũ hơn</button>}
           {turns.map(turn => <article key={turn.request_id} className="advisor-turn">
             <div className="advisor-user-message"><span className="sr-only">Bạn: </span>{turn.question}</div>
+            <VoiceFeedback voice={turn.voice ?? voices[turn.request_id] ?? null} language={turn.language} />
             {turn.reply && <AdvisorReply reply={turn.reply}
               onCopy={text => void run(async () => { await navigator.clipboard.writeText(text); })}
               header={<>
                 {turn.reply.interview?.score != null && <p className="advisor-interview-score" role="note">
                   <CheckCircle2 size={15} aria-hidden="true" /> Điểm câu trả lời câu {turn.reply.interview.answeredQuestion}: <strong>{turn.reply.interview.score}/5</strong></p>}
                 {turn.reply.interview?.final && <p className="advisor-interview-final"><strong>Tổng kết buổi phỏng vấn</strong>
-                  {scores.length > 0 && <span> · Điểm từng câu: {scores.map(s => `câu ${s.question}: ${s.score}/5`).join(', ')}</span>}</p>}
+                  {scores.length > 0 && <span> · Điểm từng câu: {scores.map(s => `câu ${s.question}: ${s.score}/5`).join(', ')}</span>}
+                  {fluency.length > 0 && <span> · Độ trôi chảy khi nói: {fluency.join(' → ')}</span>}</p>}
               </>}
               blockTag={kind => turn.reply?.interview?.questionNumber != null && kind === 'question'
                 ? <small className="advisor-source-tag advisor-interview-question">Câu hỏi {turn.reply.interview.questionNumber}/{turn.reply.interview.total}
@@ -195,13 +213,19 @@ export function InterviewPracticePanel({ active = true }: { active?: boolean }) 
             if (body) void send(body);
           }}>Thử lại cùng lượt</button>}
           <VoiceRecorder disabled={busy || !!pending || running}
-            transcribe={audio => transcribeAnswer(selected.id, audio, latest?.language || 'vi')}
+            transcribe={async (audio, metrics) => {
+              const requestId = draftRequest.current ??= crypto.randomUUID();
+              const result = await transcribeAnswer(selected.id, audio, latest?.language || 'vi', requestId, metrics);
+              const voice = result.voice;
+              if (voice && alive.current) setVoices(old => ({ ...old, [requestId]: voice }));
+              return result.text;
+            }}
             onText={text => { setAnswer(old => (old.trim() ? `${old.trim()} ${text}` : text).slice(0, 4000)); input.current?.focus(); }} />
-          <form className="advisor-composer" onSubmit={e => { e.preventDefault(); if (canSend) void send({ requestId: crypto.randomUUID(), question: answer.trim(), language: latest?.language || 'vi' }); }}>
+          <form className="advisor-composer" onSubmit={e => { e.preventDefault(); if (canSend) void send(answerBody()); }}>
             <label className="sr-only" htmlFor="interview-answer">Câu trả lời của bạn</label>
             <textarea ref={input} id="interview-answer" value={answer} maxLength={4000} disabled={busy || !!pending || running} onChange={e => setAnswer(e.target.value)} rows={2}
               placeholder={finished ? 'Hỏi thêm về buổi phỏng vấn…' : 'Nhập câu trả lời của bạn…'} onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) void send({ requestId: crypto.randomUUID(), question: answer.trim(), language: latest?.language || 'vi' }); }
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) void send(answerBody()); }
               }} />
             <button type="submit" className="advisor-send" aria-label="Gửi câu trả lời" disabled={!canSend}><ArrowUp size={20} /></button>
           </form>

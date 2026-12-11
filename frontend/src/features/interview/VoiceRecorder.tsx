@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle, Mic, Square, X } from 'lucide-react';
 import { MAX_RECORDING_SECONDS } from './api';
+import { createPauseTracker, rms } from './voiceMetrics';
+import type { RecordingMetrics } from './voiceMetrics';
 
 type Phase = 'idle' | 'recording' | 'transcribing';
 const formats = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
@@ -15,11 +17,12 @@ function microphoneError(error: unknown) {
 }
 
 /**
- * Records one spoken answer (max 2 minutes) and hands it to `transcribe`. The microphone is requested only
- * when the user presses the button and released as soon as recording stops; nothing is kept in the browser.
+ * Records one spoken answer (max 2 minutes) and hands it to `transcribe` with the timing measured from the
+ * microphone level (speaking time, pauses). The microphone is requested only when the user presses the
+ * button and released as soon as recording stops; nothing is kept in the browser.
  */
 export function VoiceRecorder({ disabled, transcribe, onText }: {
-  disabled: boolean; transcribe: (audio: Blob) => Promise<string>; onText: (text: string) => void;
+  disabled: boolean; transcribe: (audio: Blob, metrics: RecordingMetrics | null) => Promise<string>; onText: (text: string) => void;
 }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [seconds, setSeconds] = useState(0);
@@ -27,12 +30,14 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const meter = useRef<{ context: AudioContext; poll: number } | null>(null);
   const discard = useRef(false);
   const alive = useRef(true);
   const supported = typeof window !== 'undefined' && typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
   function release() {
     window.clearInterval(timer.current);
+    if (meter.current) { window.clearInterval(meter.current.poll); void meter.current.context.close().catch(() => undefined); meter.current = null; }
     stream.current?.getTracks().forEach(track => track.stop());
     stream.current = null;
   }
@@ -50,11 +55,30 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
       const mimeType = formats.find(type => MediaRecorder.isTypeSupported(type));
       const next = new MediaRecorder(media, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 });
       const chunks: Blob[] = [];
+      // Timing is optional: without Web Audio the answer is still transcribed and analysed by Gemini.
+      let tracker: ReturnType<typeof createPauseTracker> | null = null;
+      try {
+        const context = new AudioContext();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 1024;
+        context.createMediaStreamSource(media).connect(analyser);
+        const samples = new Float32Array(analyser.fftSize);
+        const meterTracker = createPauseTracker();
+        let last = performance.now();
+        const poll = window.setInterval(() => {
+          analyser.getFloatTimeDomainData(samples);
+          const now = performance.now();
+          meterTracker.sample(rms(samples), now - last); last = now;
+        }, 50);
+        tracker = meterTracker; meter.current = { context, poll };
+      } catch { tracker = null; }
       next.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       next.onstop = () => {
         release();
         if (discard.current || !alive.current) { if (alive.current) setPhase('idle'); return; }
-        void finish(new Blob(chunks, { type: (next.mimeType || mimeType || 'audio/webm').split(';')[0] }));
+        const timing = tracker?.result() ?? null;
+        void finish(new Blob(chunks, { type: (next.mimeType || mimeType || 'audio/webm').split(';')[0] }),
+          timing && timing.durationMs >= 1000 ? timing : null);
       };
       stream.current = media; recorder.current = next; discard.current = false;
       next.start(1000);
@@ -74,11 +98,11 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
     discard.current = !keep;
     if (recorder.current?.state === 'recording') recorder.current.stop();
   }
-  async function finish(audio: Blob) {
+  async function finish(audio: Blob, timing: RecordingMetrics | null) {
     if (audio.size < 1024) { setPhase('idle'); setError('Bản ghi quá ngắn. Hãy nói rồi bấm dừng.'); return; }
     setPhase('transcribing');
     try {
-      const text = await transcribe(audio);
+      const text = await transcribe(audio, timing);
       if (alive.current) onText(text);
     } catch (e) {
       if (alive.current) setError(e instanceof Error ? e.message : 'Chưa chép lời được bản ghi âm.');
@@ -97,7 +121,7 @@ export function VoiceRecorder({ disabled, transcribe, onText }: {
       <button type="button" className="button plain" onClick={() => stop(false)}><X size={16} aria-hidden="true" /> Hủy</button>
     </>}
     {phase === 'transcribing' && <span className="interview-voice-live" role="status">
-      <LoaderCircle size={16} className="spin" aria-hidden="true" /> Đang chép lời…</span>}
+      <LoaderCircle size={16} className="spin" aria-hidden="true" /> Đang chép lời và phân tích cách trình bày…</span>}
     <span className="caption">Ghi âm được gửi Google Gemini để chép lời, không được lưu. Bạn sửa lại chữ trước khi gửi.</span>
     {error && <p className="match-error" role="alert">{error}</p>}
   </div>;

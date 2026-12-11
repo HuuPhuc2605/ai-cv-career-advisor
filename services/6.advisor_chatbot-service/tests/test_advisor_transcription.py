@@ -16,33 +16,46 @@ AUDIO = b'\x1aE\xdf\xa3' + b'\x00' * 4096  # webm magic + padding; the fake mode
 INTERVIEW = {'kind': 'agent', 'interview': {'questionCount': 3}, 'sources': {'cvRevisionIds': ['rev_a']}}
 
 
+QUESTION_TURN = {'id': 1, 'request_id': str(uuid4()), 'state': 'COMPLETED', 'question': 'Bắt đầu phỏng vấn thử',
+                 'reply': {'blocks': [{'kind': 'question', 'text': 'Bạn dùng RabbitMQ thế nào?', 'citations': []}]}}
+
+
 class SessionStore:
-    def __init__(self, context=INTERVIEW, owner='user-1'):
-        self.context, self.owner, self.calls = context, owner, []
+    def __init__(self, context=INTERVIEW, owner='user-1', migrated=True):
+        self.context, self.owner, self.migrated, self.calls, self.voices = context, owner, migrated, [], {}
 
     def rpc(self, name, **kwargs):
         self.calls.append((name, kwargs.get('p_action')))
         if kwargs.get('p_user_id') != self.owner:
             raise PersistenceError(400, 'P0002')  # another user's session looks missing
-        return {'session': {'id': kwargs['p_args']['sessionId'], 'context': self.context}, 'turns': []}
+        if name in ('advisor_voice_save', 'advisor_voice_list') and not self.migrated:
+            raise PersistenceError(404, 'PGRST202')
+        if name == 'advisor_voice_save':
+            self.voices[kwargs['p_request_id']] = {'requestId': kwargs['p_request_id'], 'transcript': kwargs['p_transcript'],
+                                                   'metrics': kwargs['p_metrics'], 'delivery': kwargs['p_delivery']}
+            return {'saved': True}
+        if name == 'advisor_voice_list':
+            return {'items': list(self.voices.values())}
+        return {'session': {'id': kwargs['p_args']['sessionId'], 'context': self.context}, 'turns': [QUESTION_TURN]}
 
 
 class FakeLLM:
     def __init__(self, results):
         self.results, self.calls = list(results), []
 
-    def transcribe(self, audio, mime, language):
+    def transcribe(self, audio, mime, language, context=None):
         self.calls.append((len(audio), mime, language))
+        self.context = context
         result = self.results.pop(0)
         if isinstance(result, Exception):
             raise result
-        return result
+        return result if isinstance(result, dict) else {'text': result, 'delivery': None}
 
 
-def post(llm, store=None, body=AUDIO, content_type='audio/webm;codecs=opus', user='user-1', language='vi'):
+def post(llm, store=None, body=AUDIO, content_type='audio/webm;codecs=opus', user='user-1', language='vi', query=''):
     app = create_app(store=store or SessionStore(), llm=llm, identity=lambda: user)
     with TestClient(app) as client:
-        return client.post(f'/chat/sessions/{uuid4()}/transcriptions?language={language}', content=body,
+        return client.post(f'/chat/sessions/{uuid4()}/transcriptions?language={language}{query}', content=body,
                            headers={'Content-Type': content_type})
 
 
@@ -50,8 +63,12 @@ def test_a_recorded_answer_is_transcribed_for_the_session_owner():
     llm = FakeLLM(['Ờ, em dùng Redis để cache giỏ hàng.'])
     reply = post(llm)
     assert reply.status_code == 200, reply.text
-    assert reply.json() == {'text': 'Ờ, em dùng Redis để cache giỏ hàng.', 'language': 'vi'}
+    body = reply.json()
+    assert body['text'] == 'Ờ, em dùng Redis để cache giỏ hàng.' and body['language'] == 'vi'
+    # Without a requestId nothing is stored; metrics still come from the transcript.
+    assert body['voice']['saved'] is False and body['voice']['metrics']['fillerCount'] == 1
     assert llm.calls == [(len(AUDIO), 'audio/webm', 'vi')]
+    assert llm.context['interviewQuestion'] == 'Bạn dùng RabbitMQ thế nào?' and llm.context['measuredTiming'] is None
 
 
 @pytest.mark.parametrize('kwargs, status', [
@@ -60,6 +77,9 @@ def test_a_recorded_answer_is_transcribed_for_the_session_owner():
     ({'body': b'\x00' * 100}, 422),
     ({'body': b'\x00' * (2 * 1024 * 1024 + 1)}, 413),
     ({'language': 'fr'}, 422),
+    ({'query': '&durationMs=5000'}, 422),                                   # timing is all or nothing
+    ({'query': '&durationMs=500000&speakingMs=1&pauses=0&longestPauseMs=0'}, 422),
+    ({'query': '&requestId=not-a-uuid'}, 422),
 ])
 def test_bad_audio_is_rejected_before_gemini(kwargs, status):
     llm = FakeLLM([])
@@ -109,11 +129,13 @@ def test_gemini_client_sends_audio_inline_and_reads_the_text():
         text = json.dumps({'text': ' Em dùng RabbitMQ. '})
         return httpx.Response(200, json={'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': text}]}}]})
 
-    assert gemini(handler).transcribe(AUDIO, 'audio/webm', 'vi') == 'Em dùng RabbitMQ.'
+    assert gemini(handler).transcribe(AUDIO, 'audio/webm', 'vi', {'interviewQuestion': 'Q?'}) == {'text': 'Em dùng RabbitMQ.', 'delivery': None}
     part = seen['body']['contents'][0]['parts'][0]['inlineData']
     assert part == {'mimeType': 'audio/webm', 'data': base64.b64encode(AUDIO).decode()}
     assert seen['body']['systemInstruction']['parts'][0]['text'] == TRANSCRIBE_RULES
-    assert 'Vietnamese' in seen['body']['contents'][0]['parts'][1]['text']
+    context = json.loads(seen['body']['contents'][0]['parts'][1]['text'])
+    assert context['feedbackLanguage'] == 'Vietnamese' and context['interviewQuestion'] == 'Q?'
+    assert 'delivery' in seen['body']['generationConfig']['responseJsonSchema']['properties']
 
 
 @pytest.mark.parametrize('response, reason', [
@@ -125,3 +147,68 @@ def test_gemini_client_failures_carry_no_provider_content(response, reason):
     with pytest.raises(ProviderResponseError) as error:
         gemini(lambda request: response).transcribe(AUDIO, 'audio/webm', 'en')
     assert error.value.reason == reason and 'no json' not in str(error.value)
+
+
+DELIVERY = {'tone': {'label': 'hesitant', 'reason': 'Ngập ngừng ở đầu câu.'}, 'clarity': 4, 'fluency': 3,
+            'structure': {'label': 'direct', 'note': 'Trả lời thẳng vào ý chính.'},
+            'vaguePhrases': ['kiểu như', 'cái đó'], 'tips': ['Nói câu kết luận trước.', 'Bỏ "ờ" ở đầu câu.'],
+            'rewrite': 'Em dùng RabbitMQ để xử lý đơn hàng bất đồng bộ.'}
+SPOKEN = 'Ờ, em em dùng RabbitMQ kiểu như để xử lý đơn hàng bất đồng bộ, ờ, để API trả về nhanh.'
+TIMING = '&durationMs=12000&speakingMs=9000&pauses=2&longestPauseMs=1500'
+
+
+@pytest.mark.parametrize('migrated', [True, False])
+def test_a_voice_answer_is_analysed_saved_and_shown_with_its_turn(migrated):
+    store = SessionStore(migrated=migrated)
+    llm = FakeLLM([{'text': SPOKEN, 'delivery': DELIVERY}])
+    request_id = str(uuid4())
+    app = create_app(store=store, llm=llm, identity=lambda: 'user-1')
+    with TestClient(app) as client:
+        sid = uuid4()
+        body = client.post(f'/chat/sessions/{sid}/transcriptions?language=vi&requestId={request_id}{TIMING}', content=AUDIO,
+                           headers={'Content-Type': 'audio/webm'}).json()
+        QUESTION_TURN_ANSWER = {**QUESTION_TURN, 'id': 2, 'request_id': request_id, 'question': SPOKEN}
+        store_turns = [QUESTION_TURN, QUESTION_TURN_ANSWER]
+        store.rpc = (lambda original: lambda name, **kw: ({'session': {'id': str(sid), 'context': INTERVIEW}, 'turns': [dict(t) for t in store_turns]}
+                                                       if kw.get('p_action') == 'read' else original(name, **kw)))(store.rpc)
+        page = client.get(f'/chat/sessions/{sid}').json()
+    voice = body['voice']
+    assert voice['saved'] is migrated and voice['requestId'] == request_id
+    metrics = voice['metrics']
+    assert metrics['fillers'] == {'ờ': 2, 'kiểu như': 1} and metrics['fillerCount'] == 3 and metrics['repeatCount'] == 1
+    assert metrics['durationSeconds'] == 12.0 and metrics['pauseCount'] == 2 and metrics['longestPauseSeconds'] == 1.5
+    assert metrics['wordsPerMinute'] == round(metrics['wordCount'] * 60000 / 9000)
+    # Only phrases that were actually said are kept.
+    assert voice['delivery']['vaguePhrases'] == ['kiểu như'] and voice['delivery']['fluency'] == 3
+    assert llm.context['measuredTiming'] == {'durationMs': 12000, 'speakingMs': 9000, 'pauses': 2, 'longestPauseMs': 1500}
+    answer = page['turns'][1]
+    if migrated:
+        assert answer['voice'] == {'transcript': SPOKEN, 'metrics': metrics, 'delivery': voice['delivery']}
+    else:
+        assert 'voice' not in answer  # before the migration the page still loads
+    assert 'voice' not in page['turns'][0]
+
+
+def test_delivery_that_invents_numbers_or_breaks_the_schema_is_dropped():
+    from app.voice import check_delivery
+    assert check_delivery({**DELIVERY, 'rewrite': 'Em giảm 40% thời gian phản hồi bằng RabbitMQ.'}, SPOKEN)['rewrite'] is None
+    assert check_delivery({**DELIVERY, 'rewrite': 'Em dùng 2 queue.'}, 'Em dùng 2 queue, ờ.')['rewrite'] == 'Em dùng 2 queue.'
+    assert check_delivery({**DELIVERY, 'clarity': 7}, SPOKEN) is None
+    assert check_delivery({**DELIVERY, 'tone': {'label': 'angry', 'reason': 'x'}}, SPOKEN) is None
+    assert check_delivery({**DELIVERY, 'extra': 1}, SPOKEN) is None
+    assert check_delivery({**DELIVERY, 'tips': ['  ']}, SPOKEN) is None
+    assert check_delivery(None, SPOKEN) is None
+    # A broken analysis never fails the transcription itself.
+    reply = post(FakeLLM([{'text': SPOKEN, 'delivery': {'tone': 'bad'}}]))
+    assert reply.status_code == 200 and reply.json()['voice']['delivery'] is None
+
+
+def test_metrics_count_fillers_on_whole_words_only():
+    from app.voice import BrowserMetrics, answer_metrics
+    vi = answer_metrics('Thì là em dùng Redis, à, kiểu dữ liệu hash; ờm ờm.', 'vi', None)
+    assert vi['fillers'] == {'ờm': 2, 'à': 1, 'thì là': 1} and vi['repeatCount'] == 0  # "kiểu dữ liệu" is not a filler
+    en = answer_metrics('Um, I use Kafka, you know, like a log. Umbrella.', 'en',
+                        BrowserMetrics(durationMs=10000, speakingMs=1000, pauses=0, longestPauseMs=0))
+    assert en['fillers'] == {'um': 1, 'you know': 1}
+    assert en['wordsPerMinute'] == round(en['wordCount'] * 6)  # speaking time < 3 s falls back to duration
+    assert 'wordsPerMinute' not in answer_metrics('Ngắn.', 'vi', BrowserMetrics(durationMs=2000, speakingMs=2000, pauses=0, longestPauseMs=0))

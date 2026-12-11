@@ -421,3 +421,14 @@ dừng/hủy/unmount; trình duyệt không hỗ trợ thì hiện dòng gợi �
 `--red`, tắt hiệu ứng khi reduced motion). E2E `e2e/interview-voice.spec.ts` giả lập getUserMedia/MediaRecorder bằng byte
 tổng hợp: ghi, sửa, gửi (1440/390), hủy không gửi, lỗi 503 giữ chữ đã gõ, micro bị từ chối.
 
+## Cách trình bày câu trả lời bằng giọng nói — 2026-12-11
+
+`VoiceRecorder` đo mức âm micro bằng Web Audio (`features/interview/voiceMetrics.ts`, có unit test), gửi kèm
+`requestId` nháp của câu trả lời; khi gửi câu trả lời, lượt message dùng đúng requestId đó để server ghép phân tích vào lượt.
+`VoiceFeedback.tsx` hiện thẻ "Cách trình bày" (vùng có nhãn) dưới câu trả lời của người dùng: thời lượng, tốc độ nói
+(tiếng/phút với tiếng Việt), ngắt quãng, từ đệm, lặp từ, độ rõ ràng/trôi chảy, giọng điệu, cấu trúc, cụm từ mơ hồ, gợi ý
+và "Bản nói gọn hơn" thu gọn trong `<details>`. Dữ liệu từ phản hồi chép lời (trước khi tải lại) hoặc `turn.voice` từ
+server (`parseVoice` trong `shared/api/advisor.ts` kiểm từng trường). Tổng kết thêm "Độ trôi chảy khi nói: câu 1: x/5 → …".
+E2E `interview-voice.spec.ts` giả lập AudioContext, kiểm tham số gửi, requestId dùng lại, nội dung thẻ, dữ liệu đọc lại
+từ server và xu hướng trôi chảy.
+

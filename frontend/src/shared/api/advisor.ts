@@ -13,8 +13,16 @@ export type AgentStep = { tool: string; source: string; ok: boolean; sources: nu
 export type ChatSession = { id: string; title: string; context: ChatContext; created_at: string };
 export type ChatReply = { blocks: { kind: string; text: string; citations: string[] }[];
   sources: Record<string, { kind: string; text: string }>; superseded: boolean; steps: AgentStep[]; interview: InterviewState | null };
+/** Numbers for one spoken answer: words/fillers from the transcript, timing measured by the browser (if any). */
+export type VoiceMetrics = { wordCount: number; fillerCount: number; fillers: Record<string, number>; repeatCount: number;
+  durationSeconds?: number; speakingSeconds?: number; pauseCount?: number; longestPauseSeconds?: number; wordsPerMinute?: number };
+/** Gemini's coaching on how the answer was said (not its technical score). */
+export type VoiceDelivery = { tone: { label: 'confident' | 'calm' | 'hesitant' | 'rushed' | 'monotone'; reason: string };
+  clarity: number; fluency: number; structure: { label: 'direct' | 'star' | 'rambling' | 'unclear'; note: string };
+  vaguePhrases: string[]; tips: string[]; rewrite: string | null };
+export type VoiceAnswer = { metrics: VoiceMetrics; delivery: VoiceDelivery | null };
 export type ChatTurn = { id: number; request_id: string; question: string; language: 'vi' | 'en';
-  state: 'RUNNING' | 'FAILED' | 'COMPLETED'; reply: ChatReply | null; error_code: string | null };
+  state: 'RUNNING' | 'FAILED' | 'COMPLETED'; reply: ChatReply | null; error_code: string | null; voice: VoiceAnswer | null };
 export type ContextOption = { id: string; label: string; time: string };
 const options = { authenticated: true, gateway: true };
 function text(value: unknown): string {
@@ -54,6 +62,38 @@ function parseInterview(value: unknown): InterviewState {
     answeredQuestion: nullableCount(r.answeredQuestion, 1, total), score: nullableCount(r.score, 1, 5),
     focus: r.focus === 'applied' || r.focus === 'concept' ? r.focus : null };
 }
+function amount(value: unknown, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > max) throw new ApiError('Chỉ số giọng nói không hợp lệ.');
+  return value;
+}
+function optionalAmount(value: unknown, max: number): number | undefined {
+  return value == null ? undefined : amount(value, max);
+}
+function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T {
+  if (!allowed.includes(value as T)) throw new ApiError('Phân tích giọng nói không hợp lệ.');
+  return value as T;
+}
+export function parseVoice(value: unknown): VoiceAnswer {
+  const r = record(value), m = record(r.metrics);
+  const fillers: Record<string, number> = {};
+  for (const [word, n] of Object.entries(record(m.fillers)).slice(0, 10)) fillers[text(word)] = amount(n, 10000);
+  const metrics: VoiceMetrics = { wordCount: amount(m.wordCount, 100000), fillerCount: amount(m.fillerCount, 100000), fillers,
+    repeatCount: amount(m.repeatCount, 100000) };
+  for (const [key, max] of [['durationSeconds', 200], ['speakingSeconds', 200], ['pauseCount', 500], ['longestPauseSeconds', 200], ['wordsPerMinute', 2000]] as const) {
+    const n = optionalAmount(m[key], max);
+    if (n !== undefined) metrics[key] = n;
+  }
+  let delivery: VoiceDelivery | null = null;
+  if (r.delivery != null) {
+    const d = record(r.delivery), tone = record(d.tone), structure = record(d.structure);
+    delivery = { tone: { label: oneOf(tone.label, ['confident', 'calm', 'hesitant', 'rushed', 'monotone'] as const), reason: text(tone.reason) },
+      clarity: count(d.clarity, 1, 5), fluency: count(d.fluency, 1, 5),
+      structure: { label: oneOf(structure.label, ['direct', 'star', 'rambling', 'unclear'] as const), note: text(structure.note) },
+      vaguePhrases: list(d.vaguePhrases ?? []).map(text).slice(0, 5), tips: list(d.tips).map(text).slice(0, 4),
+      rewrite: d.rewrite == null ? null : text(d.rewrite) };
+  }
+  return { metrics, delivery };
+}
 function parseStep(value: unknown): AgentStep {
   const r = record(value);
   if (typeof r.ok !== 'boolean' || typeof r.sources !== 'number' || !Number.isSafeInteger(r.sources) || r.sources < 0) throw new ApiError('Bước agent không hợp lệ.');
@@ -83,7 +123,7 @@ export function parseTurn(value: unknown): ChatTurn {
   if (r.state === 'COMPLETED' && !reply) throw new ApiError('Thiếu phản hồi đã lưu.');
   return { id: r.id, request_id: text(r.request_id), question: text(r.question),
     language: r.language as ChatTurn['language'], state: r.state as ChatTurn['state'], reply,
-    error_code: r.error_code == null ? null : text(r.error_code) };
+    error_code: r.error_code == null ? null : text(r.error_code), voice: r.voice == null ? null : parseVoice(r.voice) };
 }
 /** mode 'chat' lists advisor chats; 'interview' lists mock interview sessions only. */
 export async function listSessions(mode: 'chat' | 'interview', before?: string) {

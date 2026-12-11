@@ -1,10 +1,11 @@
 // Interview practice uses the shared advisor API: an interview is an agent session with `interview` settings.
-import { createSession, listSessions } from '../../shared/api/advisor.ts';
+import { createSession, listSessions, parseVoice } from '../../shared/api/advisor.ts';
 import { ApiError, apiClient, record } from '../../shared/api/client.ts';
 import type { AgentSources } from '../../shared/api/advisor.ts';
+import type { RecordingMetrics } from './voiceMetrics.ts';
 
 export { readSession, deleteSession, sendMessage, agentChoices } from '../../shared/api/advisor.ts';
-export type { AgentChoices, ChatSession, ChatTurn, InterviewState, PickKind } from '../../shared/api/advisor.ts';
+export type { AgentChoices, ChatSession, ChatTurn, InterviewState, PickKind, VoiceAnswer, VoiceDelivery, VoiceMetrics } from '../../shared/api/advisor.ts';
 
 export const INTERVIEW_START = 'Bắt đầu phỏng vấn thử';
 export const listInterviews = (before?: string) => listSessions('interview', before);
@@ -16,14 +17,17 @@ export function createInterview(id: string, title: string, sources: AgentSources
 export const MAX_RECORDING_SECONDS = 120;
 
 /**
- * Speech to text for one recorded answer. The audio goes to the advisor (and Google Gemini) only to be
- * transcribed; the server stores nothing. The text is returned for the candidate to edit before sending.
+ * Speech to text plus delivery analysis for one recorded answer. The audio goes to the advisor (and Google
+ * Gemini) only for this; the server keeps the transcript, metrics and analysis for `requestId` (the answer
+ * turn about to be sent), never the audio. The text is returned for the candidate to edit before sending.
  */
-export async function transcribeAnswer(sessionId: string, audio: Blob, language: 'vi' | 'en') {
-  const type = audio.type || 'audio/webm';
-  const value = record(await apiClient.request(`/chat/sessions/${sessionId}/transcriptions?language=${language}`, {
-    authenticated: true, gateway: true, method: 'POST', body: audio, headers: { 'Content-Type': type }, timeoutMs: 45000,
+export async function transcribeAnswer(sessionId: string, audio: Blob, language: 'vi' | 'en', requestId: string,
+  metrics: RecordingMetrics | null) {
+  const query = new URLSearchParams({ language, requestId });
+  if (metrics) for (const [key, value] of Object.entries(metrics)) query.set(key, String(Math.round(value)));
+  const value = record(await apiClient.request(`/chat/sessions/${sessionId}/transcriptions?${query}`, {
+    authenticated: true, gateway: true, method: 'POST', body: audio, headers: { 'Content-Type': audio.type || 'audio/webm' }, timeoutMs: 60000,
   }));
   if (typeof value.text !== 'string' || !value.text.trim()) throw new ApiError('Máy chủ không trả bản chép lời hợp lệ.');
-  return value.text.trim();
+  return { text: value.text.trim(), voice: value.voice == null ? null : parseVoice(value.voice) };
 }

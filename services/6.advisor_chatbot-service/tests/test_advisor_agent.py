@@ -370,3 +370,39 @@ def test_agent_binding_sql_checks_owner_state_and_freezes_the_allowlist():
         grants = db.execute("SELECT has_function_privilege('anon','advisor_list_sessions(text,text,uuid,integer)','EXECUTE'),"
                             "has_function_privilege('service_role','advisor_list_sessions(text,text,uuid,integer)','EXECUTE')").fetchone()
         assert grants == (False, True)
+
+        # Voice wave 3: transcript + metrics + delivery per answer turn, owner-bound, interview only, no audio.
+        db.execute((root / 'migrations' / '202612110002_advisor_voice_answers.sql').read_text(encoding='utf-8'))
+        def save(user, session, request, transcript='Ờ em dùng Redis.', metrics=None, delivery=None):
+            return db.execute('SELECT advisor_voice_save(%s,%s,%s,%s,%s,%s)', (user, session, request, transcript,
+                              Jsonb(metrics if metrics is not None else {'wordCount': 4}), Jsonb(delivery) if delivery is not None else None)).fetchone()[0]
+        def voices(user, session):
+            return db.execute('SELECT advisor_voice_list(%s,%s)', (user, session)).fetchone()[0]['items']
+        rid = str(uuid4())
+        assert save('a', iid, rid) == {'saved': True}
+        assert save('a', iid, rid, transcript='Em dùng Redis.', delivery={'fluency': 4})['saved']  # re-recording replaces
+        items = voices('a', iid)
+        assert [(v['requestId'], v['transcript'], v['delivery']) for v in items] == [(rid, 'Em dùng Redis.', {'fluency': 4})]
+        for user, session, code in (('b', iid, 'P0002'), ('a', plain, '22023'), ('a', str(uuid4()), 'P0002')):
+            with pytest.raises(psycopg.Error) as error:
+                save(user, session, str(uuid4()))
+            assert error.value.sqlstate == code
+        with pytest.raises(psycopg.Error) as error:
+            voices('b', iid)
+        assert error.value.sqlstate == 'P0002'
+        for bad in ({'transcript': ''}, {'transcript': 'x' * 4001}, {'metrics': []}, {'delivery': ['x']},
+                    {'metrics': {'x': 'y' * 5000}}):
+            with pytest.raises(psycopg.Error) as error:
+                save('a', iid, str(uuid4()), **bad)
+            assert error.value.sqlstate == '22023'
+        for _ in range(39):
+            save('a', iid, str(uuid4()))
+        with pytest.raises(psycopg.Error) as error:  # bounded per session
+            save('a', iid, str(uuid4()))
+        assert error.value.sqlstate == 'P0001'
+        assert save('a', iid, rid)['saved']  # replacing an existing answer is still allowed
+        assert db.execute("SELECT has_table_privilege('anon','advisor_voice_answers','SELECT'),"
+                          "has_function_privilege('anon','advisor_voice_save(text,uuid,uuid,text,jsonb,jsonb)','EXECUTE'),"
+                          "has_function_privilege('service_role','advisor_voice_list(text,uuid)','EXECUTE')").fetchone() == (False, False, True)
+        chat('delete', sessionId=iid)
+        assert db.execute('SELECT count(*) FROM advisor_voice_answers WHERE session_id=%s', (iid,)).fetchone()[0] == 0
