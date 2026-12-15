@@ -2,11 +2,8 @@ import { useState } from 'react';
 import { AccountPanel } from '../features/account/AccountPanel';
 import { LiveChatPanel } from '../features/chat/LiveChatPanel';
 import { InterviewPracticePanel } from '../features/interview/InterviewPracticePanel';
-import { createSession } from '../features/chat/api';
 import { CvBuilderPanel } from '../features/cv-builder/CvBuilderPanel';
 import { LiveMatchingPanel } from '../features/matching/LiveMatchingPanel';
-import { advisorQuestion } from '../features/matching/MatchingResults';
-import type { RequirementResult } from '../features/matching/contracts';
 import type { GithubCallback } from '../features/cv-builder/api';
 import { HistoryPage } from './HistoryPage';
 import type { WorkspaceView } from './WorkspacePage';
@@ -31,34 +28,13 @@ export function CvWorkspacePage({
   githubCallback,
   onGithubCallbackDone,
 }: CvWorkspacePageProps) {
-  const [chatId, setChatId] = useState<string>();
   // Mounted on first visit, then kept (hidden) so an interview in progress survives navigation.
   const [interviewOpened, setInterviewOpened] = useState(false);
   if (view === 'interview' && !interviewOpened) setInterviewOpened(true);
   const [chatTab, setChatTab] = useState<'history'|'advisor'>('history');
-  const [chatDraft, setChatDraft] = useState<string>();
-  const [notice, setNotice] = useState('');
   const [matchingCv, setMatchingCv] = useState<ParsedArtifact>();
   const [matchingJd, setMatchingJd] = useState<ParsedArtifact>();
   const [matchingGeneration, setMatchingGeneration] = useState(0);
-
-  function askAdvisor(taskId: string, requirement: RequirementResult) {
-    setNotice('');
-    void createSession({
-      id: crypto.randomUUID(),
-      title: `Bổ sung: ${requirement.description.slice(0, 60)}`,
-      context: { kind: 'matching', taskId },
-    })
-      .then((session) => {
-        setChatId(session.id);
-        setChatDraft(advisorQuestion(requirement));
-        setChatTab('advisor');
-        onView('chat');
-      })
-      .catch((error) => {
-        setNotice(error instanceof Error ? error.message : 'Không tạo được chat.');
-      });
-  }
 
   return (
     <>
@@ -81,14 +57,12 @@ export function CvWorkspacePage({
           <button role="tab" aria-selected={chatTab==='advisor'} className={chatTab==='advisor'?'active':''} onClick={()=>setChatTab('advisor')}>Tư vấn AI</button>
         </div>
         <div hidden={chatTab!=='history'}><HistoryPage key={`${user.id}-chat-history`} active={chatTab==='history'} onContinue={(cv,jd)=>{setMatchingCv(cv);setMatchingJd(jd);setMatchingGeneration(generation=>generation+1);onView('analysis');}} /></div>
-        <div hidden={chatTab!=='advisor'}><LiveChatPanel key={`${user.id}-advisor-${chatId ?? ''}`} initialSessionId={chatId} initialQuestion={chatDraft} /></div>
+        <div hidden={chatTab!=='advisor'}><LiveChatPanel key={`${user.id}-advisor`} /></div>
       </section>}
-      {notice && <p role="alert">{notice}</p>}
       <div hidden={view !== 'home'}>
         <LiveMatchingPanel
           key={`home-matching:${matchingGeneration}`}
           active={view === 'home'}
-          onAskAdvisor={askAdvisor}
         />
       </div>
       <div hidden={view !== 'analysis'}>
@@ -97,7 +71,6 @@ export function CvWorkspacePage({
           seed={matchingCv}
           jdSeed={matchingJd}
           active={view === 'analysis'}
-          onAskAdvisor={askAdvisor}
         />
       </div>
       <div hidden={view !== 'history'}>
