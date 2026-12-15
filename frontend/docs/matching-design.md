@@ -62,3 +62,11 @@ CV mặc định mở kỹ năng; kinh nghiệm/dự án/học vấn mở khi c�
 ## Chọn nghề dễ đọc — 2026-10-15
 
 Việt hóa lớp hiển thị cho83 tên nghề catalog hiện có, giữ title/referenceId/version/criteria gốc ở backend. Nghề mới chưa có bản dịch giữ nguyên tên. Options chỉ hiện tên, bỏ hậu tố nguồn/phiên bản; sắp xếp theo tiếng Việt. Ô tìm kiếm lọc cả tên Việt/Anh, không phân biệt hoa/thường/dấu, hỗ trợ nhiều từ. Giữ native select cho bàn phím/mobile; tìm kiếm không thay lựa chọn cũ, lựa chọn ngoài kết quả lọc được giữ riêng trong nhóm Đang chọn. Chỉ thao tác chọn nghề mới làm vô hiệu kết quả matching. Sau chọn, tìm kiếm reset; metadata và tên gốc xem ở Thông tin nguồn tham chiếu. Tiêu đề kết quả dùng cùng bản dịch, không dịch hoặc sửa nội dung tiêu chí.
+
+## So sánh nhiều mục tiêu — 2026-12-13
+
+Một CV có thể chạy một lượt so sánh với tối đa năm JD. Frontend gửi một comparison logic qua Workflow; backend tạo một bản ghi cha và các workflow con, mỗi mục tiêu vẫn dùng matcher hiện tại để giữ nguyên rubric, evidence, mandatory gaps và citation. Client poll một endpoint owner-bound duy nhất, hiển thị tiến trình từng mục tiêu, giữ thứ tự chọn khi đang chạy và sắp xếp giảm dần theo score chính thức khi hoàn tất.
+
+Màn hình dùng một dải xếp hạng làm tablist. Mỗi tab tương ứng với một JD và nội dung chi tiết tái sử dụng `MatchingResults` hiện tại, nên người dùng vẫn xem được toàn bộ điểm phù hợp, nhóm kết quả, khoảng thiếu và dẫn chứng trong cùng màn hình. Một mục tiêu lỗi không làm mất các mục tiêu đã hoàn tất; trạng thái partial và nút chạy lại được giữ rõ ràng.
+
+Chế độ nghề có hai lựa chọn: một nghề cụ thể hoặc tất cả nghề đã duyệt. Chế độ tất cả không full-match toàn bộ catalog: Workflow đọc CV đã xác nhận, lấy shortlist tối đa 15 nghề bằng bước lọc skill overlap có độ bao phủ cao, sau đó mới chạy matcher chính thức. Backend vẫn trả score cuối từ matcher, còn UI chỉ mở tối đa top 5 nghề sau khi xếp hạng. Đây là tối ưu latency ở bản đầu, không coi shortlist là score tuyển dụng; bước retrieval semantic hoặc tăng concurrency là hướng mở rộng sau khi đo runtime thật.

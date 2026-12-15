@@ -1,7 +1,7 @@
 import { apiClient, ApiError, record } from '../../shared/api/client';
 import type { DocumentRole } from '../../shared/api/document-types';
-import { parseCareers, parseDocument, parseMatch, text } from './contracts';
-import type { MatchInput, ReviewDocument } from './contracts';
+import { parseCareers, parseComparison, parseDocument, parseMatch, text } from './contracts';
+import type { ComparisonInput, MatchInput, ReviewDocument } from './contracts';
 const options = { authenticated: true, gateway: true };
 const pendingUploads = new Map<string, Promise<string>>();
 export async function uploadDocument(file: File, role: DocumentRole, requestId: string) {
@@ -46,4 +46,12 @@ export async function startMatching(input: MatchInput, requestId: string) {
 }
 export async function readMatching(taskId: string, input: MatchInput, cv: ReviewDocument) {
   return parseMatch(await apiClient.request(`/matches/${encodeURIComponent(taskId)}`, options), taskId, input, cv);
+}
+export async function startComparison(input: ComparisonInput, requestId: string) {
+  return text(record(record(await apiClient.request('/workflows/comparisons', {
+    ...options, method: 'POST', body: { ...input, requestId },
+  })).data).comparisonId);
+}
+export async function readComparison(comparisonId: string, cv: ReviewDocument, cvRevisionId: string) {
+  return parseComparison(await apiClient.request(`/comparisons/${encodeURIComponent(comparisonId)}`, options), cv, cvRevisionId);
 }

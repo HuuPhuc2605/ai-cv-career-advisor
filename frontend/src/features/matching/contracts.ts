@@ -14,19 +14,20 @@ export type ReviewDocument = {
 export type Career = { referenceId: string; careerId: string; title: string; version: number;
   language: string; sourceKind: 'catalog' | 'sample_jd'; sourceUri: string; collectedAt: string };
 export type Outcome = 'met' | 'partial' | 'not_evidenced';
-export const gaps = ['missing_part', 'years_short', 'in_progress', 'degree_mismatch', 'level_unverifiable',
-  'condition_unverifiable', 'related_only', 'not_found'] as const;
-export type Gap = typeof gaps[number];
 export type RequirementResult = Requirement & { id: string; category: string; mandatory: boolean;
-  outcome: Outcome; points: number; reason: string; jdEvidence: Citation[]; verificationStatus?: 'verified' | 'unverified' | 'unsupported';
-  gap?: Gap; gapDetail?: string; basis?: 'explicit' | 'implied'; basisDetail?: string;
-  /** 'related': retrieval-only quotes the rules did not check; shown as hints, never as proof. */
-  evidenceKind?: 'verified' | 'related' };
+  outcome: Outcome; points: number; reason: string; jdEvidence: Citation[]; verificationStatus?: 'verified' | 'unverified' | 'unsupported' };
 export type MatchResult = { score: number; requirements: RequirementResult[]; mandatoryGaps: string[];
   categoryScores: Record<string, number>; warnings: string[]; scoreVersion: string };
 export type MatchInput = { cvRevisionId: string; jdRevisionId?: string; referenceId?: string };
 export type MatchResponse = { taskId: string; state: string; superseded: boolean; result: MatchResult | null;
   errorCode: string | null; mode: 'specific_jd' | 'career_reference' };
+export type ComparisonInput = { cvRevisionId: string; jdRevisionIds?: string[]; referenceId?: string; allCareers?: boolean };
+export type ComparisonItem = { itemId: string; taskId: string; selectionOrder: number; targetType: 'jd' | 'career';
+  jdRevisionId: string | null; referenceId: string | null; target: string; state: string; score: number | null;
+  result: MatchResult | null; errorCode: string | null };
+export type ComparisonResponse = { comparisonId: string; cvRevisionId: string;
+  mode: 'specific_jd' | 'career_reference' | 'all_careers'; state: 'RUNNING' | 'COMPLETED' | 'FAILED'; partial: boolean;
+  candidateTotal: number; selectedTotal: number; completedCount: number; failedCount: number; items: ComparisonItem[] };
 
 function invalid(): never { throw new ApiError('Dữ liệu máy chủ không hợp lệ. Hãy kiểm tra lại kết quả.'); }
 export function text(value: unknown): string { return typeof value === 'string' && value.length > 0 && value.length <= 100000 ? value : invalid(); }
@@ -66,6 +67,25 @@ export function parseCareers(value: unknown): Career[] {
       sourceKind: r.sourceKind, sourceUri: text(r.sourceUri), collectedAt: text(r.collectedAt) };
   });
 }
+export function parseMatchResult(value: unknown, cv: ReviewDocument): MatchResult {
+  const data = record(value);
+  if (!Array.isArray(data.requirements) || !data.requirements.length || data.requirements.length > 300) return invalid();
+  const requirements = data.requirements.map(item => {
+    const q = record(item);
+    if (!['met', 'partial', 'not_evidenced'].includes(String(q.outcome)) || typeof q.mandatory !== 'boolean') return invalid();
+    const evidence = citations(q.evidence);
+    if (q.verificationStatus != null && !['verified', 'unverified', 'unsupported'].includes(String(q.verificationStatus))) return invalid();
+    if (evidence.some(e => !cv.sourceSegments.some(s => s.sourceId === e.sourceId && s.text.includes(e.quote)))) return invalid();
+    return { id: text(q.id), description: text(q.description), category: text(q.category), mandatory: q.mandatory,
+      outcome: q.outcome as Outcome, points: number(q.points, 1), reason: text(q.reason), evidence, jdEvidence: citations(q.jdEvidence),
+      ...(q.verificationStatus != null ? { verificationStatus: q.verificationStatus as 'verified' | 'unverified' | 'unsupported' } : {}) };
+  });
+  if (new Set(requirements.map(q => q.id)).size !== requirements.length) return invalid();
+  const categories = record(data.categoryScores);
+  return { score: number(data.score), requirements, mandatoryGaps: strings(data.mandatoryGaps),
+    categoryScores: Object.fromEntries(Object.entries(categories).map(([k, v]) => [k, number(v)])), warnings: strings(data.warnings), scoreVersion: text(data.scoreVersion) };
+}
+
 export function parseMatch(value: unknown, taskId: string, input: MatchInput, cv: ReviewDocument): MatchResponse {
   const r = record(value);
   const mode = input.jdRevisionId ? 'specific_jd' : 'career_reference';
@@ -74,33 +94,31 @@ export function parseMatch(value: unknown, taskId: string, input: MatchInput, cv
     || !['PENDING', 'RUNNING', 'COMPLETED', 'FAILED', 'CANCELLED'].includes(String(r.state))) return invalid();
   let result: MatchResult | null = null;
   if (r.result != null) {
-    const data = record(r.result);
-    if (!Array.isArray(data.requirements) || !data.requirements.length || data.requirements.length > 300) return invalid();
-    const requirements = data.requirements.map(item => {
-      const q = record(item);
-      if (!['met', 'partial', 'not_evidenced'].includes(String(q.outcome)) || typeof q.mandatory !== 'boolean') return invalid();
-      const evidence = citations(q.evidence);
-      if (q.verificationStatus != null && !['verified', 'unverified', 'unsupported'].includes(String(q.verificationStatus))) return invalid();
-      if (evidence.some(e => !cv.sourceSegments.some(s => s.sourceId === e.sourceId && s.text.includes(e.quote)))) return invalid();
-      // Optional explanation fields (rubric v3.1+); null or absent in older results.
-      const gap = q.gap == null ? undefined : (gaps as readonly string[]).includes(String(q.gap)) ? q.gap as Gap : invalid();
-      const basis = q.basis == null ? undefined : q.basis === 'explicit' ? 'explicit' as const : q.basis === 'implied' ? 'implied' as const : invalid();
-      const evidenceKind = q.evidenceKind == null ? undefined : q.evidenceKind === 'verified' ? 'verified' as const
-        : q.evidenceKind === 'related' ? 'related' as const : invalid();
-      const detail = (value: unknown) => value == null ? undefined : typeof value === 'string' && value.length <= 300 ? value : invalid();
-      const gapDetail = detail(q.gapDetail), basisDetail = detail(q.basisDetail);
-      return { id: text(q.id), description: text(q.description), category: text(q.category), mandatory: q.mandatory,
-        outcome: q.outcome as Outcome, points: number(q.points, 1), reason: text(q.reason), evidence, jdEvidence: citations(q.jdEvidence),
-        ...(q.verificationStatus != null ? { verificationStatus: q.verificationStatus as 'verified' | 'unverified' | 'unsupported' } : {}),
-        ...(gap ? { gap } : {}), ...(gapDetail ? { gapDetail } : {}), ...(basis ? { basis } : {}), ...(basisDetail ? { basisDetail } : {}),
-        ...(evidenceKind ? { evidenceKind } : {}) };
-    });
-    if (new Set(requirements.map(q => q.id)).size !== requirements.length) return invalid();
-    const categories = record(data.categoryScores);
-    result = { score: number(data.score), requirements, mandatoryGaps: strings(data.mandatoryGaps),
-      categoryScores: Object.fromEntries(Object.entries(categories).map(([k, v]) => [k, number(v)])), warnings: strings(data.warnings), scoreVersion: text(data.scoreVersion) };
+    result = parseMatchResult(r.result, cv);
   }
   return { taskId, state: text(r.state), mode, superseded: r.superseded, result, errorCode: r.errorCode == null ? null : text(r.errorCode) };
+}
+
+export function parseComparison(value: unknown, cv: ReviewDocument, expectedCvRevisionId?: string): ComparisonResponse {
+  const r = record(value);
+  if (!['specific_jd', 'career_reference', 'all_careers'].includes(String(r.mode))
+    || !['RUNNING', 'COMPLETED', 'FAILED'].includes(String(r.state)) || typeof r.partial !== 'boolean'
+    || r.cvRevisionId == null || (expectedCvRevisionId != null && r.cvRevisionId !== expectedCvRevisionId)
+    || !Array.isArray(r.items) || r.items.length < 1 || r.items.length > 20) return invalid();
+  const items = r.items.map(item => {
+    const q = record(item);
+    if (!['jd', 'career'].includes(String(q.targetType)) || !Number.isSafeInteger(q.selectionOrder)
+      || !['PENDING', 'RUNNING', 'COMPLETED', 'FAILED', 'CANCELLED'].includes(String(q.state))) return invalid();
+    const score = q.score == null ? null : number(q.score);
+    return { itemId: text(q.itemId), taskId: text(q.taskId), selectionOrder: q.selectionOrder as number,
+      targetType: q.targetType as 'jd' | 'career', jdRevisionId: q.jdRevisionId == null ? null : text(q.jdRevisionId),
+      referenceId: q.referenceId == null ? null : text(q.referenceId), target: text(q.target), state: text(q.state), score,
+      result: q.result == null ? null : parseMatchResult(q.result, cv), errorCode: q.errorCode == null ? null : text(q.errorCode) };
+  });
+  if (new Set(items.map(item => item.itemId)).size !== items.length || items.some(item => item.result && item.state !== 'COMPLETED')) return invalid();
+  return { comparisonId: text(r.comparisonId), cvRevisionId: text(r.cvRevisionId), mode: r.mode as ComparisonResponse['mode'],
+    state: r.state as ComparisonResponse['state'], partial: r.partial, candidateTotal: number(r.candidateTotal, 10000),
+    selectedTotal: number(r.selectedTotal, 20), completedCount: number(r.completedCount, 20), failedCount: number(r.failedCount, 20), items };
 }
 
 export function reviewError(doc: ReviewDocument): string | null {

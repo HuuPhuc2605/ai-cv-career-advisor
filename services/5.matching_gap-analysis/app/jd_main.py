@@ -28,8 +28,7 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
             store = Backend(settings.supabase_url, settings.supabase_secret_key)
             encoder = E5Encoder(settings.model_path, settings.model_cpu_threads)
             runtime = MatcherRuntime(settings, store,
-                JobProcessor(store, JdMatcher(encoder, settings.jd_related_threshold,
-                                              related_margin=settings.jd_related_margin or None)), encoder)
+                JobProcessor(store, JdMatcher(encoder, settings.jd_related_threshold)), encoder)
         app.state.runtime = runtime
         try:
             await runtime.start()
@@ -95,6 +94,14 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
     def result(task_id: str, user: str = Depends(identity)):
         try:
             return app.state.runtime.store.rpc('matcher_jd_read', p_task_id=task_id, p_user_id=user)
+        except PersistenceError as error:
+            api_failure(error)
+
+    @app.get('/comparisons/{comparison_id}')
+    def comparison(comparison_id: str, user: str = Depends(identity)):
+        try:
+            return app.state.runtime.store.rpc('workflow_comparison_read',
+                p_comparison_id=comparison_id, p_user_id=user)
         except PersistenceError as error:
             api_failure(error)
 

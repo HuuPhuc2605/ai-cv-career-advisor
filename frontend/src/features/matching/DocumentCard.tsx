@@ -1,22 +1,22 @@
 import { FileText, UploadCloud, X, CheckCircle2, LoaderCircle, ArrowRight, RefreshCw, BriefcaseBusiness } from 'lucide-react';
 import type { DocumentInput } from './useDocumentInput';
 
-export function DocumentCard({ input, locked }: { input: DocumentInput; locked: boolean }) {
-  const title = input.role === 'cv' ? 'CV của bạn' : 'JD tuyển dụng';
+export function DocumentCard({ input, locked, slot }: { input: DocumentInput; locked: boolean; slot?: number }) {
+  const title = input.role === 'cv' ? 'CV của bạn' : slot ? `JD tuyển dụng ${slot}` : 'JD tuyển dụng';
   const working = input.busy || input.polling;
   const disabled = working || locked;
   return <section className={`panel match-document-card ${input.name ? 'has-file' : ''} ${input.confirmed ? 'is-confirmed' : ''}`} aria-label={title}>
     <div className="match-card-heading"><span className="match-document-icon">{input.role === 'cv' ? <FileText size={22} /> : <BriefcaseBusiness size={22} />}</span><div><h2>{title}</h2>
       <span className="caption">{input.role === 'cv' ? 'Bắt buộc · Hồ sơ ứng tuyển' : 'Tùy chọn · Vị trí cụ thể'}</span></div>
       {input.confirmed && <span className="badge green"><CheckCircle2 size={14} /> Đã xác nhận</span>}</div>
-    <label className={`match-dropzone ${disabled ? 'is-disabled' : ''}`} htmlFor={`matching-${input.role}`}
+    <label className={`match-dropzone ${disabled ? 'is-disabled' : ''}`} htmlFor={`matching-${input.role}-${slot || 'primary'}`}
       onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!disabled) {
         if (event.dataTransfer.files.length === 1) input.select(event.dataTransfer.files[0]);
       } }}>
       <span className="match-drop-icon">{input.name ? <FileText size={25} /> : <UploadCloud size={27} />}</span><strong>{input.name || `Thả ${input.role.toUpperCase()} vào đây`}</strong>
       <span>{input.name ? 'PDF / DOCX · Tối đa 10 MB' : 'PDF hoặc DOCX · Tối đa 10 MB'}</span>
       <span className="button secondary match-file-trigger">{input.name ? 'Đổi tệp' : `Chọn tệp ${input.role.toUpperCase()}`} <ArrowRight size={14} /></span>
-      <input id={`matching-${input.role}`} aria-label={`Chọn ${input.role.toUpperCase()} để đối chiếu`} type="file" accept=".pdf,.docx" disabled={disabled}
+      <input id={`matching-${input.role}-${slot || 'primary'}`} aria-label={`Chọn ${input.role.toUpperCase()}${slot ? ` ${slot}` : ''} để đối chiếu`} type="file" accept=".pdf,.docx" disabled={disabled}
         onChange={event => { input.select(event.target.files?.[0] || null); event.target.value = ''; }} />
     </label>
     <div className="match-document-actions">

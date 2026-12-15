@@ -33,8 +33,12 @@ Tất cả endpoint dưới `/api` dùng `Authorization: Bearer <access token>`;
 | `GET /api/careers` | Danh sách reference đã duyệt: referenceId, careerId, title, version, language, sourceKind, sourceUri, collectedAt |
 | `POST /api/workflows/matches` | `{requestId, cvRevisionId, jdRevisionId}` hoặc `{requestId, cvRevisionId, referenceId}`; trả `data.taskId` |
 | `GET /api/matches/{taskId}` | Mode/revision/reference, state, superseded, result và errorCode; result gồm score, requirements, evidence, jdEvidence, mandatoryGaps, categoryScores, warnings |
+| `POST /api/workflows/comparisons` | `{requestId, cvRevisionId, jdRevisionIds: [...]}` với 1–5 JD, hoặc `{referenceId}`, hoặc `{allCareers: true}`; trả `data.comparisonId` |
+| `GET /api/comparisons/{comparisonId}` | Tiến trình tổng hợp, số mục tiêu hoàn tất/thất bại và các item; item completed có score/result đầy đủ, item lỗi có errorCode |
 
 Client kiểm tra payload khi chạy; chặn response sai task/revision hoặc dẫn chứng không thuộc nguồn CV. 401 yêu cầu xác thực; 404 không tìm thấy/không được phép đọc; 409 xung đột phiên bản; 422 đầu vào sai; 503 dịch vụ chưa sẵn sàng. Lỗi không fallback sang mock.
+
+Với nhiều JD, giao diện hiển thị một tab cho mỗi JD đã chọn và tự sắp xếp các tab theo score giảm dần khi tất cả item kết thúc. Với `allCareers`, server có thể xử lý tối đa 15 nghề shortlist nhưng giao diện chỉ hiển thị top 5. Kết quả đã hoàn tất được hiển thị ngay trong lúc các item còn lại đang chờ; không cần giữ màn hình trắng đến khi toàn bộ comparison kết thúc.
 
 ## Kiểm chứng ngày 2026-10-14
 

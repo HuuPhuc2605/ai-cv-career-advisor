@@ -1,184 +1,5 @@
 # Ngữ cảnh bắt buộc trước khi code
 
-## Phòng phỏng vấn: AI đọc câu hỏi, 1 phút chuẩn bị, tự ghi âm và tự gửi, 2026-12-11
-
-Người dùng yêu cầu thiết kế lại trang phỏng vấn (theo nguyên tắc taste-skill áp cho màn hình ứng dụng), AI tự đọc câu hỏi
-khi bấm bắt đầu, cho 1 phút chuẩn bị rồi ghi âm ngay sau đó, phóng to biểu tượng micro và tắt ô chat khi phỏng vấn. Đã chốt:
-giọng đọc là Gemini TTS (dự phòng giọng trình duyệt cùng ngôn ngữ, không có thì chỉ hiện chữ); dừng ghi là tự gửi câu trả lời,
-không có bước sửa bản chép lời. Endpoint mới `POST /chat/sessions/{id}/speech {requestId}`: server tự đọc block `question`
-của lượt COMPLETED cùng requestId trong phiên interview của chính chủ (không nhận văn bản tự do), bỏ markdown/`[[ ]]`, thêm
-"Câu hỏi n."; gọi `GeminiClient.speak` (`ADVISOR_TTS_MODEL`, mặc định `gemini-3.8-flash-lite-tts`, khoảng 3 s cho câu 10 s
-theo probe thật; `ADVISOR_TTS_VOICE` mặc định `Kore`; PCM L16 được bọc WAV), trả `{mime:'audio/wav', audio: base64}`. Cache
-trong bộ nhớ 32 câu theo (user, phiên, requestId), tối đa 20 lần đọc mới mỗi 10 phút mỗi người, 5xx thử lại một lần, lỗi
-thì 503 để trình duyệt dùng giọng dự phòng. Không lưu audio, không migration. Gateway thêm route `speech` (giới hạn 64 KB).
-Frontend: `InterviewStage` thay ô chat trong lúc phỏng vấn (ô chat chỉ quay lại sau tổng kết để hỏi thêm). Các bước: đọc
-câu hỏi → đếm ngược 60 s (vòng tiến trình quanh nút micro 104 px; "Trả lời ngay", "Nghe lại câu hỏi") → tự bật ghi âm (tối
-đa 2 phút, sóng âm, "Dừng và gửi câu trả lời", "Ghi âm lại từ đầu") → chép lời rồi tự gửi với requestId của bản ghi. Câu
-hỏi đến trong lúc người dùng đang ở màn hình thì tự đọc; mở lại buổi cũ thì chờ bấm "Nghe câu hỏi và bắt đầu". Quyền micro
-được hỏi ngay khi bấm "Bắt đầu phỏng vấn"; bị từ chối hoặc trình duyệt không hỗ trợ thì chuyển sang gõ câu trả lời. Chép lời
-lỗi thì không gửi gì, cho "Ghi âm lại" hoặc "Gõ câu trả lời". Màn thiết lập chia hai cột: ba bước của buổi phỏng vấn và form.
-
-## Phân tích cách trình bày câu trả lời bằng giọng nói (đợt 3 của kế hoạch giọng nói), 2026-12-11
-
-Cùng một lần gọi `GeminiClient.transcribe` (model `ADVISOR_AUDIO_MODEL`, để trống thì dùng `ADVISOR_MODEL`) trả `text`
-và `delivery`: giọng điệu (confident|calm|hesitant|rushed|monotone + lý do), độ rõ ràng và độ trôi chảy 1–5, cấu trúc
-(direct|star|rambling|unclear + ghi chú), cụm từ mơ hồ, 1–4 gợi ý, bản nói gọn hơn. Nhận xét viết theo ngôn ngữ giao
-diện; bản nói gọn giữ ngôn ngữ người nói. `app/voice.py` kiểm tra: cụm từ mơ hồ phải có trong bản chép lời, bản nói gọn
-có số không xuất hiện trong lời nói thì bị bỏ, sai schema thì `delivery=null` (bản chép lời vẫn trả về). Chỉ số khách
-quan: trình duyệt đo bằng Web Audio (`voiceMetrics.ts`, RMS mỗi 50 ms, ngưỡng theo nền ồn, ngắt quãng ≥0,7 s giữa hai
-đoạn nói) rồi gửi `durationMs, speakingMs, pauses, longestPauseMs` (đủ cả 4 hoặc không gửi, có giới hạn); server đếm từ
-(tiếng Việt là số tiếng), từ đệm theo danh sách vi/en khớp nguyên từ (không đếm "thì", "là", "kiểu", "like"), lặp từ
-liền nhau và tốc độ nói. Endpoint nhận thêm `requestId` của lượt trả lời sắp gửi và lưu qua migration
-`202612110002_advisor_voice_answers.sql` (bảng `advisor_voice_answers` khóa `(session_id, request_id)`, cascade theo
-phiên, RPC `advisor_voice_save`/`advisor_voice_list` kiểm chủ phiên, phiên interview, tối đa 40 dòng mỗi phiên, chỉ
-service_role). Không lưu audio. `GET /chat/sessions/{id}` gắn `voice` vào lượt có cùng requestId; chưa áp migration thì
-vẫn chép lời và phân tích được nhưng không lưu lại (`saved=false`). Giao diện: thẻ "Cách trình bày" dưới câu trả lời;
-tổng kết buổi phỏng vấn thêm "Độ trôi chảy khi nói: câu 1: x/5 → …". Probe thật flash-lite: khoảng 2 s mỗi lần, phân
-tích hợp lệ. Người dùng phải áp migration trước khi muốn lưu lại phân tích.
-
-Tốc độ nói (2026-12-11): server tự nhận xét tốc độ từ số đo, không để Gemini đoán. `metrics.pace {label: slow|good|fast|too_fast, low, high}` theo khoảng dễ nghe 120–170 từ/phút (vi) hoặc 110–160 (en); `fast` là vượt tối đa 40. Khi tốc độ không ở mức vừa phải, gợi ý đầu tiên là câu có số đo, ví dụ "Bạn nói 240 từ/phút, nhanh hơn mức dễ nghe 120–170 từ/phút…". Prompt cấm model nhắc tốc độ; `check_delivery` vẫn bỏ gợi ý và mệnh đề lý do có nói về tốc độ, đổi `rushed` thành `hesitant`/`calm` nếu số đo không nhanh. Giao diện ghi đơn vị "từ/phút" (mỗi tiếng tiếng Việt tính là một từ) kèm nhãn Chậm/Vừa phải/Hơi nhanh/Quá nhanh và khoảng dễ nghe; ô tốc độ được tô màu hổ phách khi lệch khoảng. Ô điểm câu trả lời được làm lớn hơn (số điểm 1.35rem, thanh 5 nấc rộng hơn).
-
-## Trả lời phỏng vấn bằng giọng nói (đợt 2 của kế hoạch giọng nói), 2026-12-11
-
-Trong buổi phỏng vấn, nút "Trả lời bằng giọng nói" (`features/interview/VoiceRecorder.tsx`) xin quyền micro khi bấm,
-ghi bằng MediaRecorder (webm/opus, dự phòng ogg/mp4, 32 kbps, tối đa 2 phút, có đồng hồ, "Dừng và chép lời", "Hủy"), tắt
-micro ngay khi dừng. Audio gửi thô tới `POST /api/chat/sessions/{id}/transcriptions?language=` (Gateway giới hạn riêng 2 MB,
-các route chat khác giữ 64 KB). Advisor kiểm MIME/kích thước/chủ phiên/phiên interview/12 lần mỗi 5 phút, gửi inline
-cho Gemini (`GeminiClient.transcribe`, `ADVISOR_MODEL` flash-lite đủ dùng theo probe thật; không tự chạy Whisper, không
-GPU), không lưu hay log audio, trả `{text}`. Bản chép lời chèn vào ô trả lời để người dùng sửa rồi gửi qua `messages`
-như câu gõ, nên chấm điểm và dữ liệu lưu không đổi; không có migration. Dòng đồng ý: "Ghi âm được gửi Google Gemini để
-chép lời, không được lưu." Lỗi micro (bị từ chối/không có/đang bận), quá tải và lời trống có thông báo riêng; lỗi không
-xóa chữ đã gõ. Đợt 3 đã làm (xem mục trên).
-
-## Câu hỏi "bạn đã ứng dụng công nghệ đó trong dự án như thế nào", 2026-12-11
-
-Người dùng yêu cầu thêm loại câu hỏi về cách ứng dụng công nghệ trong dự án. Server (`question_focus` trong
-`app/interview.py`) gán `focus` cho từng câu: câu lẻ `applied` (chọn một công nghệ ứng viên thật sự dùng trong một dự án
-ở CV hoặc repo GitHub, hỏi luồng cụ thể, lý do chọn, phương án khác, khó khăn và cách kiểm thử; trích dẫn khóa cv:/gh: của
-dự án đó), câu chẵn `concept` (kiến thức công nghệ). `payload.interview.focus` gửi cho Gemini; reply lưu thêm
-`interview.focus` (lượt cũ không có thì frontend coi là null). Nhãn câu hỏi hiện "Câu hỏi x/N · Ứng dụng trong dự án" hoặc
-"· Kiến thức công nghệ". Không cần migration.
-
-## "Luyện tập phỏng vấn" thành chức năng riêng (đợt 1 của kế hoạch giọng nói), 2026-12-11
-
-Người dùng yêu cầu tách phỏng vấn thử thành mục menu riêng, đợt 2 thêm speech-to-text, đợt 3 phân tích hành văn/giọng
-điệu/độ trôi chảy của ghi âm. Đã chốt: STT do Gemini nghe ghi âm (không tự chạy Whisper, không GPU; VM chỉ chuyển tiếp
-audio ≤2 MB), không lưu file ghi âm (chỉ chữ + chỉ số), chuyển hẳn phỏng vấn khỏi Tư vấn AI. Đợt 1 đã làm: mục
-"Luyện tập phỏng vấn" (`features/interview/InterviewPracticePanel`, view `interview`, gắn khi mở lần đầu rồi giữ ẩn);
-Tư vấn AI bỏ lựa chọn "Phỏng vấn thử". API tư vấn chuyển sang `shared/api/advisor.ts` (chat và interview dùng chung,
-không import chéo feature); `AdvisorReply`, `AgentSourcePicker` ở `shared/ui`. Danh sách phiên lọc theo
-`GET /chat/sessions?mode=chat|interview` qua RPC mới `advisor_list_sessions` (migration
-`202612110001_advisor_session_mode.sql`, phải áp trước deploy; nếu chưa áp, API lọc trên một trang cũ). Không đổi
-binding, pipeline chấm hay dữ liệu cũ; phiên phỏng vấn cũ hiện ở mục mới. Đợt 2/3 theo kế hoạch: endpoint
-`transcriptions`, `ADVISOR_AUDIO_MODEL`, bảng `advisor_voice_answers` (không audio).
-
-## Phỏng vấn thử dựa trên dự án thật (agent đợt 2), 2026-12-10
-
-Người dùng chốt: hỏi–đáp và chấm từng câu; CV bắt buộc, GitHub và kết quả đối chiếu tùy chọn; người dùng chọn 3–10 câu;
-xong tự commit/push/deploy. Phỏng vấn là phiên agent có `context.interview {questionCount}` (migration
-`202612100001_advisor_interview.sql` thay `advisor_agent_binding`: binding agent thường giữ nguyên, interview cần ≥1 CV,
-3..10, đóng băng cùng allowlist). Server (`app/interview.py`) quyết định bước từ các lượt COMPLETED: `ask` (câu 1) →
-`evaluate_and_ask` → `evaluate_and_finish` (tổng kết) → sau đó phiên thành chat agent thường. Mỗi lượt vẫn đọc nguồn
-bằng 3 tool chỉ đọc; `INTERVIEW_RULES` yêu cầu câu hỏi công nghệ trong CV + câu hỏi về repo thật (chức năng, lý do áp
-dụng Redis/RabbitMQ/JWT…, thiết kế, test), một câu hỏi/lượt, block `question` duy nhất ở cuối có dẫn nguồn; skill chỉ
-"khai báo" chỉ được hỏi như khái niệm. Schema `InterviewAdvice` thêm `score` 1–5 (null khi chỉ hỏi), kiểm bởi
-`check_interview_reply`; reply lưu `interview {step,total,final,questionNumber,answeredQuestion,score,focus}`. Lịch sử phỏng vấn
-gửi tối đa 11 lượt/16.000 ký tự. Bước tool sau đã có nguồn mà lỗi/timeout thì trả lời bằng nguồn đã đọc. UI: Ngữ cảnh
-"Phỏng vấn thử" (chọn nguồn, số câu, nút "Bắt đầu phỏng vấn"), nhãn "Câu hỏi x/N", "Điểm câu trả lời câu k", "Tổng kết
-buổi phỏng vấn" kèm điểm từng câu (frontend không tính điểm trung bình). Người dùng phải áp migration trước khi dùng.
-Sửa sau kiểm tra cloud (2026-12-11): lượt chấm hỏng vì Gemini dẫn lại khóa nguồn của lượt trước/khóa bịa (`Unknown citation` hai lần). Phiên agent giờ bỏ khóa lạ trên block advice/question (`prune_citations`), block fact vẫn kiểm chặt; payload agent có thêm khóa `user:*` để dẫn câu trả lời ứng viên; lỗi kiểm dẫn chứng/timeout có thông báo riêng và log `reason`.
-
-## Bỏ trang "Đối chiếu GitHub với CV", 2026-12-10
-
-Người dùng yêu cầu xóa trang cũ hiện ra sau khi liên kết GitHub. `features/github/GithubPanel` và view
-`github` đã bị xóa; OAuth callback (`?code&state`) giờ đưa về "GitHub, CV & Tạo PDF", nơi Builder gọi
-`POST /github/callback` rồi tải repo. Builder có thanh "Kết nối GitHub": Cấp quyền thêm repo, Liên kết lại,
-Ngắt liên kết (giữ lịch sử) và Ngắt và xóa dữ liệu GitHub (`DELETE /github/connection?purge=true`, có xác nhận).
-Chat ngữ cảnh `github` cũ không còn lối tạo mới từ UI (phiên cũ vẫn mở được); agent tư vấn thay thế.
-Backend GitHub API không đổi.
-
-## Agent tư vấn tự gọi công cụ (đợt 1), 2026-12-09
-
-Người dùng chốt: làm agent công cụ trước, phỏng vấn thử dựa trên dự án thật là đợt 2; demo dưới 1 tháng; đồng ý bằng
-cách chọn nguồn khi tạo phiên; đặt trong tab Tư vấn AI. Thay phạm vi "chưa cần agent gọi tool": phiên chat mới
-`context.kind='agent'` với `sources {cvRevisionIds≤3, taskIds≤3, githubJobIds≤2}` (ít nhất 1). Migration
-`202612090001_advisor_agent.sql` (`advisor_agent_binding`, nhánh agent trong wrapper `advisor_context`) kiểm tra owner
-khi tạo (CV confirmed, matching COMPLETED, GitHub REVIEW/COMPLETED còn kết nối) và đóng băng allowlist
-`{kind,sources,consentVersion:1}`; nguồn xóa sau đó được tool báo `source_unavailable`, không hỏng cả phiên.
-Gemini function calling chỉ thấy alias cv1/m1/gh1 và ba tool chỉ đọc: `get_cv(source,query?)`,
-`get_match_result(source)`, `get_project_evidence(source,repository?)` (README, chức năng, applications, skill+level).
-Mỗi tool đọc qua RPC owner-bound sẵn có, tối đa 8.000 ký tự/tool, 24.000/lượt; tối đa 4 bước × 4 lời gọi, giữ 13 s
-cho bước trả lời cuối (schema Advice + `validate_reply`, chỉ dẫn khóa nguồn tool đã trả). Lượt agent tối đa 35 s
-(lease 40 s), chat thường giữ 18 s. `reply.steps` lưu tool/alias/nhãn/số đoạn, UI hiện "Các bước agent đã làm".
-Không ghi dữ liệu, không web, không sửa CV. Người dùng phải áp migration lên Supabase trước khi dùng phiên agent.
-
-## Câu có bằng chứng — đợt 3 (testing, Docker/Compose, Socket.IO), 2026-12-08
-
-Người dùng yêu cầu thực hiện đợt 3. `applications` thêm testing (tên tệp test theo runner JUnit/Jest/
-Vitest/pytest; không nâng mức), containerization (service trong compose, thư mục có Dockerfile; bỏ dịch
-vụ hạ tầng) và realtime (skill mới `socketio`: sự kiện/namespace Socket.IO). Tệp compose được đọc; tệp
-test ưu tiên đọc sau tệp chức năng. Câu mẫu "Viết kiểm thử tự động bằng JUnit cho …", "Đóng gói
-container cho … bằng Docker", "Áp dụng Socket.IO để cập nhật thời gian thực cho …". Không migration mới,
-`promptVersion` giữ 5; repo cần đọc lại. Ba đợt của kế hoạch đã triển khai.
-
-## Câu có bằng chứng — đợt 2 (Redis, JWT/Spring Security, React), 2026-12-08
-
-Người dùng yêu cầu thực hiện đợt 2. `applications` thêm vai trò caching (tên cache/tiền tố key Redis),
-authentication (route/controller được bảo vệ; gán cho JWT, nếu không có thì Spring Security; bỏ khu vực
-`auth`) và ui (trang React, path react-router). Thêm skill `jwt`, `spring-security`. Chỉ messaging/
-database/caching được nâng mức khai báo lên implementation. Câu mẫu "Sử dụng Redis để lưu đệm dữ liệu
-cho …", "Áp dụng JWT để xác thực truy cập cho …", "Xây dựng giao diện React cho …". Không migration mới,
-`promptVersion` giữ 5; repo cần đọc lại. Đợt 3 (testing, Compose, Socket.IO) chưa làm.
-
-## Câu có bằng chứng cho broker/CSDL — đợt 1, 2026-12-08
-
-Người dùng duyệt kế hoạch mở rộng câu "Xây dựng RESTful API cho …" sang công nghệ khác và chốt đợt 1:
-RabbitMQ, Kafka, MySQL, PostgreSQL, MongoDB; broker không tìm được queue/consumer chỉ ghi "sử dụng";
-tối đa 5 bullet/repo. Advisor lưu `repo.applications` (tên queue/topic/entity/bảng + tệp bằng chứng,
-qua cùng bộ chuẩn hóa tên), nâng CSDL khai báo lên implementation khi có entity/bảng; migration
-`202612080001` (phải áp trước deploy) cho RPC project evidence trả `applications`; fence không đổi.
-Builder `promptVersion` 5 gửi `application`/`areas` (nhãn) theo fact, kiểm tên thuộc đúng fact, câu
-mẫu "Áp dụng RabbitMQ để xử lý bất đồng bộ cho …" / "Thiết kế lưu trữ dữ liệu MySQL cho …". Chi tiết:
-`architecture/cv-builder-design.md`. Đợt 2 (Redis, JWT/Security, React) và 3 (testing, Compose,
-Socket.IO) chưa triển khai.
-
-## Nhận diện framework và chuẩn hóa chức năng — 2026-12-07 (sửa)
-
-Repo Spring/Express trước đây chỉ đạt mức `technology` vì chỉ tìm lời gọi `alias(`, nên câu
-"Xây dựng RESTful API cho …" không được tạo. Advisor giờ coi annotation Spring (`@RestController`,
-`@*Mapping`, `@Service`…), `express()`/`Router()`/`router.get(…)`, React hook, mongoose/Redis client,
-`@Test`/`describe(` là bằng chứng implementation (import đơn thuần vẫn là technology). Tên chức năng:
-các route login/register/refresh/verify/password… gộp thành `auth` (hiển thị "xác thực"/
-"authentication"); động từ endpoint (ask, confirm, summary, history, upload…) bị bỏ; route phương
-thức Spring được ghép với tiền tố `@RequestMapping` của lớp; xếp hạng ưu tiên mục có cả tệp
-controller lẫn route. Repo đã đọc trước bản sửa cần đọc lại để có fact/resource mới.
-
-## CV Builder: chức năng có bằng chứng từ route/controller — 2026-12-07 (bổ sung)
-
-Người dùng mở rộng scope: bullet được nêu chức năng cụ thể (vd. "Xây dựng RESTful API cho
-tour, booking, … và quản trị") nhưng chỉ từ bằng chứng trong repo. Advisor đọc tối đa 40 tệp,
-ưu tiên README → tệp đã đổi → manifest → tệp route/controller; trích `resources` bằng quy tắc
-từ chuỗi route (Spring/Express/FastAPI/Nest/Django) và tên tệp controller/router (không đọc
-prose, không suy đoán), mỗi mục ≤3 bằng chứng {path, route}; `httpRoutes` cho phép chữ
-"RESTful". Migration `202612070002` thêm `resources` vào RPC project evidence. **Tên chức năng
-được gửi cho Gemini** (nhãn, không path/code) chỉ khi repo có fact API ở mức implementation/
-contribution; Gemini phải bọc tên trong `[[ ]]`. Builder loại câu có tên ngoài danh sách repo đó,
-danh sách sau "cho/for" có mục chưa đánh dấu, "RESTful" không có route HTTP, số hoặc đường dẫn;
-câu lỗi dùng câu mẫu. `promptVersion` 4. CV/PDF chỉ có câu sạch (không đường dẫn); bằng chứng
-(route/tệp, link GitHub tại SHA) chỉ hiện ở màn duyệt "Bằng chứng trong repo".
-
-## CV Builder: kinh nghiệm công nghệ theo repo — 2026-12-07
-
-Người dùng chọn: Gemini viết câu từ nhãn, đặt trong từng "Dự án nổi bật". Advisor lưu
-`locations` (≤5 path + feature cùng tệp) cho mỗi finding và RPC/endpoint mới
-`advisor_builder_project_evidence` / `/internal/cv-builder/project-evidence` (migration
-`202612070001`); fence `advisor_builder_evidence` không đổi để draft cũ không bị "Source
-changed". Payload Builder `promptVersion` 3 thêm `projectUses` theo khóa mờ `repo-N`, chỉ có
-skill/level/role/verification/purposes, vẫn không gửi code/diff/path/tên repo. Builder kiểm
-từng bullet, dùng câu mẫu khi dòng không hợp lệ, gắn path cục bộ; frontend gộp vào mục dự án.
-Chi tiết: `architecture/cv-builder-design.md`, `architecture/cv-builder-api-contract.md`.
-Migration Advisor phải áp lên Supabase trước khi deploy; job thu thập cũ chỉ có một path/skill.
-
 ## CV Builder: nhãn CV, mô tả repo có nguồn và cache menu — 2026-10-22
 
 Yêu cầu thiết kế mới: CV lưu/hiển thị theo tên và vị trí mục tiêu; dùng
@@ -302,7 +123,7 @@ Chi tiết doc/cv-builder-pdf-fix.md. Không coi local PDF/PG tests là cloud E2
 
 ## Phạm vi mới đã xác nhận — CV Builder, 2026-10-20
 
-Người dùng đã duyệt service độc lập `services/7.cv-builder-service/`, giữ hai luồng:
+Người dùng đã duyệt service độc lập `sevices/7.cv-builder-service/`, giữ hai luồng:
 (1) CV + repo → đối chiếu kỹ năng → xác nhận → biên soạn/duyệt → PDF;
 (2) repo không CV → xác nhận kỹ năng/dự án → bổ sung hồ sơ → biên soạn/duyệt → PDF.
 Builder sở hữu đối chiếu/xác nhận, hồ sơ bổ sung, bản nháp, phiên bản CV biên soạn
@@ -381,7 +202,7 @@ Frontend hiển thị chế độ suy ra, backend xác định và kiểm tra l�
 
 ## 4. Kiến trúc và quyền sở hữu
 
-Giữ sáu service trong `services/`; `frontend/` cho giao diện, bổ sung `research/` cho dữ liệu, huấn luyện và đánh giá. Chưa cần service agent hoặc huấn luyện riêng.
+Giữ sáu service trong `sevices/`; `frontend/` cho giao diện, bổ sung `research/` cho dữ liệu, huấn luyện và đánh giá. Chưa cần service agent hoặc huấn luyện riêng.
 
 | Thành phần | Trách nhiệm và dữ liệu sở hữu ghi |
 | --- | --- |
@@ -451,7 +272,7 @@ Baseline và mô hình tinh chỉnh dùng cùng tập test. Kiểm thử thêm q
 - User Service có mã Node.js/MySQL; cần luồng consent và quyền hồ sơ.
 - Parser: ghi chú cũ về `build_pipeline()` là ảnh chụp trước triển khai wiring. Rà soát 2026-10-07 xác nhận đã nối dependency thực tế, chỉ ném RuntimeError khi thiếu config; schema CV vẫn thiếu dự án, ngôn ngữ, dẫn chứng và chưa có JD riêng. Xem cập nhật Service 4 cuối tài liệu.
 - `frontend/` hiện có landing HTML/CSS/JS demo. Thiết kế React + TypeScript + Vite, rule và luồng được chốt tại `frontend/docs/frontend-design.md` và `frontend/AGENTS.md`; chưa chuyển đổi code hoặc tích hợp backend.
-- Tài liệu cũ chủ yếu hướng tới career recommendation; còn đường dẫn `services/` khác thư mục thực tế `services/` và giả định PostgreSQL cho auth.
+- Tài liệu cũ chủ yếu hướng tới career recommendation; còn đường dẫn `services/` khác thư mục thực tế `sevices/` và giả định PostgreSQL cho auth.
 - `database.md` phân hai owner cho `cv_analyses`; cần hòa giải với nguyên tắc một owner và schema thực tế.
 - Chưa có khu vực research. Không xem thiết kế này là bằng chứng hệ thống đã chạy được.
 
@@ -477,8 +298,6 @@ Baseline và mô hình tinh chỉnh dùng cùng tập test. Kiểm thử thêm q
 | Lưu/xóa CV, consent riêng cho training | Chỉ phiên; chỉ dữ liệu giả lập | Cho xem lại và bảo vệ quyền người dùng |
 | Demo nhỏ, không OCR | Pilot rộng, có OCR | Phù hợp thời gian/tài nguyên |
 | Hai nhiệm vụ với đánh giá riêng | Huấn luyện một nhiệm vụ | Chứng minh đóng góp từng mô hình |
-| RAG trên kho tri thức nghề nghiệp offline đã duyệt | Fine-tune LLM/scrape CV tự do | Đo được grounding so với baseline; truy xuất không làm model tự học; CV chỉ dùng khi có quyền/consent |
-| Benchmark Matcher có người gán nhãn trước, fine-tune E5 sau | Thêm tính năng mới; tự train LLM/agent | Hệ thống đã đủ rộng; thiếu số liệu chất lượng; E5-small fine-tune được trên GPU miễn phí và so sánh được trên cùng tập test |
 
 ## 10. Rủi ro và việc còn mở
 
@@ -505,9 +324,9 @@ Thiết kế và kế hoạch: [Supabase Auth](../../architecture/supabase-auth-
 
 ## User Service Supabase — triển khai backend ngày 2026-10-02
 
-`services/3.user-service` đã chuyển auth và tài khoản sang Supabase Auth/PostgreSQL, bỏ MySQL/Redis/OTP-JWT tự quản lý và AWS avatar. Đã có đăng ký/xác minh/gửi lại, login, recovery, đổi mật khẩu, refresh/session qua cookie HttpOnly, logout local, hồ sơ và consent dùng UUID/RLS. API yêu cầu header chống CSRF và Origin allowlist; refresh token không trả trong JSON. Frontend chưa tích hợp.
+`sevices/3.user-service` đã chuyển auth và tài khoản sang Supabase Auth/PostgreSQL, bỏ MySQL/Redis/OTP-JWT tự quản lý và AWS avatar. Đã có đăng ký/xác minh/gửi lại, login, recovery, đổi mật khẩu, refresh/session qua cookie HttpOnly, logout local, hồ sơ và consent dùng UUID/RLS. API yêu cầu header chống CSRF và Origin allowlist; refresh token không trả trong JSON. Frontend chưa tích hợp.
 
-Migration và hướng dẫn: [User Service Supabase](../../services/3.user-service/docs/supabase-setup.md). 23 kiểm thử backend mock/JWKS ký thật đạt; health 200 và Compose config hợp lệ. JWKS project thực tế là ES256. Kiểm tra chỉ đọc profiles/training_consents trả PGRST205: chưa sẵn sàng trong schema cache. Chưa áp dụng migration, cấu hình email OTP hoặc chạy E2E trên Supabase thật. Docker daemon chưa chạy nên chưa build/run image. Không tự di chuyển hoặc xóa database cũ.
+Migration và hướng dẫn: [User Service Supabase](../../sevices/3.user-service/docs/supabase-setup.md). 23 kiểm thử backend mock/JWKS ký thật đạt; health 200 và Compose config hợp lệ. JWKS project thực tế là ES256. Kiểm tra chỉ đọc profiles/training_consents trả PGRST205: chưa sẵn sàng trong schema cache. Chưa áp dụng migration, cấu hình email OTP hoặc chạy E2E trên Supabase thật. Docker daemon chưa chạy nên chưa build/run image. Không tự di chuyển hoặc xóa database cũ.
 
 ## Tích hợp demo local ngày 2026-10-03
 
@@ -517,15 +336,15 @@ Hướng dẫn: frontend/docs/local-demo.md; launcher: scripts/start-demo.ps1; U
 
 ## Workflow Supabase PostgreSQL ? 2026-10-06
 
-Ng??i d?ng y?u c?u Service 2 d?ng PostgreSQL tr?n Supabase qua JDBC/JPA. C?u h?nh d?ng SPRING_DATASOURCE_URL/USERNAME/PASSWORD; URL/API publishable key kh?ng thay th?ng tin database. Spring ??c .env nh? Java properties khi ch?y t? th? m?c service. Flyway m?c ??nh t?t, Hibernate validate ?? tr?nh t? s?a schema cloud khi th? k?t n?i. Auth health HTTP 200; REST root HTTP 401; ch?a th? ???c PostgreSQL do thi?u ba bi?n datasource. JWT/JWKS v? ownership kh?ng ??i trong nhi?m v? n?y. H??ng d?n: services/2.workflow-orchestrator/architecture/supabase-database-setup.md.
+Ng??i d?ng y?u c?u Service 2 d?ng PostgreSQL tr?n Supabase qua JDBC/JPA. C?u h?nh d?ng SPRING_DATASOURCE_URL/USERNAME/PASSWORD; URL/API publishable key kh?ng thay th?ng tin database. Spring ??c .env nh? Java properties khi ch?y t? th? m?c service. Flyway m?c ??nh t?t, Hibernate validate ?? tr?nh t? s?a schema cloud khi th? k?t n?i. Auth health HTTP 200; REST root HTTP 401; ch?a th? ???c PostgreSQL do thi?u ba bi?n datasource. JWT/JWKS v? ownership kh?ng ??i trong nhi?m v? n?y. H??ng d?n: sevices/2.workflow-orchestrator/architecture/supabase-database-setup.md.
 
 ## Workflow Supabase Data API update - 2026-10-06
 
-The user requires Supabase Data API with a backend secret key instead of JDBC and authorizes creating four tables mapped from the current JPA entities. Prepared migration: services/2.workflow-orchestrator/supabase/migrations/202610060001_create_workflow_tables.sql (atomic fresh install, timestamptz, RLS, service_role grants). NOT applied remotely: Data API returns 401 Invalid API key; no authenticated management connection is available. Java repositories still use JPA; REST/RPC conversion remains outstanding. This supersedes earlier JDBC deployment notes.
+The user requires Supabase Data API with a backend secret key instead of JDBC and authorizes creating four tables mapped from the current JPA entities. Prepared migration: sevices/2.workflow-orchestrator/supabase/migrations/202610060001_create_workflow_tables.sql (atomic fresh install, timestamptz, RLS, service_role grants). NOT applied remotely: Data API returns 401 Invalid API key; no authenticated management connection is available. Java repositories still use JPA; REST/RPC conversion remains outstanding. This supersedes earlier JDBC deployment notes.
 
 ## Workflow HTTP persistence implemented - 2026-10-06
 
-Service 2 now uses Supabase PostgREST repositories and a Java HttpClient with backend secret key (apikey header). JDBC/JPA runtime and datasource/Flyway configuration were removed. Entity classes are DTOs. workflow_create RPC persists workflow plus INIT history atomically; workflow_transition locks/validates state and writes transition history in one transaction, including matching+gap completion. RPC migration is prepared but not applied to cloud. Independent retry metadata/notification requests do not share a local DB transaction; no outbox is introduced. Java 17 build/tests pass. Live probes still return HTTP 401 Invalid API key. Incoming JWT remains HMAC; API controllers and matching consumer are still missing. This supersedes earlier notes saying REST/RPC persistence was outstanding. Setup: services/2.workflow-orchestrator/architecture/supabase-database-setup.md.
+Service 2 now uses Supabase PostgREST repositories and a Java HttpClient with backend secret key (apikey header). JDBC/JPA runtime and datasource/Flyway configuration were removed. Entity classes are DTOs. workflow_create RPC persists workflow plus INIT history atomically; workflow_transition locks/validates state and writes transition history in one transaction, including matching+gap completion. RPC migration is prepared but not applied to cloud. Independent retry metadata/notification requests do not share a local DB transaction; no outbox is introduced. Java 17 build/tests pass. Live probes still return HTTP 401 Invalid API key. Incoming JWT remains HMAC; API controllers and matching consumer are still missing. This supersedes earlier notes saying REST/RPC persistence was outstanding. Setup: sevices/2.workflow-orchestrator/architecture/supabase-database-setup.md.
 
 ## Workflow primary key update - 2026-10-06
 
@@ -533,7 +352,7 @@ User requested workflows.id instead of workflows.task_id. PostgREST workflow fil
 
 ## Workflow verification documentation — 2026-10-06
 
-Người dùng xác nhận scope bộ testcase Postman, luật agent và README Service2; không bổ sung chức năng Java trong nhiệm vụ này. Tài liệu: `services/2.workflow-orchestrator/docs/postman-testcases.md`, README.md, AGENTS.md; kế hoạch root `workflow-service-test-plan.md`. Phân biệt RPC, Java API chưa có controller và event integration. User Service không có README riêng; tham khảo docs/supabase-setup.md.
+Người dùng xác nhận scope bộ testcase Postman, luật agent và README Service2; không bổ sung chức năng Java trong nhiệm vụ này. Tài liệu: `sevices/2.workflow-orchestrator/docs/postman-testcases.md`, README.md, AGENTS.md; kế hoạch root `workflow-service-test-plan.md`. Phân biệt RPC, Java API chưa có controller và event integration. User Service không có README riêng; tham khảo docs/supabase-setup.md.
 
 Cập nhật thay các ghi chú401 cũ: nguyên nhân đã tìm là biến SUPABASE_SECRET_KEY trùng; người dùng xóa dòng sai và tạo workflow HTTP thành công. Người dùng áp dụng RPC và test transition SQL trong transaction rollback thành công; không chứng minh Java/E2E. Audit trigger legacy từng lỗi search_path/table/column, cần đối chiếu trigger với RPC tránh ghi trùng. Thiếu controllers, matching/DLQ/deletion listeners, JWKS và CV ownership/auth UUID integration; idempotency qua retry và commit→publish là rủi ro cần xử lý. Bộ testcase chưa thực thi trong nhiệm vụ tài liệu này.
 
@@ -552,7 +371,7 @@ Code hiện đã có build_pipeline wiring, SQLAlchemy/PostgreSQL, consumer/Cele
 
 Hướng kế hoạch: hoàn thiện pipeline hiện có; giữ SQLAlchemy adapter Parser, không tự áp dụng quyết định Supabase HTTP của Workflow sang Parser. Đề xuất inbox/job/outbox, lease/late ACK/recovery, cache theo owner+version, giữ unmapped skill, envelope attempt/revision và tombstone cleanup. Event/API/schema v2 phải đồng bộ consumer và schema trước rollout; chi tiết kỹ thuật là bản đích chưa triển khai. Workflow cần chờ xác nhận extraction/revision trước matching; Matcher cần dùng đúng input version, không chỉ profile cũ.
 
-Tài liệu: [kế hoạch](../../document-parser-completion-plan.md), [audit](../../services/4.document_parser-service/architecture/04-document-parser-audit.md), [design](../../services/4.document_parser-service/architecture/04-document-parser-design.md), [AGENTS](../../services/4.document_parser-service/AGENTS.md), [rule](../rules/document-parser.md), [testcases](../../services/4.document_parser-service/docs/runtime-verification.md). Thay ghi chú cũ về Parser stub; không coi mock PASS/health là E2E hoặc hoàn chỉnh.
+Tài liệu: [kế hoạch](../../document-parser-completion-plan.md), [audit](../../sevices/4.document_parser-service/architecture/04-document-parser-audit.md), [design](../../sevices/4.document_parser-service/architecture/04-document-parser-design.md), [AGENTS](../../sevices/4.document_parser-service/AGENTS.md), [rule](../rules/document-parser.md), [testcases](../../sevices/4.document_parser-service/docs/runtime-verification.md). Thay ghi chú cũ về Parser stub; không coi mock PASS/health là E2E hoặc hoàn chỉnh.
 
 ## Service 4 — code runtime ngày 2026-10-07
 
@@ -560,7 +379,7 @@ Theo yêu cầu triển khai, đã bổ sung runtime CV tương thích Workflow:
 
 Có Supabase JWKS JWT cho API tài liệu, internal token fail closed, revision bất biến/xác nhận, deletion tombstone/account lock/cleanup và readiness DB/broker/worker. API retry hiện 409 qua Workflow, thay ghi chú 501. Runtime đọc object đã đăng ký, không upload thêm bản sao. Migration năm bảng Parser chuẩn bị nhưng chưa áp dụng cloud; database probe OperationalError. 34 tests local Parser đạt (SQLite/mock, không phải PostgreSQL concurrency/E2E); Workflow 22 ca, 2 AWS skipped, build đạt; Compose config kiểm tra được. LLM/cloud và 10 phiên chưa đo.
 
-Chưa hoàn tất toàn kế hoạch: JD metadata/Workflow flow riêng, state chờ xác nhận/Gateway/Matcher exact revision, public upload/register và cache theo version. Không coi code CV v1 là scope CV/JD hoàn chỉnh. Hướng dẫn mới: [runtime-implementation](../../services/4.document_parser-service/docs/runtime-implementation.md). Không tự chạy migration hoặc đổi secret/schema ngoài nhiệm vụ.
+Chưa hoàn tất toàn kế hoạch: JD metadata/Workflow flow riêng, state chờ xác nhận/Gateway/Matcher exact revision, public upload/register và cache theo version. Không coi code CV v1 là scope CV/JD hoàn chỉnh. Hướng dẫn mới: [runtime-implementation](../../sevices/4.document_parser-service/docs/runtime-implementation.md). Không tự chạy migration hoặc đổi secret/schema ngoài nhiệm vụ.
 
 ## Service 4 — Supabase Data API đã xác nhận ngày 2026-10-07
 
@@ -568,7 +387,7 @@ Người dùng xác nhận Parser dùng cùng project Supabase và bảng nghi�
 
 Đã probe chỉ đọc Data API metadata thành công, xác minh cvs/cv_analyses/skills/workflows chung. cv_analyses có status default PENDING; skills không có normalized_name; IDs/user IDs/cv IDs hiện varchar. RPC skill lookup theo name; finish giữ status legacy default, parse state ở parser_jobs, không ghi workflow state. Backend sb_secret_* gửi apikey, không Bearer; RPC SECURITY DEFINER search_path cố định, chỉ service_role execute. Không dùng publishable key thay backend secret.
 
-Migration 001 tạo năm bảng Parser, 002 parser_operation atomic accept/claim/retry/finish/outbox/revision/deletion và quyền execute. Chưa áp dụng cloud. Probe cuối: năm bảng parser_* MISSING, RPC health HTTP404/PGRST202. 48 tests local Parser đạt; hai migration PostgreSQL/PLpgSQL syntax đạt. Docker daemon chưa chạy, chưa kiểm chứng RPC transaction/locking hoặc E2E cloud. Setup hiện tại: [Supabase Parser](../../services/4.document_parser-service/docs/supabase-setup.md). Cần review/ap dụng 001+002 trước runtime, không tiếp tục yêu cầu sửa DSN. Scope CV/JD/confirmation/Gateway còn mở như ghi chú trên.
+Migration 001 tạo năm bảng Parser, 002 parser_operation atomic accept/claim/retry/finish/outbox/revision/deletion và quyền execute. Chưa áp dụng cloud. Probe cuối: năm bảng parser_* MISSING, RPC health HTTP404/PGRST202. 48 tests local Parser đạt; hai migration PostgreSQL/PLpgSQL syntax đạt. Docker daemon chưa chạy, chưa kiểm chứng RPC transaction/locking hoặc E2E cloud. Setup hiện tại: [Supabase Parser](../../sevices/4.document_parser-service/docs/supabase-setup.md). Cần review/ap dụng 001+002 trước runtime, không tiếp tục yêu cầu sửa DSN. Scope CV/JD/confirmation/Gateway còn mở như ghi chú trên.
 
 ## Login/upload/JSON implementation update - 2026-10-07
 
@@ -582,7 +401,7 @@ Decision: retain existing auth and React web, add a bounded raw-binary upload AP
 
 ## Parser latency optimization — 2026-10-12
 
-Người dùng đã duyệt phương án 1 và cho phép triển khai: tối ưu pipeline hiện tại, mục tiêu upload-to-JSON CV 1–2 trang p50 ≤10s/p95 ≤15s, đo riêng 1 và 10 phiên, giữ dẫn chứng/quyền/revision/retry và public JSON. Đã thêm stage timing, provider token/finish metadata, compact citation IDs nội bộ, skill batch RPC với fallback khi 404/PGRST202, optional thinking budget và User Timing phía UI. Giữ unknown skills và atomic finish/outbox; không đổi model hoặc .env thật. Migration 005 chuẩn bị, chưa áp dụng cloud; probe RPC hiện 404/PGRST202. Gemini thực tế dùng gemini-2.5-flash-lite; benchmark synthetic DOCX giảm input khoảng 73%, có HTTP429 khi concurrency/PDF nên chưa chứng minh SLO hoặc chất lượng mọi CV. Cache extraction vẫn có điều kiện theo tỷ lệ parse lại, chưa triển khai. Xem services/4.document_parser-service/docs/latency-optimization.md và parser-latency-optimization.md; kết quả component/mock không phải cloud workflow E2E.
+Người dùng đã duyệt phương án 1 và cho phép triển khai: tối ưu pipeline hiện tại, mục tiêu upload-to-JSON CV 1–2 trang p50 ≤10s/p95 ≤15s, đo riêng 1 và 10 phiên, giữ dẫn chứng/quyền/revision/retry và public JSON. Đã thêm stage timing, provider token/finish metadata, compact citation IDs nội bộ, skill batch RPC với fallback khi 404/PGRST202, optional thinking budget và User Timing phía UI. Giữ unknown skills và atomic finish/outbox; không đổi model hoặc .env thật. Migration 005 chuẩn bị, chưa áp dụng cloud; probe RPC hiện 404/PGRST202. Gemini thực tế dùng gemini-2.5-flash-lite; benchmark synthetic DOCX giảm input khoảng 73%, có HTTP429 khi concurrency/PDF nên chưa chứng minh SLO hoặc chất lượng mọi CV. Cache extraction vẫn có điều kiện theo tỷ lệ parse lại, chưa triển khai. Xem sevices/4.document_parser-service/docs/latency-optimization.md và parser-latency-optimization.md; kết quả component/mock không phải cloud workflow E2E.
 ## Parser reliability fix — 2026-10-12
 
 Người dùng xác nhận sửa Parser/Workflow liên quan và yêu cầu JSON hoàn chỉnh dưới15s. Đã dispatch ngay sau durable intake, debounce trong một API process, recovery chỉ lấy active Workflow/attempt/generation với server clock; retry nội bộ commit rồi gửi countdown. GET latest reconcile job cũ khi Workflow terminal có cutoff created_at/updated_at và đọc mới; completed result giữ nguyên. Thiếu RPC005 dùng catalog pagination thay N skill RPC. UI ưu tiên JSON/Parser failure, poll500ms đầu15s, tạo requestId mới sau terminal đã xác nhận, vẫn giữ ID khi lỗi mạng. SDK S3 reuse theo process. Đã chạy lại API/worker và Workflow local.
@@ -643,7 +462,7 @@ anonymous401/signed synthetic-token result200; không routing người dùng th�
 Cloud preflight: matcher_jd_health404/PGRST202; workflow_jd_inputs/matcher_jd_runs404;
 cvs chưa đọc được document_type. Chưa áp migration cloud hoặc claim hệ thống cloud hoàn chỉnh.
 Score evidence-v1.1 là baseline, threshold.82 chưa hiệu chỉnh; điều kiện phức tạp vẫn
-partial nếu thiếu xác minh. Chưa p95/10 phiên/EC2. Runbook: services/5.matching_gap-analysis/README.md.
+partial nếu thiếu xác minh. Chưa p95/10 phiên/EC2. Runbook: sevices/5.matching_gap-analysis/README.md.
 
 ## Service 5 — kiểm chứng cloud cuối ngày 2026-10-14
 
@@ -657,7 +476,7 @@ COMPLETED, retry_count0; owner khác404/anonymous401. Structured extraction là 
 Mẫu specific_jd12.071s/career_reference2.563s không phải p95/SLO. Cleanup test cloud
 PASS; catalog production vẫn cần dữ liệu thật đã duyệt. Local burst10 job tiny warm
 1.491s, không thay benchmark 10 phiên upload. Matcher36 unit/API PASS, Parser111 PASS,
-Workflow33 PASS/3 SKIPPED. Xem services/5.matching_gap-analysis/docs/runtime-verification.md.
+Workflow33 PASS/3 SKIPPED. Xem sevices/5.matching_gap-analysis/docs/runtime-verification.md.
 
 ## Service 5 — Docker đã kiểm chứng ngày 2026-10-14
 
@@ -703,7 +522,7 @@ Người dùng báo tất cả outcome partial nhưng score50. Nguyên nhân rub
 
 ## Matcher accuracy local-first — 2026-10-14
 
-Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook services/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
+Người dùng duyệt tách lõi xác minh và yêu cầu thực hiện kế hoạch. Đã tách text_rules/requirement_verifier khỏi truy hồi E5 trong JdMatcher, giữ JobProcessor/API/RPC và deploy env. Rubric condition-evidence-v3: AND nhiều đoạn, OR đơn giản, phủ định mệnh đề, thời lượng cùng kỹ năng, bằng cấp/chuyên ngành nêu rõ; điều kiện mơ hồ/seniority/proficiency unsupported, không cộng điểm từ cosine. verificationStatus optional giữ response cũ tương thích. Baseline v2 đóng băng để evaluation local dùng cùng E5 pin. Dataset16 ca synthetic development, humanReviewed=false; baseline false-met2/missed-met5, candidate0/0, citation sai0; không phải held-out accuracy. 52 tests, local PostgreSQL/PostgREST/RabbitMQ/E5 hai mode/replay/ownership/lease/superseded/tombstone đạt. Artifact ứng viên cvision-matcher:accuracy-v3, không rollout cloud trước khi người duyệt nhãn/báo cáo quality. Runbook sevices/5.matching_gap-analysis/docs/accuracy-local-deploy.md. API fixture HTTPS transport chỉ test, không hạ validation production. Quyết định không thêm LLM, không sửa dữ liệu/điểm lịch sử. Giai đoạn quality held-out và ngưỡng còn cần đội đồ án; không đánh dấu hoàn tất hoặc tạo nhãn tự duyệt.
 
 ## Trích xuất và matching gọn — 2026-10-15
 
@@ -711,7 +530,7 @@ Người dùng xác nhận mục tiêu CV/JD ≤5s, hiển thị ít mục chín
 
 ## Lịch sử CV/JD và matching — 2026-10-15
 
-Người dùng đã yêu cầu triển khai cả lịch sử trích xuất và matching. Parser sở hữu tên tệp, extraction job/revision; Matcher sở hữu result, Workflow giữ tiến trình. Một mục Lịch sử hai tab, paging20/tối đa50, đọc exact job/revision và scoreVersion đã lưu, không chạy AI khi xem. Superseded chỉ xem, tiếp tục nạp revision hợp lệ, không tự áp score cũ. Bổ sung migration Parser007/Matcher004 service_role RPC và tên tệp display qua header encode; không ghi chéo owner, không service lịch sử riêng, không xóa lẻ trong bản đầu. SQL local/122 Parser/56 Matcher/5 Gateway/15 frontend tests/build và browser đã kiểm chứng; cloud chờ người dùng áp SQL rồi probe trước deploy. Giữ core model Matcher đang deploy, không rollout candidate accuracy-v3 ngoài phạm vi. Kế hoạch document-matching-history-plan.md; runbook services/4.document_parser-service/docs/history.md; UI frontend/docs/history.md.
+Người dùng đã yêu cầu triển khai cả lịch sử trích xuất và matching. Parser sở hữu tên tệp, extraction job/revision; Matcher sở hữu result, Workflow giữ tiến trình. Một mục Lịch sử hai tab, paging20/tối đa50, đọc exact job/revision và scoreVersion đã lưu, không chạy AI khi xem. Superseded chỉ xem, tiếp tục nạp revision hợp lệ, không tự áp score cũ. Bổ sung migration Parser007/Matcher004 service_role RPC và tên tệp display qua header encode; không ghi chéo owner, không service lịch sử riêng, không xóa lẻ trong bản đầu. SQL local/122 Parser/56 Matcher/5 Gateway/15 frontend tests/build và browser đã kiểm chứng; cloud chờ người dùng áp SQL rồi probe trước deploy. Giữ core model Matcher đang deploy, không rollout candidate accuracy-v3 ngoài phạm vi. Kế hoạch document-matching-history-plan.md; runbook sevices/4.document_parser-service/docs/history.md; UI frontend/docs/history.md.
 
 ## Advisor Chatbot — phạm vi đã chốt ngày 2026-10-17
 
@@ -758,7 +577,7 @@ Cloud preflight chỉ đọc: Parser history/Matcher health OK, advisor_operatio
 404/PGRST202. Chưa áp SQL001 hoặc deploy stack đang dùng; cần migration trước.
 .env Advisor local sinh từ cấu hình Parser đang có, secret bị ignore, không đổi
 .env gốc. Báo cáo doc/advisor-implementation.md; runbook
-services/6.advisor_chatbot-service/README.md. Chất lượng ngữ nghĩa/retention provider
+sevices/6.advisor_chatbot-service/README.md. Chất lượng ngữ nghĩa/retention provider
 và authenticated browser cloud toàn luồng còn cần nghiệm thu.
 ## Bong bóng Advisor và Docker — 2026-10-17
 
@@ -868,7 +687,7 @@ Review độc lập tuần tự kết luận APPROVED, nhật ký trong github-c
 Advisor/worker/Gateway/frontend,10service healthy; worker đang disabled vì
 chưaApp. Người dùng yêu cầu chuẩn bị code/hướng dẫn tạo App, không gửi secret.
 Chưa ápSQL002 lên cloud/chưaGitHubApp thật, chưapublic/privateE2E/humanquality/
-benchmark10users. Runbook services/6.advisor_chatbot-service/docs/github-setup.md;
+benchmark10users. Runbook sevices/6.advisor_chatbot-service/docs/github-setup.md;
 báo cáo doc/github-cv-implementation.md. Phần này thay trạng thái chưacode
 của thiết kế trước, không coi heartbeat là integration readiness.
 
@@ -922,7 +741,7 @@ Apply migrations/202610190009_supabase_storage.sql before API/worker rollout.
 145 pytest PASS, cloud private bucket and synthetic upload/download/delete PASS.
 Host downloads: 0.906/0.547/0.516s; not Docker/UI E2E or a latency guarantee.
 Cloud RPC currently lacks Supabase capability; SQL009 and runtime rollout pending.
-Runbook: services/4.document_parser-service/docs/supabase-storage.md.
+Runbook: sevices/4.document_parser-service/docs/supabase-storage.md.
 
 ## Parser latency implementation — 2026-10-19
 
@@ -954,7 +773,7 @@ Mục tiêu trải nghiệm là các thao tác chuyển bước phản hồi tro
 
 GitHub repository listing now pages five repos at a time using an opaque cursor. The first page loads before background prefetch of one following page; a visible ?Xem th?m repo? action reveals each prefetched page and starts the next prefetch. The list endpoint no longer calls `/user` plus a full repository scan twice; create-job permission verification reuses the repository map returned by its verification call. No permission decisions or repository pages are cached, so disconnect/relink and GitHub revocation are not hidden behind a cache TTL.
 
-PDF download now uses one `cv_builder_pdf_metadata` RPC for owner/job/draft/approval/source validation, one live Advisor/GitHub evidence check, private storage download through Builder, then a version/source/owner recheck after IO. Migration `services/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql` is a rollout prerequisite and has not been applied to cloud. Advisor and Builder poll compact owner-bound job-status RPCs instead of returning full evidence/drafts every 750 ms; the full result is read once after completion. Advisor and Builder log route-template and stage durations without user IDs or document/provider content; `scripts/cv_performance_report.py` summarizes p50/p95. Live repo p50/p95 still require actual GitHub/Gemini/storage traffic after rollout; no end-to-end 30s guarantee is claimed.
+PDF download now uses one `cv_builder_pdf_metadata` RPC for owner/job/draft/approval/source validation, one live Advisor/GitHub evidence check, private storage download through Builder, then a version/source/owner recheck after IO. Migration `sevices/7.cv-builder-service/migrations/202610210001_pdf_fast_path.sql` is a rollout prerequisite and has not been applied to cloud. Advisor and Builder poll compact owner-bound job-status RPCs instead of returning full evidence/drafts every 750 ms; the full result is read once after completion. Advisor and Builder log route-template and stage durations without user IDs or document/provider content; `scripts/cv_performance_report.py` summarizes p50/p95. Live repo p50/p95 still require actual GitHub/Gemini/storage traffic after rollout; no end-to-end 30s guarantee is claimed.
 
 
 ## SLO audit: GitHub → completed PDF under 30 seconds (2026-10-21)
@@ -995,163 +814,11 @@ Use three explicit brand assets: the existing light wordmark for light surfaces,
 The authenticated screens share the approved CVision light direction: a pale blue canvas, white rounded cards, blue gradient actions, a light sidebar with the account anchored at the bottom, and contextual hero decoration. Parser, matching, GitHub, history, account, advisor, and CV builder use the same semantic spacing, border, shadow, stepper, and button treatment. Dark mode keeps the same hierarchy with separate dark semantic surfaces and readable brand variants; visual decoration never represents processing or backend state.
 
 
+## Multi-target matching implementation — 2026-12-13
+
+The approved comparison design is now implemented in the current `services/` tree and `frontend/`: one confirmed CV can compare against 1–5 JDs in one owner-bound comparison, with one tab per JD and official-score descending ranking after completion. Career mode supports one approved reference or `allCareers`; all-careers uses a bounded shortlist of up to 15 catalog entries by skill overlap, then reuses the existing matcher for official scoring and exposes only top 5 in the UI. Parent comparison state is read through `GET /api/comparisons/{comparisonId}` while durable child workflows continue through the existing workflow/outbox/matcher path.
+
+New rollout prerequisite: apply `services/2.workflow-orchestrator/supabase/migrations/202612130001_comparison_jobs.sql` after Workflow and Matcher schema/runtime migrations. Public contract additions are documented in `architecture/api-contract/public/gateway.openapi.yaml`, `frontend/docs/matching-guide.md`, and `frontend/docs/matching-design.md`. The implementation has local frontend, gateway, and matcher tests; Java tests remain unrun when Maven is unavailable. Do not claim cloud rollout until the migration and owner-bound smoke test are completed.
+
 ## Dự án nổi bật từ repo — 2026-10-21
 
-## RAG tri thức nghề nghiệp — phạm vi nghiên cứu ngày 2026-12-04
-
-Repo đã tích hợp Gemini cho Parser/Advisor và multilingual-E5 cục bộ cho Matcher;
-đây là inference bằng model có sẵn, không phải tự huấn luyện LLM. Độ rộng hệ thống
-đã đáng kể; khoảng trống khóa luận là dữ liệu có quyền sử dụng và đánh giá độc lập.
-Hướng nghiên cứu được chọn là so sánh Advisor Gemini hiện tại với RAG trên corpus
-nghề nghiệp/tin tuyển dụng offline đã duyệt, đo retrieval, grounding, chất lượng
-tư vấn song ngữ và độ trễ. RAG không cập nhật trọng số model; fine-tune chỉ cân
-nhắc nếu có dữ liệu hợp lệ và đủ điều kiện đánh giá.
-
-Không crawl CV người thật tùy tiện. CV chỉ dùng nếu license hoặc consent cho phép
-riêng nghiên cứu; nếu chưa có thì dùng mẫu synthetic có người rà soát. JD cụ thể
-vẫn là nguồn yêu cầu chính, RAG không thêm tiêu chí hay thay score Matcher. Hiện
-có prototype offline xác thực JSONL, snapshot hash, lexical retrieval và Recall@k/MRR.
-Đường RAG đã nối với Advisor/UI citations nhưng mặc định tắt bằng
-`ADVISOR_RAG_ENABLED=false`; chỉ general/CV/career_reference, không dùng cho JD
-cụ thể, bằng chứng CV hay GitHub. O*NET 31.0 CC BY 4.0 được tải cục bộ; ứng viên
-nháp hiện ánh xạ 4 nhãn frontend sang 2 nghề Job Zone 1–3, chưa được duyệt và chưa
-đánh giá. Dữ liệu là tiếng Anh/thị trường Hoa Kỳ, không phải chuẩn tuyển dụng Việt
-Nam; không fine-tune hoặc thu thập CV thật. Chi tiết và nguồn tham khảo:
-[career-knowledge-rag-design.md](../../architecture/career-knowledge-rag-design.md).
-
-Trạng thái 2026-12-06: ghi chú này chỉ có ở bản local trước khi đồng bộ GitHub; prototype,
-cờ `ADVISOR_RAG_ENABLED`, thư mục `research/` và `architecture/career-knowledge-rag-design.md`
-không có trong repo local lẫn `origin/main`. Coi là hướng đã cân nhắc, chưa phải code hiện có.
-
-## Benchmark Matcher có người gán nhãn — 2026-12-06
-
-Người dùng chọn đào sâu thay vì mở rộng tính năng: bước 1 xây benchmark CV–JD có hai
-người gán nhãn độc lập, bước 2 fine-tune multilingual-E5-small và so sánh trên cùng
-tập test. Không tự train LLM/agent. Matcher v3 quyết định `met` bằng luật; E5 chỉ truy
-xuất đoạn liên quan, nên đo riêng phân loại (macro-F1, κ, tỷ lệ met sai, evidence hit) và
-truy xuất dòng dẫn chứng (Recall@1/3, MRR); bootstrap theo CV, so cặp với
-`matcher-v3@e5-base`. Gold có `basis` explicit/implied để báo cáo hai góc nhìn lenient/strict.
-Đơn vị dẫn chứng là dòng CV `<sourceId>#L<n>`. Chia dev/test theo family; nhãn LLM không
-làm gold; `anonymized-real` cần `--allow-real` và không vào Git. Script nằm ở
-`services/5.matching_gap-analysis/scripts/bench/` cạnh `evaluate_matching.py` vì gọi lõi
-runtime; bộ 16+10 ca cũ giữ làm regression. Chưa có dữ liệu dev/test, chưa có người gán
-nhãn thứ hai, chưa chạy với E5 thật. Kế hoạch và hướng dẫn:
-`services/5.matching_gap-analysis/docs/benchmark-plan.md`, `benchmark-labeling-guideline.md`.
-
-Cập nhật cùng ngày: thêm hệ truy xuất `hybrid@<encoder>` (BM25 + E5, RRF k=60) chỉ để so sánh
-offline, cờ `--rules-only` (matcher không E5, `met` giống runtime) và `robustness.py` (thử độ
-bền không cần nhãn: đảo dòng, dòng nhiễu, bỏ dấu, phủ định dòng dẫn chứng). Lượt đầu trên 30 CV:
-bất biến/phủ định đạt, riêng bỏ dấu đổi 5–7% item vì `denied()` không nhận phủ định tiếng Việt
-không dấu. Chưa sửa runtime vì đổi kết quả chấm, cần phiên bản rubric mới và người dùng đồng ý.
-
-Người dùng xác nhận chỉ có một người gán nhãn (2026-12-06). Quy trình đổi sang một người +
-test–retest: A1 gán toàn bộ, sau ≥7 ngày A1R gán lại 20 item cố định (`annotate.py --sample`),
-`agreement.py --primary A1` tính κ nội bộ, item lệch tự phân xử ADJ có ghi chú. Gold ghi
-`protocol: single-annotator-retest`; luận văn phải nêu đây là bằng chứng yếu hơn κ hai người.
-Claude không gán nhãn gold thay người dùng (tác giả case, và LLM là hệ được so sánh).
-
-Người dùng yêu cầu Claude gán pilot thay (2026-12-06). Đã gán dưới tên `CLAUDE`
-(`annotations/dev.CLAUDE.jsonl`), gold `dev.silver.gold.json` có `protocol: llm-silver`
-(`agreement.py --silver`); `evaluate.py` in cảnh báo silver trên báo cáo. Không ghi là A1, không
-báo cáo như nhãn người. Silver chỉ để chạy thử quy trình và định hướng sửa luật; kết quả chính
-thức vẫn cần người gán. Lượt đầu (`--rules-only`): v3 P(met) 0.80 nhưng R(met) 0.13; yếu ở
-degree/soft/single/OR; keyword macro-F1 0.41 > v3 0.34.
-
-Ứng viên rubric `condition-evidence-v3.1` (2026-12-06, người dùng đồng ý): module riêng
-`requirement_verifier_v31.py`/`jd_matcher_v31.py`; runtime vẫn v3, `JdMatcher` chỉ thêm thuộc tính
-lớp để lớp con thay luật. Gán silver đợt 2 trước khi viết luật, sửa luật chỉ theo pilot. Đợt 2 giữ
-riêng (rules-only, silver): macro-F1 v3 0.354 → v3.1 0.630, R(met) 0.16 → 0.65, met sai 0%; thử
-độ bền 0%. Chưa rollout: cần nhãn người, E5 thật, test chưa nhìn, cập nhật danh sách scoreVersion
-frontend và import `app/jd_main.py`. Chi tiết `docs/benchmark-plan.md`.
-
-E5 thật (2026-12-06): môi trường đánh giá `C:\cvision-bench` (venv Python 3.11 + model pin, ngoài
-OneDrive, không trong repo). v3.1 khóa ngưỡng related 0.87 (chọn trên pilot); runtime v3 giữ 0.82.
-Đợt 2 silver: v3@e5 0.339 → v3.1@e5 0.675 macro-F1, met sai 0%. Hybrid BM25+E5 kém E5 thuần
-(R@1 0.678 vs 0.800) nên không tích hợp. Cosine E5 nhạy với dấu (7.3% đổi partial/not_evidenced).
-Script bench phải chạy được trên Python 3.11 (không dùng f-string lồng cùng loại nháy).
-
-Giải thích kết quả (2026-12-06, người dùng đồng ý): `RequirementResult` thêm trường tùy chọn
-`gap/gapDetail/basis/basisDetail` (chỉ v3.1 điền; v3 runtime trả null), hợp đồng ở
-`services/5.matching_gap-analysis/architecture/05-matcher-gap-contract.md`. Frontend
-`MatchingResults` sắp yêu cầu bắt buộc chưa đạt lên đầu, hiện "Còn thiếu/Chưa đủ số năm/…" và
-"Suy ra từ CV", thêm `condition-evidence-v3.1` vào danh sách scoreVersion; Advisor đưa các trường
-này vào ngữ cảnh match. Qualifier tiếng Việt so theo cụm ("triển khai"), không theo âm tiết.
-Kiểm chứng: Matcher 102, Advisor 48/2 skip, frontend 23 unit + build, e2e matching 9/10; test
-390px "Chế độ tối" hỏng sẵn trên code gốc (nút không hiện ở mobile), không do thay đổi này.
-
-Nối Matcher → Advisor (2026-12-06): mỗi yêu cầu chưa `met` có nút "Hỏi Tư vấn AI cách bổ sung".
-`CvWorkspacePage.askAdvisor` tạo phiên chat `context {kind:'matching', taskId}` (tiêu đề "Bổ sung: …"),
-chuyển sang tab Tư vấn AI và điền sẵn câu hỏi do `advisorQuestion()` soạn (yêu cầu + mức/khoảng trống,
-chỉ dựa trên kinh nghiệm thật). Người dùng tự bấm gửi; không gửi tự động. `LiveChatPanel` nhận
-`initialQuestion`, key gắn `chatId` để mount lại đúng phiên. Khung điểm ưu tiên dòng tóm tắt
-"X/Y yêu cầu có bằng chứng đáp ứng · Z yêu cầu bắt buộc còn thiếu"; vòng điểm thu từ 138px xuống 104px.
-E2E chạy trên `vite preview` nên phải `npm run build` trước khi chạy Playwright. Spec
-`advisor.spec.ts` (nút "Tư vấn AI") hỏng sẵn trên code gốc, không do thay đổi này.
-Sửa 2 lỗi e2e có sẵn (2026-12-07): (1) `workspace-refresh.css` ẩn hẳn nút giao diện ở ≤550px nên mobile
-không đổi được sáng/tối; nay hiện dạng chỉ icon (nhãn truy cập giữ "Chế độ tối"). (2) `advisor.spec.ts`
-cập nhật theo điều hướng hiện tại: nav "Lịch sử tư vấn AI" → tab "Tư vấn AI". E2E matching + advisor: 20/20.
-
-Dẫn chứng không liên quan (2026-12-07, người dùng đồng ý mục 1, 2, 5): runtime rubric
-`condition-evidence-v3.0.1` loại dòng liên hệ/định danh khỏi truy xuất và xác minh
-(`app/services/passage_filter.py`, dùng thêm `name`/`contact` của Parser nếu có), thêm
-`evidenceKind` verified/related; frontend gọi đoạn `related` là "Đoạn có thể liên quan (chưa xác
-minh)" và bỏ glyph icon font khi hiển thị. Partial vẫn nghĩa "liên quan nhưng chưa đủ" theo thiết kế
-nhãn. Ngưỡng tương đối (z-score/margin) để sau khi có nhãn người. Docker: Matcher dựng bằng
-Dockerfile chỉ chép `app/` lên image đang chạy (giữ model, không chép model vào OneDrive), image cũ
-tag `cvision-matcher:pre-v3.0.1` để quay lại. Kiểm chứng: Matcher 126 PASS, frontend 23 unit/build,
-e2e matching+advisor+history 22/22; các spec github/parser/repo-preparation/ui-review/
-workspace-design hỏng 17/20 cả trên code gốc (lỗi có sẵn, chưa sửa).
-
-Ngưỡng tương đối (2026-12-07, người dùng yêu cầu Claude gán nhãn): đợt 3 "ca khó" 12 CV/72 item silver
-(`build_batch3.py`, nhãn viết trước khi chạy hệ thống), hiệu chỉnh trên pilot+đợt 2 bằng
-`calibrate_relative.py`. Runtime `condition-evidence-v3.0.2`: bỏ tiêu đề mục, margin 0.02
-(`JD_RELATED_MARGIN`); đợt 3 macro-F1 0.242 → 0.386, điểm không đổi. Đánh đổi: bỏ dấu đổi
-partial↔not_evidenced 18.2%. Luật tiêu đề xuất phát từ lỗi đợt 3 (đã ghi rõ). Docker Matcher đã
-cập nhật; image `cvision-matcher:pre-v3.0.1` để quay lại. Vẫn là nhãn silver, cần người gán xác nhận.
-
-## Lọc tiêu chí nghề ESCO — 2026-12-07
-
-Người dùng yêu cầu lọc yêu cầu không phù hợp thực tế nghề. Bảng nguồn giữ nguyên; quy tắc có lý do
-trong `services/5.matching_gap-analysis/catalog/career_curation.json` (`it-vn-curation-2026-12-07`),
-áp dụng khi `sync_career_catalog.py` dựng snapshot (`--dry-run --report` chỉ đọc). 83 nghề chia 12 nhóm;
-công nghệ ngoài nhóm bị loại, cùng RDF/SPARQL (trừ knowledge engineer), nghiên cứu học thuật (trừ
-computer scientist/ICT research consultant), quản lý nhân sự (trừ nghề quản lý), miền ngoài ICT và mục
-riêng từng nghề (vd. technical drawings cho software developer, Joomla cho web developer). Dry-run:
-5322 → 3772 liên kết (loại 1550, 90 ESSENTIAL), 73 nghề sẽ có version mới. Báo cáo
-`services/5.matching_gap-analysis/docs/career-curation-report.md`. Đo E5 trên 12 CV synthetic: điểm vẫn
-gần 0 vì nhãn ESCO trừu tượng hiếm khi qua luật xác minh; lọc giảm nhiễu/mandatory gaps, không sửa
-được giới hạn đó. Người dùng xác nhận Admin active duy nhất là tài khoản của họ; đã publish 73
-version mới (v2) qua RPC audit, catalog phục vụ 83 nghề/3772 yêu cầu, dry-run lại không còn thay đổi.
-
-## Nhãn tiêu chí nghề cụ thể + v3.0.3 — 2026-12-07
-
-Người dùng yêu cầu thay nhãn ESCO trừu tượng bằng nhãn hợp lý hơn. Bộ xác minh chỉ cho met khi mọi từ
-của nhãn là kỹ năng khai báo, nên nhãn mới là danh sách từ khóa CV nối "or" (không "and", không từ đổi
-loại/bắt buộc), `services/5.matching_gap-analysis/catalog/career_labels.json`; 485 nhãn, 2971/3772 tiêu chí,
-336 kỹ năng mềm giữ nguyên. Phát hiện từ khóa lồng ("CSS" trong "LESS CSS") gây met sai → runtime
-`condition-evidence-v3.0.3` khớp tên dài nhất; benchmark JD đợt 1–3 không đổi; v3.1 giữ quy tắc cũ.
-Đo 20 CV synthetic: software developer trung vị 1.8 → 9.6, met 0.9 → 5.7. Docker Matcher rebuild
-(`cvision-matcher:pre-v3.0.3` để quay lại), frontend nhận v3.0.3; đã publish 83 nghề (v2/v3). Matcher cloud
-nếu còn v3.0.2 sẽ gặp met sai do từ khóa lồng — cần deploy v3.0.3 trước khi dùng catalog mới ở cloud.
-
-## Bỏ/thay yêu cầu bắt buộc mơ hồ — 2026-12-07
-
-Người dùng yêu cầu xóa hoặc thay required mơ hồ. Quy tắc `vague-soft-skill` (curation
-`it-vn-curation-2026-12-07b`) loại 109 kỹ năng mềm/chính sách/chiến lược không kiểm chứng được từ CV (cả
-ESSENTIAL lẫn OPTIONAL của cùng kỹ năng); 132 kỹ năng khác được gắn từ khóa (labels `…-07b`: nghiên cứu,
-xuất bản, ngoại ngữ, audit, chất lượng, pháp lý, green IT, nội dung web, blockchain…). Không còn ESSENTIAL
-nào giữ nhãn ESCO mơ hồ; 95 kỹ năng OPTIONAL (142 liên kết) vẫn giữ nhãn ESCO. Catalog 3425 liên kết,
-3283 có nhãn cụ thể; đã publish 83 nghề, dry-run không còn khác biệt. Không đổi code Matcher.
-Tiếp theo (curation/labels `…-07c`): 95 kỹ năng OPTIONAL còn lại — 48 bỏ (mềm/không đúng nghề), 47 gắn từ
-khóa. Catalog 3352 liên kết, 100% có nhãn cụ thể; đã publish 83 nghề, dry-run không còn khác biệt.
-
-## Xem trước CV 2 cột ở bước 2 và 3 — 2026-12-07
-
-Người dùng yêu cầu chia màn hình 2 cột để xem chữ sẽ hiện trong CV theo thời gian thực ở bước xác nhận
-bằng chứng; đã chọn PDF thật từ server, 50/50 cột phải dính, luôn hiện có nút ẩn, áp dụng cả bước 3.
-`CvLivePreview` gọi `POST /cv-builder/drafts/{id}/pdf-preview` (không đổi backend, không lưu nội dung)
-với debounce 900 ms, giữ trang cũ tới khi bản mới xong, chỉ gọi khi đã có họ tên + vị trí mục tiêu.
-Bước 2 ghi chú nội dung chưa qua Gemini. `CvAppearance` bỏ nút "Xem trước thiết kế". ≤1100px xếp 1 cột,
-preview nằm dưới. E2E mới `e2e/cv-builder-preview.spec.ts` 4/4. `cv-builder.spec.ts` (hỏng sẵn vì nav
-"Tạo CV & PDF" không còn) đã viết lại theo wizard 3 bước: nav "GitHub, CV & Tạo PDF", "Mô tả dự án",
-"Lưu thông tin" → bước 3, đồng ý Gemini tự hiện sau khi lưu, "Lưu và tạo PDF A4" (duyệt + xuất); 4/4.

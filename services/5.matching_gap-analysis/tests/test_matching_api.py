@@ -38,6 +38,16 @@ def test_result_always_checks_authenticated_owner_and_hides_cross_owner():
         runtime.store.rpc.assert_called_once_with('matcher_jd_read',p_task_id='task_x',p_user_id='owner_x')
 
 
+def test_comparison_read_is_owner_bound():
+    runtime = Runtime()
+    runtime.store.rpc.return_value = {'comparisonId': 'cmp_x', 'state': 'RUNNING', 'items': []}
+    with TestClient(create_app(lambda: runtime, identity=lambda: 'owner_x')) as client:
+        response = client.get('/comparisons/cmp_x?userId=other')
+        assert response.status_code == 200
+        runtime.store.rpc.assert_called_once_with(
+            'workflow_comparison_read', p_comparison_id='cmp_x', p_user_id='owner_x')
+
+
 def test_history_is_owner_bound_and_validates_cursor_and_filters():
     runtime = Runtime()
     runtime.store.rpc.return_value = {'items': [], 'next': None}

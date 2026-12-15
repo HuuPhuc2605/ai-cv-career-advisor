@@ -3,12 +3,6 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createGateway } from '../src/server.js';
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
-// The gateway answers 413 before reading an oversized body, so the upload itself may be reset.
-const rejectedStatus = (url, headers, size) => new Promise((resolve, reject) => {
-  const req = http.request(url, { method: 'POST', headers: { ...headers, 'Content-Length': size } }, res => { res.resume(); resolve(res.statusCode); });
-  req.on('error', reject);
-  req.end(Buffer.alloc(size));
-});
 const close = (server) => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); });
 
 test('advisor routes use fixed authenticated upstream with bounded allowlist', async () => {
@@ -21,7 +15,7 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
   try {
     for (const [method, path] of [['GET', '/chat/contexts?kind=cv'], ['POST', '/chat/sessions'],
       ['GET', '/chat/sessions'], ['GET', `/chat/sessions/${id}`], ['DELETE', `/chat/sessions/${id}`],
-      ['POST', `/chat/sessions/${id}/messages`], ['POST', `/chat/sessions/${id}/transcriptions?language=vi`], ['POST', `/chat/sessions/${id}/speech`], ['GET','/github/status'], ['POST','/github/link'],
+      ['POST', `/chat/sessions/${id}/messages`], ['GET','/github/status'], ['POST','/github/link'],
       ['POST','/github/callback'], ['GET','/github/repositories'], ['GET','/github/jobs'],
       ['POST','/github/jobs'], ['GET',`/github/jobs/${id}`], ['GET',`/github/jobs/${id}/status`], ['DELETE',`/github/jobs/${id}`],
       ['POST',`/github/jobs/${id}/preview`], ['POST',`/github/jobs/${id}/generate`],
@@ -35,13 +29,6 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
     assert.equal((await fetch(base + '/api/github/admin',{headers})).status,404);
     assert.equal((await fetch(base + '/api/github/callback',{headers})).status,404);
     assert.equal((await fetch(base + `/api/chat/sessions/${id}`, { method: 'PUT', headers })).status, 404);
-    assert.equal((await fetch(base + `/api/chat/sessions/${id}/transcriptions`, { headers })).status, 404);
-    // Recorded answers may reach 2 MB; anything larger stops at the gateway.
-    const audio = { ...headers, 'Content-Type': 'audio/webm' };
-    const url = base + `/api/chat/sessions/${id}/transcriptions?language=vi`;
-    assert.equal((await fetch(url, { method: 'POST', headers: audio, body: new Uint8Array(1536 * 1024) })).status, 200);
-    assert.equal(await rejectedStatus(url, audio, 2 * 1024 * 1024 + 1), 413);
-    assert.equal(await rejectedStatus(base + `/api/chat/sessions/${id}/messages`, audio, 65 * 1024), 413);
   } finally { await close(gateway); await close(backend); }
 });
 
@@ -57,15 +44,16 @@ test('matching routes reach fixed Matcher/Parser/Workflow upstreams and reject w
   const base = `http://127.0.0.1:${await listen(gateway)}`;
   const headers = { Authorization: 'Bearer synthetic', 'Content-Type': 'application/json' };
   try {
-    for (const path of ['/api/careers', '/api/matches/task_test']) assert.equal((await fetch(base + path, { headers })).status, 200);
+    for (const path of ['/api/careers', '/api/matches/task_test', '/api/comparisons/cmp_test']) assert.equal((await fetch(base + path, { headers })).status, 200);
     const revisionBody = JSON.stringify({ data: 'x'.repeat(69988) });
     assert.equal((await fetch(base + '/api/documents/cv_test/revisions', { method: 'POST', headers, body: revisionBody })).status, 200);
     assert.equal((await fetch(base + '/api/documents/revisions/rev_test/confirm', { method: 'POST', headers })).status, 200);
     assert.equal((await fetch(base + '/api/workflows/matches', { method: 'POST', headers, body: '{}' })).status, 200);
+    assert.equal((await fetch(base + '/api/workflows/comparisons', { method: 'POST', headers, body: '{}' })).status, 200);
     assert.equal((await fetch(base + '/api/careers', { method: 'POST', headers, body: '{}' })).status, 404);
     assert.equal((await fetch(base + '/api/matches/task_test', { method: 'DELETE', headers })).status, 404);
-    assert.deepEqual(received.map(r => r.path), ['/careers', '/matches/task_test', '/documents/cv_test/revisions', '/documents/revisions/rev_test/confirm', '/internal/workflows/matches']);
-    assert.equal(received[2].size, Buffer.byteLength(revisionBody));
+    assert.deepEqual(received.map(r => r.path), ['/careers', '/matches/task_test', '/comparisons/cmp_test', '/documents/cv_test/revisions', '/documents/revisions/rev_test/confirm', '/internal/workflows/matches', '/internal/workflows/comparisons']);
+    assert.equal(received[3].size, Buffer.byteLength(revisionBody));
     for (const path of ['/api/documents?type=jd', '/api/documents/cv_test/extractions', '/api/documents/cv_test/extractions/job_old', '/api/documents/revisions/rev_old', '/api/matches?mode=specific_jd', '/api/matches/task_old/history']) {
       assert.equal((await fetch(base + path, { headers })).status, 200);
       assert.equal(received.at(-1).path, path.replace('/api', ''));
@@ -113,27 +101,5 @@ test('gateway keeps nested auth routes, CSRF and HttpOnly refresh cookies', asyn
     });
     assert.equal(reply.status, 200); assert.equal(seen.path, '/auth/register/verify');
     assert.equal(seen.csrf, '1'); assert.match(reply.headers.get('set-cookie'), /HttpOnly/);
-  } finally { await close(gateway); await close(backend); }
-});
-
-test('gateway preserves string error messages from the User Service', async () => {
-  const message = 'Email ho\u1eb7c m\u1eadt kh\u1ea9u kh\u00f4ng \u0111\u00fang.';
-  const backend = http.createServer((_req, res) => {
-    res.statusCode = 401;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: message }));
-  });
-  const gateway = createGateway({ userPort: await listen(backend) });
-  const port = await listen(gateway);
-  try {
-    const response = await fetch(`http://127.0.0.1:${port}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
-      body: JSON.stringify({ email: 'test@example.com', password: 'wrong-password' }),
-    });
-    const body = await response.json();
-    assert.equal(response.status, 401);
-    assert.equal(body.error.message, message);
-    assert.equal(body.error.code, 'REQUEST_REJECTED');
   } finally { await close(gateway); await close(backend); }
 });

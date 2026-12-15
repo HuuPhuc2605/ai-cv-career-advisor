@@ -32,6 +32,27 @@ paths:
       responses:
         '202': { $ref: '#/components/responses/Success' }
         '409': { $ref: '#/components/responses/Error' }
+  /api/workflows/comparisons:
+    post:
+      summary: Start an owner-bound comparison against up to five JDs or careers
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ComparisonCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/comparisons/{comparisonId}:
+    get:
+      summary: Read progressive results for an owner-bound multi-target comparison
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ComparisonId' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/Error' }
   /api/matches/{taskId}:
     get:
       summary: Read matching result for an owner-bound task
@@ -75,6 +96,7 @@ components:
   parameters:
     Operation: { name: operation, in: path, required: true, schema: { type: string } }
     TaskId: { name: taskId, in: path, required: true, schema: { type: string, format: uuid } }
+    ComparisonId: { name: comparisonId, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,100}$' } }
     DraftId: { name: draftId, in: path, required: true, schema: { type: string, format: uuid } }
     JobId: { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
   responses:
@@ -92,3 +114,13 @@ components:
         success: { const: true }
         data: { type: object }
         meta: { type: object }
+    ComparisonCreate:
+      type: object
+      required: [requestId, cvRevisionId]
+      properties:
+        requestId: { type: string, format: uuid }
+        cvRevisionId: { type: string, maxLength: 200 }
+        jdRevisionIds: { type: array, minItems: 1, maxItems: 5, uniqueItems: true, items: { type: string, maxLength: 200 } }
+        referenceId: { type: string, maxLength: 200 }
+        allCareers: { type: boolean, default: false }
+      description: Provide exactly one of jdRevisionIds, referenceId, or allCareers=true.
