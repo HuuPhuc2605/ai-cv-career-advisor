@@ -65,6 +65,6 @@ public class ComparisonWorkflowController {
         params.put("p_jd_revision_ids", jdRevisionIds);
         params.put("p_reference_id", request.referenceId());
         params.put("p_all_careers", request.allCareers());
-        return ApiResponse.success(client.rpc("workflow_comparison_create", params, Map.class));
+        return ApiResponse.success(client.rpc("workflow_comparison_create_serialized", params, Map.class));
     }
 }

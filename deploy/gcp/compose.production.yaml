@@ -166,7 +166,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: ["celery", "-A", "app.workers.parse_worker.celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "--hostname=parser-production@%h", "--without-gossip", "--without-mingle"]
+    # Parsing spends most of its time waiting on object storage/LLM; two
+    # processes improve throughput without overcommitting the small GCP VM.
+    command: ["celery", "-A", "app.workers.parse_worker.celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "--hostname=parser-production@%h", "--without-gossip", "--without-mingle"]
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; from app.workers.parse_worker import celery_app; r=celery_app.control.inspect(destination=['parser-production@'+socket.gethostname()],timeout=10).ping(); raise SystemExit(0 if r else 1)"]
       interval: 30s

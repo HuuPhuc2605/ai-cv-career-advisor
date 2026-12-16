@@ -64,6 +64,10 @@
 .match-requirement p { overflow-wrap: anywhere; }
 .match-review, .match-target { scroll-margin-top: 24px; }
 .jd-comparison-inputs { display: grid; gap: 14px; margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
+.jd-count-picker { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+.jd-count-picker button { min-width: 32px; min-height: 32px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--surface-alt); font: inherit; font-weight: 700; cursor: pointer; }
+.jd-count-picker button:hover, .jd-count-picker button.is-active { color: var(--primary); border-color: var(--focus-border); background: var(--soft); }
+.jd-count-picker button:disabled { opacity: .6; cursor: wait; }
 .jd-slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .jd-slot { display: grid; gap: 10px; min-width: 0; }
 .jd-slot .match-document-card { padding: 18px; }

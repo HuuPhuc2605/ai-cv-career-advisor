@@ -27,6 +27,7 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
   const [reload, setReload] = useState(0);
   const [referenceId, setReferenceId] = useState('');
   const [allCareers, setAllCareers] = useState(false);
+  const [jdCount, setJdCount] = useState(1);
   const [targetMode, setTargetMode] = useState<TargetMode>(jdSeed ? 'jds' : 'career');
   const [preparationOpen, setPreparationOpen] = useState(true);
   const loaded = useRef(false);
@@ -41,9 +42,10 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
     return () => { alive = false; };
   }, [reload, active]);
   const selectedCareer = catalog.find(career => career.referenceId === referenceId);
-  const selectedJds = jdInputs.filter(input => Boolean(input.name));
+  const visibleJdInputs = jdInputs.slice(0, jdCount);
+  const selectedJds = visibleJdInputs.filter(input => Boolean(input.name));
   const working = cv.busy || cv.polling || jdInputs.some(input => input.busy || input.polling) || comparison.busy;
-  const jdReady = targetMode === 'jds' && selectedJds.length > 0 && selectedJds.every(input => input.confirmed && Boolean(input.revisionId));
+  const jdReady = targetMode === 'jds' && selectedJds.length === jdCount && selectedJds.every(input => input.confirmed && Boolean(input.revisionId));
   const careerReady = targetMode === 'career' && cv.confirmed && (allCareers || Boolean(selectedCareer));
   const ready = cv.confirmed && Boolean(cv.data) && !working && (jdReady || careerReady);
   const hasComparison = Boolean(comparison.reply);
@@ -88,9 +90,11 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
         <div className="match-section-heading"><div><span className="eyebrow">01 / TÀI LIỆU</span><h2>Hồ sơ và cơ hội của bạn</h2></div><span className="caption"><Files size={15} /> PDF hoặc DOCX</span></div>
         <div className="match-document-column"><DocumentCard input={cv} locked={working} /><DocumentReview key={`cv-${cv.jobId}`} input={cv} locked={working} /></div>
         {targetMode === 'jds' && <div className="jd-comparison-inputs">
-          <div className="match-section-heading"><div><span className="eyebrow">02 / JD</span><h2>Chọn tối đa 5 JD</h2></div><span className="badge neutral">{selectedJds.length}/5 đã chọn</span></div>
-          <p className="caption">Mỗi JD cần được trích xuất và xác nhận trước khi so sánh. Thứ tự tab sẽ được xếp lại theo điểm sau khi hoàn tất.</p>
-          <div className="jd-slot-grid">{jdInputs.map((input, index) => <div className="jd-slot" key={index}><DocumentCard input={input} locked={working} slot={index + 1} /><DocumentReview key={`jd-${index}-${input.jobId}`} input={input} locked={working} /></div>)}</div>
+          <div className="match-section-heading"><div><span className="eyebrow">02 / JD</span><h2>Chọn JD để đối chiếu</h2></div><span className="badge neutral">{selectedJds.length}/{jdCount} đã chọn</span></div>
+          <div className="jd-count-picker" role="group" aria-label="Số lượng JD cần đối chiếu"><span>Hiển thị</span>{[1, 2, 3, 4, 5].map(count =>
+            <button type="button" key={count} className={jdCount === count ? 'is-active' : ''} aria-pressed={jdCount === count} disabled={working} onClick={() => { if (jdCount !== count) { comparison.invalidate(); setJdCount(count); } }}>{count}</button>)}<span>JD</span></div>
+          <p className="caption">Chọn từ 1 đến 5 JD. Mỗi JD cần được trích xuất và xác nhận trước khi so sánh.</p>
+          <div className="jd-slot-grid">{visibleJdInputs.map((input, index) => <div className="jd-slot" key={index}><DocumentCard input={input} locked={working} slot={index + 1} /><DocumentReview key={`jd-${index}-${input.jobId}`} input={input} locked={working} /></div>)}</div>
         </div>}
       </div><aside className="match-action-rail" aria-label="Chuẩn bị đối chiếu">
         <section className="panel match-target" aria-label="Mục tiêu đối chiếu"><div className="match-card-heading"><BriefcaseBusiness size={23} /><div>
@@ -99,14 +103,13 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
             <button className={targetMode === 'jds' ? 'is-active' : ''} aria-pressed={targetMode === 'jds'} disabled={working} onClick={() => changeMode('jds')}><ListChecks size={16} /> Nhiều JD</button>
             <button className={targetMode === 'career' ? 'is-active' : ''} aria-pressed={targetMode === 'career'} disabled={working} onClick={() => changeMode('career')}><BriefcaseBusiness size={16} /> Nghề nghiệp</button>
           </div>
-          {targetMode === 'jds' ? <div className="match-selected-target"><strong>{selectedJds.length ? `${selectedJds.length} JD đã chọn` : 'Chưa chọn JD'}</strong><p>{jdReady ? 'Tất cả JD đã xác nhận và sẵn sàng so sánh.' : 'Thêm từ 1 đến 5 JD, sau đó kiểm tra và xác nhận từng JD.'}</p></div> : <>
+          {targetMode === 'jds' ? <div className="match-selected-target"><strong>{selectedJds.length}/{jdCount} JD đã chọn</strong><p>{jdReady ? 'Tất cả JD đã xác nhận và sẵn sàng so sánh.' : `Thêm và xác nhận đủ ${jdCount} JD để bắt đầu.`}</p></div> : <>
             <p className="match-target-hint">Chọn một nghề cụ thể hoặc để hệ thống tìm top 5 nghề phù hợp nhất.</p>
             <label className="career-all-toggle"><input type="checkbox" checked={allCareers} disabled={working || catalogLoading || Boolean(catalogError)} onChange={event => { comparison.invalidate(); setAllCareers(event.target.checked); setReferenceId(''); }} /> <span>So sánh với tất cả nghề đã duyệt</span></label>
             {!allCareers && (catalogLoading ? <p role="status"><LoaderCircle className="parser-spinner" size={16} /> Đang tải các nghề đã duyệt…</p>
               : catalogError ? <p className="match-error" role="alert">{catalogError}</p>
               : !catalog.length ? <div className="match-empty"><h3>Chưa có nghề đã duyệt</h3><p>Bạn có thể thêm JD để đối chiếu theo vị trí cụ thể.</p></div>
               : <CareerSelect catalog={catalog} value={referenceId} disabled={working} onChange={value => { comparison.invalidate(); setReferenceId(value); }} />)}
-            {allCareers && <p className="comparison-shortlist-note"><TrophyIcon /> Hệ thống sẽ lọc nhanh rồi full-match các nghề gần CV trước khi giữ top 5.</p>}
             {!catalogLoading && <button className="button plain" disabled={working} onClick={() => { loaded.current = false; comparison.invalidate(); setReferenceId(''); setReload(value => value + 1); }}><RefreshCw size={15} /> Tải lại danh mục</button>}
           </>}
           <div className="match-readiness"><h3>Trước khi bắt đầu</h3><ul>
@@ -132,8 +135,4 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
       <ComparisonResults comparison={comparison.reply} careers={catalog} />
     </div>}
   </div>;
-}
-
-function TrophyIcon() {
-  return <span className="comparison-shortlist-icon" aria-hidden="true">★</span>;
 }

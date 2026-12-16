@@ -35,7 +35,7 @@ class ComparisonWorkflowControllerTest {
         controller.create(body, UserPrincipal.create("owner", "", "USER"));
         controller.create(body, UserPrincipal.create("owner", "", "USER"));
         var captor = org.mockito.ArgumentCaptor.forClass(Map.class);
-        verify(client, org.mockito.Mockito.times(2)).rpc(eq("workflow_comparison_create"), captor.capture(), eq(Map.class));
+        verify(client, org.mockito.Mockito.times(2)).rpc(eq("workflow_comparison_create_serialized"), captor.capture(), eq(Map.class));
         Map<?, ?> params = captor.getValue();
         org.junit.jupiter.api.Assertions.assertEquals(List.of("jd_1", "jd_2"), params.get("p_jd_revision_ids"));
         org.junit.jupiter.api.Assertions.assertEquals("owner", params.get("p_user_id"));
@@ -51,7 +51,7 @@ class ComparisonWorkflowControllerTest {
         var body = new ComparisonWorkflowController.Request(UUID.randomUUID(), "cv_rev", null, null, true);
         controller.create(body, UserPrincipal.create("owner", "", "USER"));
         var captor = org.mockito.ArgumentCaptor.forClass(Map.class);
-        verify(client).rpc(eq("workflow_comparison_create"), captor.capture(), eq(Map.class));
+        verify(client).rpc(eq("workflow_comparison_create_serialized"), captor.capture(), eq(Map.class));
         org.junit.jupiter.api.Assertions.assertEquals(List.of(), captor.getValue().get("p_jd_revision_ids"));
         org.junit.jupiter.api.Assertions.assertEquals(true, captor.getValue().get("p_all_careers"));
     }
