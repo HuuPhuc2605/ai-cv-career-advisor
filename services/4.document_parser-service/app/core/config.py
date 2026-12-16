@@ -47,6 +47,10 @@ class Settings(BaseSettings):
         default="gemini-3.5-flash-lite",
         validation_alias=AliasChoices("GOOGLE_AI_MODEL", "LLM_MODEL"),
     )
+    llm_fallback_model: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("GOOGLE_AI_FALLBACK_MODEL", "LLM_FALLBACK_MODEL"),
+    )
     llm_endpoint: str = Field(
         default="https://generativelanguage.googleapis.com/v1beta",
         validation_alias=AliasChoices("GOOGLE_AI_ENDPOINT", "LLM_ENDPOINT"),

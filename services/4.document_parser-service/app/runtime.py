@@ -70,6 +70,7 @@ def build_pipeline() -> ParsePipeline:
         api_key=settings.llm_api_key,
         model=settings.llm_model,
         timeout_seconds=settings.llm_timeout_seconds,
+        fallback_model=settings.llm_fallback_model,
         thinking_budget=settings.llm_thinking_budget,
         compact_citations=settings.llm_compact_citations,
     )

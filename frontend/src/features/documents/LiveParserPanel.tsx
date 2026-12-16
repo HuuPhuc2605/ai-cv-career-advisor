@@ -56,6 +56,10 @@ export function LiveParserPanel({ onParsed, onDocumentChange, onMatch }: {
             ? 'Gemini đã hết hạn mức theo ngày. Cần đợi quota được cấp lại hoặc cập nhật cấu hình Gemini trước khi thử lại.'
             : document.errorCode === 'LLM_MODEL_UNAVAILABLE'
               ? 'Model Gemini hiện tại không khả dụng cho tài khoản này. Cần cập nhật cấu hình model trước khi thử lại.'
+              : document.errorCode === 'LLM_UNAVAILABLE' || document.errorCode === 'LLM_TIMEOUT'
+                ? 'Gemini đang bận hoặc phản hồi quá lâu. Hãy thử lại sau giây lát.'
+                : document.errorCode === 'LLM_RESPONSE_INVALID'
+                  ? 'Gemini trả về dữ liệu không hợp lệ. Hãy thử trích xuất lại.'
               : document.errorCode || 'Lượt trích xuất đã dừng.');
           setRunStopped(true); setPolling(false); return;
         }

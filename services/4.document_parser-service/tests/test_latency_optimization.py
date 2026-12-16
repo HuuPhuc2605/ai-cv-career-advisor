@@ -63,6 +63,32 @@ async def test_gemini3_lite_uses_recommended_sampling_and_minimal_thinking():
 
 
 @pytest.mark.asyncio
+async def test_provider_fails_over_when_primary_model_is_unavailable():
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path.endswith("gemini-3.5-flash-lite:generateContent"):
+            return httpx.Response(503, request=request, json={"error": {"status": "UNAVAILABLE"}})
+        return httpx.Response(200, request=request, json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": "{}"}]}
+        }]})
+
+    provider = HttpLlmProvider(
+        "https://example.test", "test", "gemini-3.5-flash-lite", 1,
+        fallback_model="gemini-3.1-flash-lite",
+        transport=httpx.MockTransport(handler),
+    )
+    response = await provider.generate_content("synthetic")
+
+    assert response.finish_reason == "STOP"
+    assert calls == [
+        "/models/gemini-3.5-flash-lite:generateContent",
+        "/models/gemini-3.1-flash-lite:generateContent",
+    ]
+
+
+@pytest.mark.asyncio
 async def test_compact_citations_preserve_exact_sources_and_jd_requirements():
     text = "  Python  FastAPI\r\nYêu cầu SQL\n"
     async def generate(prompt):

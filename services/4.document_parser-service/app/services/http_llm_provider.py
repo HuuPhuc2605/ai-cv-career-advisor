@@ -17,11 +17,13 @@ class HttpLlmProvider:
         thinking_budget: int | None = None,
         compact_citations: bool = False,
         transport: httpx.AsyncBaseTransport | None = None,
+        fallback_model: str | None = None,
     ) -> None:
         self.endpoint = endpoint
         self.api_key = api_key
         self.model = model
         self.timeout_seconds = timeout_seconds
+        self.fallback_model = fallback_model
         self.thinking_budget = thinking_budget
         self.compact_citations = compact_citations
         self.transport = transport
@@ -32,6 +34,28 @@ class HttpLlmProvider:
     async def generate_content(self, prompt: str, *, document_type: str | None = None) -> LlmProviderResponse:
         if not self.api_key:
             raise RuntimeError("GOOGLE_AI_API_KEY is not configured")
+
+        models = []
+        for model in (self.model, self.fallback_model):
+            if model and model not in models:
+                models.append(model)
+        if not models:
+            raise RuntimeError("GOOGLE_AI_MODEL is not configured")
+
+        last_error: httpx.HTTPStatusError | None = None
+        for index, model in enumerate(models):
+            try:
+                return await self._generate_content_with_model(prompt, model, document_type)
+            except httpx.HTTPStatusError as exc:
+                last_error = exc
+                can_fail_over = exc.response.status_code == 404 or exc.response.status_code >= 500
+                if index == len(models) - 1 or not can_fail_over:
+                    raise
+        assert last_error is not None
+        raise last_error
+
+    async def _generate_content_with_model(self, prompt: str, model: str,
+                                           document_type: str | None) -> LlmProviderResponse:
 
         headers = {
             "Content-Type": "application/json",
@@ -54,15 +78,15 @@ class HttpLlmProvider:
         }
         if self.thinking_budget is not None:
             payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": self.thinking_budget}
-        if self.model and self.model.startswith("gemini-3."):
+        if model.startswith("gemini-3."):
             # Gemini 3 recommends its default sampling; 2.5 settings can hurt latency.
             payload["generationConfig"]["temperature"] = 1.0
             payload["generationConfig"].pop("topP", None)
-            if "flash-lite" in self.model and self.thinking_budget in (None, 0):
+            if "flash-lite" in model and self.thinking_budget in (None, 0):
                 payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "minimal"}
         url = (
             f"{self.endpoint.rstrip('/')}/models/"
-            f"{self.model}:generateContent"
+            f"{model}:generateContent"
         )
 
         async with httpx.AsyncClient(timeout=self.timeout_seconds, transport=self.transport) as client:

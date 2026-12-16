@@ -10,6 +10,8 @@ const message = (error: unknown) => error instanceof Error ? error.message : 'Kh
 export function extractionError(code: string | null): string {
   if (code === 'LLM_QUOTA_EXHAUSTED') return 'Gemini đã hết hạn mức. Thử lại khi quota khả dụng.';
   if (code === 'LLM_MODEL_UNAVAILABLE') return 'Model trích xuất chưa khả dụng. Cần kiểm tra cấu hình dịch vụ.';
+  if (code === 'LLM_UNAVAILABLE' || code === 'LLM_TIMEOUT') return 'Gemini đang bận hoặc phản hồi quá lâu. Hãy thử lại sau giây lát.';
+  if (code === 'LLM_RESPONSE_INVALID') return 'Gemini trả về dữ liệu không hợp lệ. Hãy thử trích xuất lại.';
   return 'Không trích xuất được tài liệu. Hãy kiểm tra tệp và thử lại.';
 }
 export function useDocumentInput(role: DocumentRole, invalidate: () => void, seed?: ParsedArtifact) {
