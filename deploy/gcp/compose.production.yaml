@@ -200,7 +200,9 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8005/ready', timeout=4)"]
       interval: 15s
       timeout: 5s
-      start_period: 120s
+      # Matcher loads and warms the pinned E5 model before /ready exists.
+      # Small GCP VMs can need several minutes on a cold image start.
+      start_period: 300s
       retries: 5
 
   advisor:
