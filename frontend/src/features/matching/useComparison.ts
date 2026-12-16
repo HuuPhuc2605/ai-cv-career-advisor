@@ -86,6 +86,17 @@ export function useComparison() {
       poll(id, generation);
     } catch (error) {
       if (generation === epoch.current) {
+        const conflict = error instanceof ApiError && error.status === 409;
+        if (conflict) {
+          // The backend rejected this identity because it already belongs to
+          // another payload. Keep the selected documents, but force a fresh
+          // identity on the next user-initiated start.
+          identity.current = crypto.randomUUID();
+          signature.current = '';
+          setComparisonId('');
+          setReply(null);
+          setStarted(false);
+        }
         setBusy(false);
         setError(error instanceof ApiError && error.status === 409
           ? 'Đầu vào đã thay đổi hoặc lượt so sánh đã tồn tại. Hãy xác nhận lại trước khi chạy.'
