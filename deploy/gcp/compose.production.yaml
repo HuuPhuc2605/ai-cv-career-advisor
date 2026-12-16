@@ -109,7 +109,10 @@ services:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8002/actuator/health"]
       interval: 20s
       timeout: 10s
-      start_period: 90s
+      # Spring Boot may spend more than 90s initializing Redis/RabbitMQ and
+      # the HTTP context on a small VM. Do not mark a slow but valid startup
+      # as unhealthy while keeping the real actuator health check.
+      start_period: 300s
       retries: 5
 
   parser:
