@@ -82,6 +82,9 @@ jobs:
               - 'services/6.advisor_chatbot-service/**'
             cv_builder:
               - 'services/7.cv-builder-service/**'
+            deployment:
+              - 'deploy/gcp/compose.production.yaml'
+              - '.github/workflows/deploy.yml'
 
       - name: Deploy changed services via SSH
         if: |
@@ -92,7 +95,8 @@ jobs:
           steps.filter.outputs.parser == 'true' ||
           steps.filter.outputs.matcher == 'true' ||
           steps.filter.outputs.advisor == 'true' ||
-          steps.filter.outputs.cv_builder == 'true'
+          steps.filter.outputs.cv_builder == 'true' ||
+          steps.filter.outputs.deployment == 'true'
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.GCP_VM_HOST }}
@@ -143,6 +147,12 @@ jobs:
 
             if [ "${{ steps.filter.outputs.cv_builder }}" == "true" ]; then
               SERVICES="$SERVICES cv-builder cv-builder-worker"
+            fi
+
+            if [ "${{ steps.filter.outputs.deployment }}" == "true" ]; then
+              # Compose/CI changes can affect dependency ordering or healthchecks;
+              # redeploy the complete stack instead of silently skipping SSH deploy.
+              SERVICES="frontend gateway user-service workflow parser parser-worker matcher advisor advisor-worker cv-builder cv-builder-worker"
             fi
 
             if [ -n "$SERVICES" ]; then
