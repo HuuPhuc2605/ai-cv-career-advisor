@@ -55,4 +55,16 @@ class ComparisonWorkflowControllerTest {
         org.junit.jupiter.api.Assertions.assertEquals(List.of(), captor.getValue().get("p_jd_revision_ids"));
         org.junit.jupiter.api.Assertions.assertEquals(true, captor.getValue().get("p_all_careers"));
     }
+
+    @Test
+    void acceptsExplicitCareerWithoutAnExplicitJdArray() {
+        SupabaseClient client = mock(SupabaseClient.class);
+        var controller = new ComparisonWorkflowController(client);
+        var body = new ComparisonWorkflowController.Request(UUID.randomUUID(), "cv_rev", null, "career_ref", false);
+        controller.create(body, UserPrincipal.create("owner", "", "USER"));
+        var captor = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(client).rpc(eq("workflow_comparison_create_serialized"), captor.capture(), eq(Map.class));
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(), captor.getValue().get("p_jd_revision_ids"));
+        org.junit.jupiter.api.Assertions.assertEquals("career_ref", captor.getValue().get("p_reference_id"));
+    }
 }

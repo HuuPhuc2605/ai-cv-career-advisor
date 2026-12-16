@@ -50,7 +50,7 @@ public class ComparisonWorkflowController {
             throw AppException.badRequest(ErrorCode.INVALID_PAYLOAD,
                 "Provide JD revisions, one career reference, or all careers");
         }
-        if (!request.allCareers() && request.jdRevisionIds().isEmpty()
+        if (!request.allCareers() && jdRevisionIds.isEmpty()
             && request.referenceId() == null) {
             throw AppException.badRequest(ErrorCode.INVALID_PAYLOAD,
                 "At least one comparison target is required");

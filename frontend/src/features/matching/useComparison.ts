@@ -80,7 +80,18 @@ export function useComparison() {
     setBusy(true);
     setError('');
     try {
-      const id = !changed && comparisonId ? comparisonId : await startComparison(next, identity.current);
+      const createComparison = async () => {
+        try {
+          return await startComparison(next, identity.current);
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 409) throw error;
+          // A stale browser/tab may have reused an identity for another
+          // payload. Retry this exact payload once with a new identity.
+          identity.current = crypto.randomUUID();
+          return startComparison(next, identity.current);
+        }
+      };
+      const id = !changed && comparisonId ? comparisonId : await createComparison();
       if (generation !== epoch.current) return;
       setComparisonId(id);
       poll(id, generation);
