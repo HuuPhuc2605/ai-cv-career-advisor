@@ -27,6 +27,23 @@
 .interview-setup-form { align-self: start; padding: 20px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--surface-raised); box-shadow: var(--card-shadow); font-size: .9rem; }
 .interview-setup-form > .button.primary { margin-top: 8px; min-height: 44px; }
 @media (min-width: 1100px) { .interview-setup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: start; padding-top: 40px; } }
+/* Interview setup fills the work area instead of leaving a second empty frame below it. */
+.advisor-chatgpt.interview-page { height: calc(100dvh - 132px); min-height: 0; border-radius: 18px; }
+.interview-page .advisor-messages { padding: 0 clamp(16px, 3vw, 44px); }
+.interview-page .interview-setup { width: min(1080px, 100%); max-width: 1080px; min-height: 100%; box-sizing: border-box; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 4vw, 52px); align-items: start; padding: 28px 0 24px; }
+.interview-page .interview-setup-intro { padding-top: 4px; }
+.interview-page .interview-setup-form { max-height: calc(100dvh - 210px); overflow: auto; }
+.interview-page .advisor-agent-panel { max-height: 330px; overflow-y: auto; overscroll-behavior: contain; }
+.interview-page .advisor-agent-option { min-height: 48px; align-items: center; }
+.interview-page .advisor-agent-option input[type=checkbox] { margin-top: 0; }
+@media (max-width: 1099px) {
+  .interview-page .interview-setup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 800px) {
+  .advisor-chatgpt.interview-page { height: calc(100dvh - 120px); }
+  .interview-page .interview-setup { grid-template-columns: 1fr; min-height: auto; padding: 24px 0; }
+  .interview-page .interview-setup-form { max-height: none; overflow: visible; }
+}
 /* The interview room (InterviewStage): one large control in the middle, replaces the chat box while interviewing. */
 .interview-stage { margin: 0 0 8px; padding: 14px 18px 18px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface-raised); box-shadow: var(--card-shadow); }
 .interview-stage-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; }

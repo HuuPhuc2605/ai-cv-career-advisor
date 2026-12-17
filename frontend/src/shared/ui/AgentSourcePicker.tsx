@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { FileText, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { AgentChoices, PickKind } from '../api/advisor.ts';
 
@@ -58,6 +58,7 @@ export function AgentSourcePicker({ data, picked, disabled, onToggle }: {
         const atLimit = !checked && picked[group.kind].length >= agentLimits[group.kind];
         return <label key={item.id} className={`advisor-agent-option${checked ? ' is-checked' : ''}`}>
           <input type="checkbox" checked={checked} disabled={disabled || atLimit} onChange={() => onToggle(group.kind, item.id)} />
+          {group.kind === 'cv' && <span className="advisor-source-pdf" aria-hidden="true"><FileText size={17} /><small>PDF</small></span>}
           <span className="advisor-agent-option-copy"><strong>{item.label}</strong><small>{new Date(item.time).toLocaleString('vi-VN')}</small></span>
           {checked && <span className="advisor-agent-option-state">Đã chọn</span>}
         </label>;

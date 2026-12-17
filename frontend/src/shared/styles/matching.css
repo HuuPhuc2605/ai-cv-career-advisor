@@ -19,8 +19,8 @@
 .cv-saved-card:hover, .cv-saved-card:focus-visible { border-color: var(--focus-border); transform: translateY(-1px); }
 .cv-saved-card.is-selected { border-color: var(--primary); background: var(--soft); box-shadow: inset 3px 0 var(--primary); }
 .cv-saved-card:disabled { cursor: wait; opacity: .6; }
-.cv-saved-icon { position: relative; display: grid; place-items: center; width: 38px; height: 40px; flex: 0 0 38px; color: #fff; border-radius: 7px; background: #ed615d; box-shadow: inset 0 -3px rgba(174, 40, 48, .18); }
-.cv-saved-icon::after { content: ''; position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 0 7px 0 5px; background: #ffaaa4; }
+.cv-saved-icon { position: relative; display: grid; place-items: center; width: 38px; height: 40px; flex: 0 0 38px; color: #fff; border-radius: 7px; background: #ef6b4a; box-shadow: inset 0 -3px rgba(201, 75, 53, .2); }
+.cv-saved-icon::after { content: ''; position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 0 7px 0 5px; background: #ffb39e; }
 .cv-saved-icon small { position: absolute; bottom: 4px; left: 0; right: 0; font-size: 7px; font-weight: 800; line-height: 1; letter-spacing: .02em; text-align: center; }
 .cv-saved-copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .cv-saved-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
