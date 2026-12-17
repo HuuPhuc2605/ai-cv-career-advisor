@@ -1,4 +1,5 @@
-import { CheckCircle2, FileClock, LoaderCircle, UploadCloud } from 'lucide-react';
+import { CheckCircle2, FileClock, FileText, LoaderCircle, UploadCloud } from 'lucide-react';
+import { useState } from 'react';
 import type { SavedCv } from './api';
 
 const date = (value: string) => {
@@ -17,6 +18,9 @@ export function CvSourceChooser({
   onSelect: (item: SavedCv) => void;
   onNew: () => void;
 }) {
+  const [showAll, setShowAll] = useState(false);
+  const visibleItems = showAll ? items : items.slice(0, 3);
+
   return <section className="cv-source-chooser" aria-label="Chọn nguồn CV">
     <div className="cv-source-heading">
       <div><span className="eyebrow">NGUỒN HỒ SƠ</span><h3>Chọn CV để đối chiếu</h3></div>
@@ -32,13 +36,17 @@ export function CvSourceChooser({
     {loading && <p className="cv-source-status" role="status"><LoaderCircle className="parser-spinner" size={16} /> Đang tải CV đã lưu…</p>}
     {error && <p className="match-error" role="alert">{error}</p>}
     {!loading && !error && !items.length && <p className="cv-source-empty">Chưa có CV đã lưu. Bạn có thể tải tệp mới ngay bên dưới.</p>}
-    {!loading && !error && items.length > 0 && <div className="cv-saved-grid">
-      {items.map(item => <button type="button" className={`cv-saved-card ${selectedName === item.filename ? 'is-selected' : ''}`}
+    {!loading && !error && items.length > 0 && <>
+      <div className="cv-saved-grid">
+      {visibleItems.map(item => <button type="button" className={`cv-saved-card ${selectedName === item.filename ? 'is-selected' : ''}`}
         key={item.cvId} disabled={disabled || item.state !== 'COMPLETED'} onClick={() => onSelect(item)}>
-        <span className="cv-saved-icon"><FileClock size={19} /></span>
+        <span className="cv-saved-icon" aria-hidden="true"><FileText size={20} /><small>PDF</small></span>
         <span className="cv-saved-copy"><strong>{item.filename}</strong><small>{date(item.createdAt)} · {item.state === 'COMPLETED' ? 'Đã trích xuất' : 'Chưa sẵn sàng'}</small></span>
         {selectedName === item.filename ? <CheckCircle2 className="cv-saved-check" size={18} /> : <span className="cv-saved-action">Chọn</span>}
       </button>)}
-    </div>}
+      </div>
+      {items.length > 3 && <button type="button" className="cv-saved-more" aria-expanded={showAll} disabled={disabled}
+        onClick={() => setShowAll(value => !value)}>{showAll ? 'Thu gọn' : `Xem thêm (${items.length - 3})`}</button>}
+    </>}
   </section>;
 }

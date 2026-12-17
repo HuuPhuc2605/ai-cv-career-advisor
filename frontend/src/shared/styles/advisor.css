@@ -63,7 +63,24 @@
 .advisor-agent-sources { display: grid; gap: 12px; }
 .advisor-agent-sources fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0; display: grid; gap: 6px; }
 .advisor-agent-sources legend { font-weight: 600; font-size: .8125rem; padding: 0 4px; }
-.advisor-agent-option { display: flex; gap: 8px; align-items: flex-start; font-size: .875rem; overflow-wrap: anywhere; cursor: pointer; }
+.advisor-agent-picker { display: grid; gap: 10px; }
+.advisor-agent-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-alt); }
+.advisor-agent-tab { display: flex; min-width: 0; gap: 5px; align-items: center; justify-content: center; padding: 9px 7px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .77rem; cursor: pointer; }
+.advisor-agent-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.advisor-agent-tab small { flex: 0 0 auto; font-size: .68rem; font-variant-numeric: tabular-nums; }
+.advisor-agent-tab:hover { color: var(--ink); }
+.advisor-agent-tab.is-active { border-color: var(--accent-border); background: var(--surface); color: var(--primary); box-shadow: var(--card-shadow); font-weight: 700; }
+.advisor-agent-panel { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.advisor-agent-search { display: flex; gap: 7px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: var(--surface); }
+.advisor-agent-search:focus-within { border-color: var(--focus-border); }
+.advisor-agent-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: .82rem; }
+.advisor-agent-option { display: flex; gap: 9px; align-items: flex-start; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .82rem; overflow-wrap: anywhere; cursor: pointer; }
+.advisor-agent-option:hover, .advisor-agent-option.is-checked { border-color: var(--focus-border); background: var(--soft); }
+.advisor-agent-option-copy { display: grid; min-width: 0; gap: 3px; flex: 1; }
+.advisor-agent-option-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); }
+.advisor-agent-option-copy small { color: var(--muted); font-size: .72rem; }
+.advisor-agent-option-state { flex: 0 0 auto; align-self: center; color: var(--primary); font-size: .7rem; font-weight: 700; }
+.advisor-agent-notice { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--amber-bg); }
 .advisor-form .advisor-agent-option input[type=checkbox] { width: 18px; height: 18px; min-height: 0; flex: 0 0 18px; padding: 0; margin: 2px 0 0; accent-color: var(--primary, currentColor); }
 .advisor-agent-steps { color: var(--muted); font-size: .8125rem; margin: 0 0 10px; }
 .advisor-agent-steps summary { cursor: pointer; }
