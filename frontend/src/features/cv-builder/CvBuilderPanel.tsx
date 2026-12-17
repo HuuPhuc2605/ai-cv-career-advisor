@@ -476,14 +476,6 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
     setProfile(previous=>({...previous,skills:[...previous.skills.filter(skill=>skill.category!==category||skill.source!=='user'),...names.map(name=>({name,category,source:'user' as const}))]}));changed();
   }
   function changed(){editorEpoch.current++;setPdfUrl(undefined);setDirty(true);setPreview(undefined);}
-  async function generateCv(){
-    if(!draft||!preview?.hash)return;
-    await call(`/cv-builder/drafts/${draft.id}/generate`,'POST',{
-      requestId:requestId('generate:'+draft.id+':'+draft.version+':'+preview.hash),
-      expectedVersion:draft.version,hash:preview.hash,acceptPartial:false,
-    },collection);
-    adopt(await read(draft.id,collection));
-  }
   async function deleteGithubJobs(ids?:string[]){
     const prompt=ids
       ?`Xóa vĩnh viễn ${ids.length} lượt GitHub đã chọn? Hồ sơ CV và chat dùng các lượt này cũng sẽ bị xóa.`
@@ -695,7 +687,6 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
       <CvAppearance key={draft.id} profile={profile} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onLanguageChange={changeLanguage} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
       {pdfUrl&&<iframe title="PDF preview" src={pdfUrl} style={{width:"100%",height:"70vh",border:0}}/>}
       <div className="panel github-form"><h2>Duyệt và xuất PDF</h2><p>Kiểm tra nội dung từng mục phía trên. PDF dùng đúng nội dung đã lưu và duyệt.</p>
-        {preview&&!dirty&&<button className="button primary" disabled={busy||working||!preview.hash} onClick={()=>void run(generateCv)}>Biên soạn CV với Gemini</button>}
         {dirty&&<div><p role="status">CV hoặc thiết kế có thay đổi chưa lưu. Lưu bản đang xem trước khi xác nhận và duyệt.</p><button className="button secondary" disabled={busy||working} onClick={()=>void run(saveCurrentDraft)}>Lưu thay đổi trước khi duyệt</button></div>}
         <button className="button primary" disabled={busy||working||!profileComplete||!sections.length} onClick={()=>void run(saveAndExportPdf)}>Lưu và tạo PDF A4</button>
         <button className="button secondary" disabled={busy||working||dirty||!profileComplete||!sections.length} onClick={()=>void run(async()=>{
