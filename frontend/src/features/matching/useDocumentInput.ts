@@ -51,6 +51,19 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
     setBusy(false); setPolling(false); setProgress(null); setTerminal(false); setPendingSave(false); saved.current = false; saving.current = false;
     setError(problem || ''); setStatus(selected && !problem ? 'Sẵn sàng trích xuất.' : 'Chưa chọn tài liệu.');
   }
+  function loadArtifact(artifact: ParsedArtifact) {
+    generation.current++; clearTimeout(timer.current); invalidate(); ids.current = identity();
+    try {
+      const next = parseDocument(artifact.data, role);
+      selectedSignature.current = '';
+      setFile(null); setName(artifact.filename); setCvId(artifact.cvId); setTaskId(artifact.taskId); setJobId(artifact.jobId);
+      setData(next); setRevisionId(artifact.revisionId || ''); setConfirmed(Boolean(artifact.confirmed)); setBusy(false); setPolling(false);
+      setProgress(100); setTerminal(false); setPendingSave(false); saved.current = Boolean(artifact.revisionId); saving.current = false;
+      setError(''); setStatus('Đã chọn CV đã lưu. Kiểm tra lại nội dung trước khi đối chiếu.');
+    } catch (error) {
+      setFile(null); setData(null); setRevisionId(''); setConfirmed(false); setError(message(error)); setStatus('Không thể mở CV đã lưu.');
+    }
+  }
   function poll(documentId: string, workflowId: string, epoch: number) {
     const started = Date.now();
     let lastWorkflowCheck = -Infinity;
@@ -139,6 +152,6 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
     finally { if (epoch === generation.current) { setBusy(false); saving.current = false; } }
   }
   return { role, file, name, cvId, taskId, jobId, data, revisionId, confirmed, busy, polling, progress, terminal, error, status, pendingSave,
-    select, extract, change, confirm, resume: () => { if (cvId && taskId) { generation.current++; clearTimeout(timer.current); poll(cvId, taskId, generation.current); } } };
+    select, loadArtifact, extract, change, confirm, resume: () => { if (cvId && taskId) { generation.current++; clearTimeout(timer.current); poll(cvId, taskId, generation.current); } } };
 }
 export type DocumentInput = ReturnType<typeof useDocumentInput>;

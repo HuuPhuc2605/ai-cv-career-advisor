@@ -2,6 +2,7 @@ import { apiClient, ApiError, record } from '../../shared/api/client';
 import type { DocumentRole } from '../../shared/api/document-types';
 import { parseCareers, parseComparison, parseDocument, parseMatch, text } from './contracts';
 import type { ComparisonInput, MatchInput, ReviewDocument } from './contracts';
+import type { ParsedArtifact } from '../../shared/api/document-types';
 const options = { authenticated: true, gateway: true };
 const pendingUploads = new Map<string, Promise<string>>();
 export async function uploadDocument(file: File, role: DocumentRole, requestId: string) {
@@ -44,6 +45,42 @@ export async function confirmRevision(id: string) {
   if (data.revisionId !== id || data.confirmed !== true) throw new ApiError('Máy chủ chưa xác nhận bản kiểm tra.');
 }
 export async function careers() { return parseCareers(await apiClient.request('/careers', options)); }
+export type SavedCv = { cvId: string; filename: string; createdAt: string; state: string; jobId: string | null };
+
+export async function savedCvs(): Promise<SavedCv[]> {
+  const data = record(await apiClient.request('/documents?type=cv&limit=20', options));
+  if (!Array.isArray(data.items)) throw new ApiError('Danh sách CV đã lưu không hợp lệ.');
+  return data.items.map(item => {
+    const row = record(item);
+    if (typeof row.cvId !== 'string' || typeof row.filename !== 'string' || typeof row.createdAt !== 'string'
+      || typeof row.state !== 'string' || (row.jobId != null && typeof row.jobId !== 'string')) {
+      throw new ApiError('Thông tin CV đã lưu không hợp lệ.');
+    }
+    return { cvId: row.cvId, filename: row.filename, createdAt: row.createdAt, state: row.state, jobId: row.jobId == null ? null : row.jobId };
+  });
+}
+
+export async function loadSavedCv(item: SavedCv): Promise<ParsedArtifact> {
+  if (!item.jobId || item.state !== 'COMPLETED') throw new ApiError('CV này chưa có kết quả trích xuất hoàn tất.');
+  const extraction = record(await apiClient.request(`/documents/${encodeURIComponent(item.cvId)}/extractions/${encodeURIComponent(item.jobId)}`, options));
+  if (extraction.cvId !== item.cvId || extraction.jobId !== item.jobId || extraction.state !== 'COMPLETED') {
+    throw new ApiError('Kết quả trích xuất CV không còn khả dụng.');
+  }
+  const result = record(extraction.result);
+  parseDocument(result.extractedData, 'cv');
+  if (typeof extraction.latestRevisionId !== 'string' || !extraction.latestRevisionId) {
+    throw new ApiError('CV đã lưu chưa có bản xác nhận để đối chiếu.');
+  }
+  const revision = record(await apiClient.request(`/documents/revisions/${encodeURIComponent(extraction.latestRevisionId)}`, options));
+  if (revision.cvId !== item.cvId || revision.revisionId !== extraction.latestRevisionId || revision.confirmed !== true
+    || typeof revision.superseded !== 'boolean' || revision.superseded) {
+    throw new ApiError('CV đã lưu chưa có bản xác nhận còn hiệu lực.');
+  }
+  const revisionData = parseDocument(revision.data, 'cv');
+  return { cvId: item.cvId, jobId: item.jobId, taskId: typeof extraction.taskId === 'string' ? extraction.taskId : '',
+    filename: item.filename, data: revisionData, revisionId: extraction.latestRevisionId, confirmed: true, superseded: false };
+}
+
 export async function startMatching(input: MatchInput, requestId: string) {
   return text(record(record(await apiClient.request('/workflows/matches', { ...options, method: 'POST', body: { ...input, requestId } })).data).taskId);
 }

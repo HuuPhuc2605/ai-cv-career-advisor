@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ShieldCheck, RefreshCw, LoaderCircle, CheckCircle2, BriefcaseBusiness, Circle, Files, ListChecks } from 'lucide-react';
 import type { ParsedArtifact } from '../../shared/api/document-types';
-import { careers } from './api';
+import { careers, loadSavedCv, savedCvs } from './api';
 import type { Career } from './contracts';
 import { useDocumentInput } from './useDocumentInput';
 import { useComparison } from './useComparison';
@@ -9,6 +9,8 @@ import { DocumentCard } from './DocumentCard';
 import { DocumentReview } from './DocumentReview';
 import { ComparisonResults } from './ComparisonResults';
 import { CareerSelect } from './CareerSelect';
+import { CvSourceChooser } from './CvSourceChooser';
+import type { SavedCv } from './api';
 
 type TargetMode = 'jds' | 'career';
 
@@ -24,6 +26,10 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
   const [catalog, setCatalog] = useState<Career[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
+  const [savedCvItems, setSavedCvItems] = useState<SavedCv[]>([]);
+  const [savedCvLoading, setSavedCvLoading] = useState(true);
+  const [savedCvError, setSavedCvError] = useState('');
+  const [savedCvOpening, setSavedCvOpening] = useState(false);
   const [reload, setReload] = useState(0);
   const [referenceId, setReferenceId] = useState('');
   const [allCareers, setAllCareers] = useState(false);
@@ -31,6 +37,7 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
   const [targetMode, setTargetMode] = useState<TargetMode>(jdSeed ? 'jds' : 'career');
   const [preparationOpen, setPreparationOpen] = useState(true);
   const loaded = useRef(false);
+  const savedLoaded = useRef(false);
   const resultRegion = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!active || loaded.current) return;
@@ -41,11 +48,22 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
       .finally(() => { if (alive) setCatalogLoading(false); });
     return () => { alive = false; };
   }, [reload, active]);
+  useEffect(() => {
+    if (!active || savedLoaded.current) return;
+    let alive = true;
+    setSavedCvLoading(true); setSavedCvError('');
+    savedCvs().then(items => { if (alive) { setSavedCvItems(items); savedLoaded.current = true; } })
+      .catch(error => { if (alive) setSavedCvError(error instanceof Error ? error.message : 'Không tải được CV đã lưu.'); })
+      .finally(() => { if (alive) setSavedCvLoading(false); });
+    return () => { alive = false; };
+  }, [active]);
   const selectedCareer = catalog.find(career => career.referenceId === referenceId);
   const visibleJdInputs = jdInputs.slice(0, jdCount);
   const selectedJds = visibleJdInputs.filter(input => Boolean(input.name));
   const jdFilesToExtract = visibleJdInputs.filter(input => Boolean(input.file && !input.data && !input.taskId));
   const activeJdIndex = visibleJdInputs.findIndex(input => input.busy || input.polling);
+  const jdLocked = comparison.busy || savedCvOpening;
+  const jdSelectionLocked = jdLocked || jdInputs.some(input => input.busy || input.polling);
   const working = cv.busy || cv.polling || jdInputs.some(input => input.busy || input.polling) || comparison.busy;
   const jdReady = targetMode === 'jds' && selectedJds.length === jdCount && selectedJds.every(input => input.confirmed && Boolean(input.revisionId));
   const careerReady = targetMode === 'career' && cv.confirmed && (allCareers || Boolean(selectedCareer));
@@ -69,8 +87,25 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
   }
 
   async function extractAllJds() {
-    if (working || !jdFilesToExtract.length) return;
+    if (jdLocked || !jdFilesToExtract.length) return;
     await Promise.all(jdFilesToExtract.map(input => input.extract()));
+  }
+
+  async function chooseSavedCv(item: SavedCv) {
+    if (working || savedCvOpening) return;
+    setSavedCvOpening(true); setSavedCvError('');
+    try { cv.loadArtifact(await loadSavedCv(item)); }
+    catch (error) { setSavedCvError(error instanceof Error ? error.message : 'Không thể mở CV đã lưu.'); }
+    finally { setSavedCvOpening(false); }
+  }
+
+  function startNewComparison() {
+    if (working || savedCvOpening) return;
+    cv.select(null);
+    jdInputs.forEach(input => input.select(null));
+    comparison.invalidate();
+    setReferenceId(''); setAllCareers(false); setJdCount(1); setTargetMode('career');
+    setPreparationOpen(true); setSavedCvError('');
   }
 
   async function match() {
@@ -95,17 +130,19 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
       <summary>{hasComparison ? 'Tài liệu đã xác nhận · mở lại để thay đầu vào' : 'Chuẩn bị tài liệu và mục tiêu'}</summary>
       <div className="match-layout"><div className="match-materials">
         <div className="match-section-heading"><div><span className="eyebrow">01 / TÀI LIỆU</span><h2>Hồ sơ và cơ hội của bạn</h2></div><span className="caption"><Files size={15} /> PDF hoặc DOCX</span></div>
-        <div className="match-document-column"><DocumentCard input={cv} locked={working} /><DocumentReview key={`cv-${cv.jobId}`} input={cv} locked={working} /></div>
+        <div className="match-document-column"><CvSourceChooser items={savedCvItems} loading={savedCvLoading || savedCvOpening} error={savedCvError} selectedName={cv.file ? '' : cv.name}
+          disabled={working || savedCvOpening} onSelect={item => void chooseSavedCv(item)} onNew={() => { cv.select(null); setSavedCvError(''); }} />
+          <DocumentCard input={cv} locked={working || savedCvOpening} /><DocumentReview key={`cv-${cv.jobId}`} input={cv} locked={working || savedCvOpening} /></div>
         {targetMode === 'jds' && <div className="jd-comparison-inputs">
           <div className="match-section-heading"><div><span className="eyebrow">02 / JD</span><h2>Chọn JD để đối chiếu</h2></div><span className="badge neutral">{selectedJds.length}/{jdCount} đã chọn</span></div>
           <div className="jd-count-picker" role="group" aria-label="Số lượng JD cần đối chiếu"><span>Hiển thị</span>{[1, 2, 3, 4, 5].map(count =>
-            <button type="button" key={count} className={jdCount === count ? 'is-active' : ''} aria-pressed={jdCount === count} disabled={working} onClick={() => { if (jdCount !== count) { comparison.invalidate(); setJdCount(count); } }}>{count}</button>)}<span>JD</span></div>
+            <button type="button" key={count} className={jdCount === count ? 'is-active' : ''} aria-pressed={jdCount === count} disabled={jdSelectionLocked} onClick={() => { if (jdCount !== count) { comparison.invalidate(); setJdCount(count); } }}>{count}</button>)}<span>JD</span></div>
           <p className="caption">Chọn từ 1 đến 5 JD. Mỗi JD cần được trích xuất và xác nhận trước khi so sánh.</p>
-           <div className="jd-batch-actions"><button className="button primary" type="button" disabled={working || !jdFilesToExtract.length} onClick={() => void extractAllJds()}>
+           <div className="jd-batch-actions"><button className="button primary" type="button" disabled={jdLocked || !jdFilesToExtract.length} onClick={() => void extractAllJds()}>
              {working && activeJdIndex >= 0 ? <LoaderCircle className="parser-spinner" size={16} /> : <Files size={16} />}
              {working && activeJdIndex >= 0 ? `Đang trích xuất JD ${activeJdIndex + 1}/${jdCount}` : 'Trích xuất tất cả JD'}
-           </button><span className="caption">Một nút cho toàn bộ tệp đã chọn. Mỗi JD vẫn cần kiểm tra và xác nhận riêng.</span></div>
-           <div className="jd-slot-grid">{visibleJdInputs.map((input, index) => <div className="jd-slot" key={index}><DocumentCard input={input} locked={working} slot={index + 1} hideExtract /><DocumentReview key={`jd-${index}-${input.jobId}`} input={input} locked={working} /></div>)}</div>
+           </button></div>
+           <div className="jd-slot-grid">{visibleJdInputs.map((input, index) => <div className="jd-slot" key={index}><DocumentCard input={input} locked={jdLocked || input.busy || input.polling} slot={index + 1} hideExtract /><DocumentReview key={`jd-${index}-${input.jobId}`} input={input} locked={jdLocked || input.busy || input.polling} /></div>)}</div>
         </div>}
       </div><aside className="match-action-rail" aria-label="Chuẩn bị đối chiếu">
         <section className="panel match-target" aria-label="Mục tiêu đối chiếu"><div className="match-card-heading"><BriefcaseBusiness size={23} /><div>
@@ -141,7 +178,7 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
     {comparison.reply && <div ref={resultRegion} className="match-result-region" tabIndex={-1} aria-label="Kết quả so sánh đã sẵn sàng">
       <div className="match-result-actions"><span><CheckCircle2 size={17} /> {comparison.reply.state === 'RUNNING' ? 'Đang cập nhật kết quả' : comparison.reply.partial ? 'Đối chiếu hoàn tất một phần' : 'Đối chiếu hoàn tất'}</span><div>
         <button className="button plain" onClick={() => setPreparationOpen(open => !open)}>{preparationOpen ? 'Thu gọn tài liệu' : 'Xem và chỉnh sửa tài liệu'}</button>
-        <button className="button secondary" disabled={working} onClick={() => void match()}><RefreshCw size={15} /> Tạo lượt mới</button>
+        <button className="button secondary" disabled={working || savedCvOpening} onClick={startNewComparison}><RefreshCw size={15} /> Tạo lượt mới</button>
       </div></div>
       <ComparisonResults comparison={comparison.reply} careers={catalog} />
     </div>}
