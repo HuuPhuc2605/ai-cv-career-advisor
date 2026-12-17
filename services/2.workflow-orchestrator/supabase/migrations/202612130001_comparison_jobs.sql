@@ -179,19 +179,19 @@ BEGIN
                 AND user_id=p_user_id AND deleted_at IS NULL) THEN
                 RAISE EXCEPTION 'Confirmed owned JD required' USING ERRCODE='42501';
             END IF;
-            INSERT INTO workflow_comparison_items(comparison_id,item_id,task_id,selection_order,target_type,jd_revision_id)
-            VALUES(p_comparison_id,child_id,child_id,ordinal,'jd',target);
             INSERT INTO workflows(id,user_id,cv_id,current_state,status)
             VALUES(child_id,p_user_id,cv.cv_id,'MATCHING','PROCESSING');
+            INSERT INTO workflow_comparison_items(comparison_id,item_id,task_id,selection_order,target_type,jd_revision_id)
+            VALUES(p_comparison_id,child_id,child_id,ordinal,'jd',target);
             INSERT INTO workflow_jd_inputs(task_id,cv_revision_id,jd_revision_id)
             VALUES(child_id,cv.id,target);
             INSERT INTO workflow_histories(task_id,from_state,to_state,event,triggered_by)
             VALUES(child_id,'PENDING','MATCHING','START','COMPARISON');
         ELSE
-            INSERT INTO workflow_comparison_items(comparison_id,item_id,task_id,selection_order,target_type,reference_id)
-            VALUES(p_comparison_id,child_id,child_id,ordinal,'career',target);
             INSERT INTO workflows(id,user_id,cv_id,current_state,status)
             VALUES(child_id,p_user_id,cv.cv_id,'MATCHING','PROCESSING');
+            INSERT INTO workflow_comparison_items(comparison_id,item_id,task_id,selection_order,target_type,reference_id)
+            VALUES(p_comparison_id,child_id,child_id,ordinal,'career',target);
             INSERT INTO workflow_jd_inputs(task_id,cv_revision_id,reference_id)
             VALUES(child_id,cv.id,target);
             INSERT INTO workflow_histories(task_id,from_state,to_state,event,triggered_by)
