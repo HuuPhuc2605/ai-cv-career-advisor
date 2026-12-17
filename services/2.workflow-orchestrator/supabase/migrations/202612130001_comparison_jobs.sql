@@ -137,9 +137,13 @@ BEGIN
         INTO targets
         FROM (
             SELECT c.id,c.title,
-                (SELECT count(*) FROM jsonb_array_elements_text(coalesce(c.data->'skills','[]'::jsonb)) required
+                (SELECT count(*) FROM jsonb_array_elements_text(
+                    CASE WHEN jsonb_typeof(c.data->'skills')='array' THEN c.data->'skills' ELSE '[]'::jsonb END
+                ) required
                  WHERE EXISTS(
-                     SELECT 1 FROM jsonb_array_elements_text(coalesce(cv.data->'skills','[]'::jsonb)) candidate
+                     SELECT 1 FROM jsonb_array_elements_text(
+                         CASE WHEN jsonb_typeof(cv.data->'skills')='array' THEN cv.data->'skills' ELSE '[]'::jsonb END
+                     ) candidate
                      WHERE lower(candidate)=lower(required))) AS overlap
             FROM (
                 SELECT DISTINCT ON (career_id) id,title,data
