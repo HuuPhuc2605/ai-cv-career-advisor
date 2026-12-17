@@ -17,6 +17,7 @@ class MatcherRuntime:
         self.settings, self.store, self.processor, self.encoder = settings, store, processor, encoder
         self.connection = self.channel = self.exchange = self.queue = None
         self.tasks = []
+        self.job_tasks = set()
         self.last_database_ok = 0.
 
     async def start(self):
@@ -28,7 +29,9 @@ class MatcherRuntime:
         try:
             self.connection = await aio_pika.connect_robust(self.settings.rabbitmq_url, timeout=20)
             self.channel = await self.connection.channel(publisher_confirms=True, on_return_raises=True)
-            await self.channel.set_qos(prefetch_count=1)
+            await self.channel.set_qos(
+                prefetch_count=self.settings.matcher_inference_concurrency
+            )
             self.exchange = await self.channel.declare_exchange(self.settings.matcher_exchange,
                 aio_pika.ExchangeType.DIRECT, durable=True)
             dead = await self.channel.declare_queue("matcher.v2.invalid", durable=True)
@@ -45,21 +48,34 @@ class MatcherRuntime:
     async def consume(self):
         async with self.queue.iterator() as messages:
             async for message in messages:
-                try:
-                    if len(message.body) > 65536:
-                        raise ValueError("Command too large")
-                    payload = json.loads(message.body)
-                    MatchCommand.model_validate(payload)
-                except (ValueError, TypeError):
-                    await message.reject(requeue=False)
-                    continue
-                try:
-                    await asyncio.to_thread(self.processor.process, payload)
-                    await message.ack()
-                except Exception as error:
-                    logger.warning("Matching deferred errorType=%s", type(error).__name__)
-                    await asyncio.sleep(2)
-                    await message.nack(requeue=True)
+                while len(self.job_tasks) >= self.settings.matcher_inference_concurrency:
+                    done, pending = await asyncio.wait(
+                        self.job_tasks,
+                        return_when=asyncio.FIRST_COMPLETED,
+                    )
+                    self.job_tasks = set(pending)
+                    await asyncio.gather(*done)
+                task = asyncio.create_task(self._consume_one(message))
+                self.job_tasks.add(task)
+            if self.job_tasks:
+                await asyncio.gather(*self.job_tasks)
+
+    async def _consume_one(self, message):
+        try:
+            if len(message.body) > 65536:
+                raise ValueError("Command too large")
+            payload = json.loads(message.body)
+            MatchCommand.model_validate(payload)
+        except (ValueError, TypeError):
+            await message.reject(requeue=False)
+            return
+        try:
+            await asyncio.to_thread(self.processor.process, payload)
+            await message.ack()
+        except Exception as error:
+            logger.warning("Matching deferred errorType=%s", type(error).__name__)
+            await asyncio.sleep(2)
+            await message.nack(requeue=True)
 
     async def recover(self):
         while True:
@@ -109,9 +125,14 @@ class MatcherRuntime:
     async def stop(self):
         for task in self.tasks:
             task.cancel()
+        for task in self.job_tasks:
+            task.cancel()
         for task in self.tasks:
             with suppress(asyncio.CancelledError, Exception):
                 await task
+        if self.job_tasks:
+            await asyncio.gather(*self.job_tasks, return_exceptions=True)
+            self.job_tasks.clear()
         if self.connection:
             await self.connection.close()
         # Cancellation cannot stop a running inference thread. Drain its claim/finish

@@ -14,13 +14,18 @@ class MatchCommand(BaseModel):
 
 
 class JobProcessor:
-    def __init__(self, store, matcher):
+    def __init__(self, store, matcher, max_concurrency: int = 1):
         self.store, self.matcher = store, matcher
-        self.lock = threading.Lock()
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be positive")
+        # The database lease remains the authority for duplicate delivery. This
+        # semaphore only bounds local CPU/HTTP work in the matcher process.
+        self.lock = threading.BoundedSemaphore(max_concurrency)
 
     def process(self, payload: dict) -> None:
         command = MatchCommand.model_validate(payload)
-        # Consumer/recovery share inference slot; claim only after acquiring it.
+        # Consumer/recovery share bounded inference slots; claim only after
+        # acquiring one so a queued job does not hold a database lease early.
         with self.lock:
             token = uuid.uuid4().hex
             job = self.store.rpc("matcher_jd_claim", p_task_id=command.task_id,
