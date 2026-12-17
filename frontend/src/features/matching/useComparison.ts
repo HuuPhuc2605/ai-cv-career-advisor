@@ -85,9 +85,9 @@ export function useComparison() {
           return await startComparison(next, identity.current);
         } catch (error) {
           if (!(error instanceof ApiError) || error.status !== 409) throw error;
-          // A stale browser/tab may have reused an identity for another
-          // payload. Retry this exact payload once with a new identity.
-          identity.current = crypto.randomUUID();
+          // Keep the same idempotency identity. The serialized RPC owns the
+          // retry race; changing it here turns one submission into a new
+          // comparison and can create the misleading duplicate/conflict error.
           return startComparison(next, identity.current);
         }
       };
