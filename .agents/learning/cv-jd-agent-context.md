@@ -822,3 +822,8 @@ New rollout prerequisite: apply `services/2.workflow-orchestrator/supabase/migra
 
 ## Dự án nổi bật từ repo — 2026-10-21
 
+
+## Phát âm câu hỏi phỏng vấn
+
+Từ 2026-12-17, Advisor dùng bảng phát âm trong `app/pronunciation.py` riêng cho âm thanh Gemini. Với Gemini 3.8,
+`speechMetadata.style` theo ngôn ngữ của lượt hỏi, hướng dẫn phát âm thuật ngữ và chữ cái bằng tiếng Anh.

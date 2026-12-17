@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app import main as advisor_main
 from app.main import create_app, spoken_question
 from app.pipeline import DEFAULT_TTS_MODEL, GeminiClient, ProviderResponseError
+from app.pronunciation import speech_part
 from cvision_runtime.backend import PersistenceError
 
 INTERVIEW = {'kind': 'agent', 'interview': {'questionCount': 3}, 'sources': {'cvRevisionIds': ['rev_a']}}
@@ -37,8 +38,8 @@ class FakeLLM:
     def __init__(self, results=None):
         self.results, self.spoken = list(results or [WAV] * 50), []
 
-    def speak(self, text):
-        self.spoken.append(text)
+    def speak(self, text, language):
+        self.spoken.append((text, language))
         result = self.results.pop(0)
         if isinstance(result, Exception):
             raise result
@@ -58,7 +59,7 @@ def test_the_owner_hears_the_question_of_a_turn_and_a_replay_is_cached():
     assert first.status_code == 200, first.text
     assert first.json() == {'mime': 'audio/wav', 'audio': base64.b64encode(WAV).decode()} == again.json()
     # Only the question block is read, numbered, without markdown or citation markers; Gemini is called once.
-    assert llm.spoken == ['Câu hỏi 2. Bạn dùng Redis thế nào?']
+    assert llm.spoken == [('Câu hỏi 2. Bạn dùng Redis thế nào?', 'vi')]
 
 
 @pytest.mark.parametrize('store, user, body, status', [
@@ -107,6 +108,15 @@ def test_spoken_question_uses_the_turn_language():
     assert spoken_question({'reply': None}) is None
 
 
+def test_technical_symbols_survive_markdown_and_terms_match_whole_words():
+    question = '## Bạn dùng **C#**, C++ và .NET với OpenAPI hay FastAPI?'
+    turn = {'reply': {'blocks': [{'kind': 'question', 'text': question}]}}
+    text = spoken_question(turn)
+    assert speech_part(text, 'vi', DEFAULT_TTS_MODEL)['text'] == (
+        'Bạn dùng C sharp, C plus plus và dot net với OpenAPI hay FastAPI?')
+    assert turn['reply']['blocks'][0]['text'] == question
+
+
 def gemini(handler):
     return GeminiClient('key', 'flash', transport=httpx.MockTransport(handler))
 
@@ -121,8 +131,15 @@ def test_gemini_speak_returns_wav_from_wav_or_raw_pcm():
                 {'inlineData': {'mimeType': mime, 'data': base64.b64encode(data).decode()}}]}}]})
         return handler
 
-    assert gemini(reply('audio/wav', WAV)).speak('Xin chào') == WAV
+    assert gemini(reply('audio/wav', WAV)).speak('Bạn dùng JWT trong REST API với Node.js thế nào?') == WAV
     path, body = seen[-1]
+    part = body['contents'][0]['parts'][0]
+    assert part['text'] == 'Bạn dùng J W T trong rest A P I với Node J S thế nào?'
+    assert 'Vietnamese' in part['speechMetadata']['style'] and 'English' in part['speechMetadata']['style']
+    gemini(reply('audio/wav', WAV)).speak('Why MySQL over PostgreSQL?', language='en')
+    english = seen[-1][1]['contents'][0]['parts'][0]
+    assert english['text'] == 'Why My S Q L over Postgres Q L?'
+    assert 'Vietnamese' not in english['speechMetadata']['style']
     assert path.endswith(f'models/{DEFAULT_TTS_MODEL}:generateContent')
     assert body['generationConfig']['responseModalities'] == ['AUDIO']
     assert body['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'] == 'Kore'

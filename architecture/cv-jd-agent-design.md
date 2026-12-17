@@ -702,3 +702,8 @@ sản phẩm, thành tích hoặc phần đóng góp từ dependency. Bản nhá
 nêu rõ công nghệ được ghi nhận và xác nhận, không khẳng định đã triển khai.
 Giữ nội dung người dùng đã sửa khi tập citation không đổi; repo-project-* vẫn được
 loại khỏi payload Gemini và phải lưu/duyệt trước khi xuất PDF.
+
+## Phát âm câu hỏi phỏng vấn
+
+Từ 2026-12-17, Advisor dùng bảng phát âm trong `app/pronunciation.py` riêng cho âm thanh Gemini. Với Gemini 3.8,
+`speechMetadata.style` theo ngôn ngữ của lượt hỏi, hướng dẫn phát âm thuật ngữ và chữ cái bằng tiếng Anh.

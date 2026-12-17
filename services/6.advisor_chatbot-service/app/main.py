@@ -46,7 +46,7 @@ def spoken_question(turn: dict) -> str | None:
     text = next((t for t in reversed(blocks) if isinstance(t, str) and t.strip()), None)
     if not text:
         return None
-    text = re.sub(r'\s+', ' ', re.sub(r'\[\[|\]\]|[*_`#>]', '', text)).strip()[:MAX_SPOKEN_CHARS]
+    text = re.sub(r'\s+', ' ', re.sub(r'\[\[|\]\]|[*_`>]|(?<![Cc])#', '', text)).strip()[:MAX_SPOKEN_CHARS]
     number = (reply.get('interview') or {}).get('questionNumber')
     if isinstance(number, int) and not isinstance(number, bool):
         text = f"{'Question' if turn.get('language') == 'en' else 'Câu hỏi'} {number}. {text}"
@@ -359,7 +359,7 @@ def create_app(store=None, llm=None, identity=current_user):
             overloads = list(OVERLOAD_BACKOFF_SECONDS[:1])
             while True:
                 try:
-                    audio = await asyncio.to_thread(app.state.llm.speak, text)
+                    audio = await asyncio.to_thread(app.state.llm.speak, text, language=turn.get('language', 'vi'))
                     break
                 except ProviderResponseError as error:
                     if error.status in (500, 502, 503, 504) and overloads:

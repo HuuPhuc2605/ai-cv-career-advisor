@@ -7,6 +7,8 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
+from .pronunciation import speech_part
+
 
 class ProviderResponseError(RuntimeError):
     """Safe provider failure; never carries provider response content."""
@@ -242,11 +244,11 @@ class GeminiClient:
         except (KeyError, IndexError, TypeError, ValueError):
             raise ProviderResponseError('malformed') from None
 
-    def speak(self, text: str) -> bytes:
-        """Text to speech for one interview question. Returns WAV bytes; the language is read from the text."""
+    def speak(self, text: str, language: str = 'vi') -> bytes:
+        """Read one interview question in the turn's language and return WAV bytes."""
         try:
             response = self.http.post(f'models/{self.tts_model}:generateContent', timeout=SPEAK_TIMEOUT_SECONDS, json={
-                'contents': [{'role': 'user', 'parts': [{'text': text}]}],
+                'contents': [{'role': 'user', 'parts': [speech_part(text, language, self.tts_model)]}],
                 'generationConfig': {'responseModalities': ['AUDIO'],
                                      'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': self.tts_voice}}}},
             })
