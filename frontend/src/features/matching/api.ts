@@ -19,8 +19,11 @@ async function uploadDocumentOnce(file: File, role: DocumentRole, requestId: str
 export async function extractDocument(cvId: string, requestId: string) {
   return text(record(record(await apiClient.request('/workflows', { ...options, method: 'POST', body: { cvId, requestId } })).data).taskId);
 }
-export async function readExtractionWorkflow(taskId: string) {
-  return text(record(record(await apiClient.request(`/workflows/${encodeURIComponent(taskId)}`, options)).data).currentState);
+export async function readExtractionWorkflow(taskId: string): Promise<{ state: string; progress: number | null }> {
+  const data = record(record(await apiClient.request(`/workflows/${encodeURIComponent(taskId)}`, options)).data);
+  const progress = typeof data.progress === 'number' && Number.isFinite(data.progress)
+    ? Math.max(0, Math.min(100, Math.round(data.progress))) : null;
+  return { state: text(data.currentState), progress };
 }
 export async function readExtraction(cvId: string, taskId: string, role: DocumentRole) {
   try {

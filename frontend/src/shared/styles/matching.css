@@ -17,6 +17,14 @@
 .match-dropzone .match-file-trigger { color: var(--primary); }
 .match-document-actions, .match-run { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
 .match-document-actions .button { padding: 10px 12px; }
+.jd-batch-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-alt); }
+.jd-batch-actions .caption { margin: 0; }
+.match-progress { display: grid; gap: 7px; margin: 4px 0 12px; }
+.match-progress-heading { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.match-progress-heading strong { color: var(--primary); }
+.match-progress-track, .comparison-progress-track { position: relative; overflow: hidden; height: 7px; border-radius: 999px; background: var(--line); }
+.match-progress-track span, .comparison-progress-track span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .3s ease; }
+.match-progress-track.is-indeterminate span { width: 35%; animation: matching-progress 1.2s ease-in-out infinite; }
 .match-provider-note { margin: 0; }
 .match-review-grid:empty { display: none; }
 .match-field { display: grid; gap: 8px; font-size: 14px; font-weight: 600; margin: 16px 0; min-width: 0; }
@@ -89,6 +97,7 @@
 .comparison-progress { display: grid; justify-items: end; gap: 3px; flex-shrink: 0; padding: 10px 14px; background: var(--soft); border-radius: 10px; color: var(--primary); }
 .comparison-progress strong { font-family: var(--font-headline); font-size: 25px; line-height: 1; }
 .comparison-progress span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.comparison-progress-track { width: 120px; height: 5px; margin-top: 5px; }
 .comparison-rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .comparison-rank-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; padding: 14px; color: var(--ink); text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; transition: border-color .18s ease, transform .18s ease, background .18s ease; }
 .comparison-rank-card:hover, .comparison-rank-card:focus-visible { border-color: var(--focus-border); transform: translateY(-2px); }
@@ -113,6 +122,8 @@
 .comparison-item-error code { display: inline-block; margin-top: 13px; color: var(--red); font-size: 11px; }
 .match-result-region:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { .comparison-rank-card { transition: none; } .comparison-rank-card:hover, .comparison-rank-card:focus-visible { transform: none; } }
+@keyframes matching-progress { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
+@media (prefers-reduced-motion: reduce) { .match-progress-track.is-indeterminate span { animation: none; width: 100%; opacity: .55; } }
 @media (max-width: 1000px) { .match-input-grid, .match-review-grid { grid-template-columns: minmax(0, 1fr); } .match-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } }
 @media (max-width: 600px) {
   .match-document-card, .match-review, .match-target, .match-score-panel, .match-requirement, .match-policy { padding: 20px; }

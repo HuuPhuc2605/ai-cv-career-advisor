@@ -27,6 +27,7 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
   const [confirmed, setConfirmed] = useState(Boolean(seed?.confirmed));
   const [busy, setBusy] = useState(false);
   const [polling, setPolling] = useState(false);
+  const [progress, setProgress] = useState<number | null>(seed ? 100 : null);
   const [terminal, setTerminal] = useState(false);
   const [error, setError] = useState(seed && !data ? 'CV vừa trích xuất thiếu dữ liệu nguồn hợp lệ. Chọn lại CV để đối chiếu.' : '');
   const [status, setStatus] = useState(seed ? 'Kiểm tra nội dung CV vừa trích xuất.' : 'Chưa chọn tài liệu.');
@@ -47,7 +48,7 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
     const problem = selected ? validateDocument(selected) : null;
     setFile(problem ? null : selected); setName(selected?.name || '');
     setCvId(''); setTaskId(''); setJobId(''); setData(null); setRevisionId(''); setConfirmed(false);
-    setBusy(false); setPolling(false); setTerminal(false); setPendingSave(false); saved.current = false; saving.current = false;
+    setBusy(false); setPolling(false); setProgress(null); setTerminal(false); setPendingSave(false); saved.current = false; saving.current = false;
     setError(problem || ''); setStatus(selected && !problem ? 'Sẵn sàng trích xuất.' : 'Chưa chọn tài liệu.');
   }
   function poll(documentId: string, workflowId: string, epoch: number) {
@@ -60,17 +61,18 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
         if (epoch !== generation.current) return;
         if (reply?.state === 'COMPLETED') {
           if (!reply.data || !reply.jobId) throw new Error('Kết quả trích xuất chưa đầy đủ.');
-          setData(reply.data); setJobId(reply.jobId); setPolling(false); setStatus('Trích xuất hoàn tất. Kiểm tra và xác nhận nội dung.'); return;
+          setData(reply.data); setJobId(reply.jobId); setProgress(100); setPolling(false); setStatus('Trích xuất hoàn tất. Kiểm tra và xác nhận nội dung.'); return;
         }
         if (reply?.state === 'FAILED' || reply?.state === 'CANCELLED') {
-          setTerminal(true); setPolling(false); setError(extractionError(reply.errorCode)); setStatus('Lượt trích xuất đã dừng.'); return;
+          setTerminal(true); setProgress(null); setPolling(false); setError(extractionError(reply.errorCode)); setStatus('Lượt trích xuất đã dừng.'); return;
         }
         if (Date.now() - lastWorkflowCheck >= 5000
           && (reply?.state !== 'RUNNING' || Date.now() - started >= 5000)) {
           lastWorkflowCheck = Date.now();
-          const state = await readExtractionWorkflow(workflowId);
+          const workflow = await readExtractionWorkflow(workflowId);
           if (epoch !== generation.current) return;
-          if (state === 'FAILED' || state === 'CANCELLED') {
+          setProgress(workflow.progress);
+          if (workflow.state === 'FAILED' || workflow.state === 'CANCELLED') {
             setTerminal(true); setPolling(false); setError('Workflow đã dừng. Kiểm tra dịch vụ và thử trích xuất lại.');
             setStatus('Lượt trích xuất đã dừng.'); return;
           }
@@ -95,7 +97,7 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
     extracting.current = true;
     const epoch = generation.current;
     if (terminal) { ids.current.workflow = crypto.randomUUID(); setTaskId(''); setTerminal(false); }
-    setBusy(true); setError('');
+    setBusy(true); setProgress(null); setError('');
     try {
       setStatus(cvId ? 'Đang gửi yêu cầu trích xuất…' : 'Đang tải tài liệu lên…');
       const documentId = cvId || await uploadDocument(file, role, ids.current.upload);
@@ -136,7 +138,7 @@ export function useDocumentInput(role: DocumentRole, invalidate: () => void, see
     } catch (error) { if (epoch === generation.current) setError(message(error)); }
     finally { if (epoch === generation.current) { setBusy(false); saving.current = false; } }
   }
-  return { role, file, name, cvId, taskId, jobId, data, revisionId, confirmed, busy, polling, terminal, error, status, pendingSave,
+  return { role, file, name, cvId, taskId, jobId, data, revisionId, confirmed, busy, polling, progress, terminal, error, status, pendingSave,
     select, extract, change, confirm, resume: () => { if (cvId && taskId) { generation.current++; clearTimeout(timer.current); poll(cvId, taskId, generation.current); } } };
 }
 export type DocumentInput = ReturnType<typeof useDocumentInput>;

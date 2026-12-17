@@ -44,6 +44,8 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
   const selectedCareer = catalog.find(career => career.referenceId === referenceId);
   const visibleJdInputs = jdInputs.slice(0, jdCount);
   const selectedJds = visibleJdInputs.filter(input => Boolean(input.name));
+  const jdFilesToExtract = visibleJdInputs.filter(input => Boolean(input.file && !input.data && !input.taskId));
+  const activeJdIndex = visibleJdInputs.findIndex(input => input.busy || input.polling);
   const working = cv.busy || cv.polling || jdInputs.some(input => input.busy || input.polling) || comparison.busy;
   const jdReady = targetMode === 'jds' && selectedJds.length === jdCount && selectedJds.every(input => input.confirmed && Boolean(input.revisionId));
   const careerReady = targetMode === 'career' && cv.confirmed && (allCareers || Boolean(selectedCareer));
@@ -64,6 +66,11 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
     comparison.invalidate();
     setTargetMode(mode);
     if (mode === 'jds') setAllCareers(false);
+  }
+
+  async function extractAllJds() {
+    if (working || !jdFilesToExtract.length) return;
+    await Promise.all(jdFilesToExtract.map(input => input.extract()));
   }
 
   async function match() {
@@ -94,7 +101,11 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
           <div className="jd-count-picker" role="group" aria-label="Số lượng JD cần đối chiếu"><span>Hiển thị</span>{[1, 2, 3, 4, 5].map(count =>
             <button type="button" key={count} className={jdCount === count ? 'is-active' : ''} aria-pressed={jdCount === count} disabled={working} onClick={() => { if (jdCount !== count) { comparison.invalidate(); setJdCount(count); } }}>{count}</button>)}<span>JD</span></div>
           <p className="caption">Chọn từ 1 đến 5 JD. Mỗi JD cần được trích xuất và xác nhận trước khi so sánh.</p>
-          <div className="jd-slot-grid">{visibleJdInputs.map((input, index) => <div className="jd-slot" key={index}><DocumentCard input={input} locked={working} slot={index + 1} /><DocumentReview key={`jd-${index}-${input.jobId}`} input={input} locked={working} /></div>)}</div>
+           <div className="jd-batch-actions"><button className="button primary" type="button" disabled={working || !jdFilesToExtract.length} onClick={() => void extractAllJds()}>
+             {working && activeJdIndex >= 0 ? <LoaderCircle className="parser-spinner" size={16} /> : <Files size={16} />}
+             {working && activeJdIndex >= 0 ? `Đang trích xuất JD ${activeJdIndex + 1}/${jdCount}` : 'Trích xuất tất cả JD'}
+           </button><span className="caption">Một nút cho toàn bộ tệp đã chọn. Mỗi JD vẫn cần kiểm tra và xác nhận riêng.</span></div>
+           <div className="jd-slot-grid">{visibleJdInputs.map((input, index) => <div className="jd-slot" key={index}><DocumentCard input={input} locked={working} slot={index + 1} hideExtract /><DocumentReview key={`jd-${index}-${input.jobId}`} input={input} locked={working} /></div>)}</div>
         </div>}
       </div><aside className="match-action-rail" aria-label="Chuẩn bị đối chiếu">
         <section className="panel match-target" aria-label="Mục tiêu đối chiếu"><div className="match-card-heading"><BriefcaseBusiness size={23} /><div>

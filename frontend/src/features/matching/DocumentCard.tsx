@@ -1,7 +1,7 @@
 import { FileText, UploadCloud, X, CheckCircle2, LoaderCircle, ArrowRight, RefreshCw, BriefcaseBusiness } from 'lucide-react';
 import type { DocumentInput } from './useDocumentInput';
 
-export function DocumentCard({ input, locked, slot }: { input: DocumentInput; locked: boolean; slot?: number }) {
+export function DocumentCard({ input, locked, slot, hideExtract = false }: { input: DocumentInput; locked: boolean; slot?: number; hideExtract?: boolean }) {
   const title = input.role === 'cv' ? 'CV của bạn' : slot ? `JD tuyển dụng ${slot}` : 'JD tuyển dụng';
   const working = input.busy || input.polling;
   const disabled = working || locked;
@@ -20,12 +20,18 @@ export function DocumentCard({ input, locked, slot }: { input: DocumentInput; lo
         onChange={event => { input.select(event.target.files?.[0] || null); event.target.value = ''; }} />
     </label>
     <div className="match-document-actions">
-      {input.file && !input.data && <button className="button primary" disabled={disabled} onClick={() => void input.extract()}>
+      {input.file && !input.data && !hideExtract && <button className="button primary" disabled={disabled} onClick={() => void input.extract()}>
         {working ? <LoaderCircle className="parser-spinner" size={16} /> : <ArrowRight size={16} />}
         {working ? 'Đang xử lý…' : input.terminal ? `Trích xuất lại ${input.role.toUpperCase()}` : `Trích xuất ${input.role.toUpperCase()}`}</button>}
       {input.taskId && !input.data && !working && !input.terminal && <button className="button secondary" disabled={locked} onClick={input.resume}><RefreshCw size={16} /> Kiểm tra kết quả</button>}
       {input.name && <button className="button plain" disabled={disabled} onClick={() => input.select(null)}><X size={16} /> Bỏ {input.role.toUpperCase()}</button>}
     </div>
+    {working && <div className="match-progress" aria-label={`Tiến độ trích xuất ${title}`}>
+      <div className="match-progress-heading"><span>{input.progress == null ? 'Đang xử lý tệp này' : `Đã trích xuất ${input.progress}%`}</span>{input.progress != null && <strong>{input.progress}%</strong>}</div>
+      <div className={`match-progress-track ${input.progress == null ? 'is-indeterminate' : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={input.progress ?? undefined}>
+        <span style={input.progress == null ? undefined : { width: `${input.progress}%` }} />
+      </div>
+    </div>}
     <p className={`caption match-document-status ${working ? 'is-working' : ''}`} role="status" aria-live="polite">{working && <LoaderCircle className="parser-spinner" size={15} />}{input.status}</p>
     {input.error && <p className="match-error" role="alert">{input.error}</p>}
   </section>;
