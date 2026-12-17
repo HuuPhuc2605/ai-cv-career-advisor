@@ -148,9 +148,6 @@ function repoProjectSections(items:Evidence[],choices:Record<string,string>,lang
     return [unchanged?saved!:{id:sectionId,title,content,citations}];
   });
 }
-function isCustomSection(section:Section){
-  return section.id.startsWith('user-custom-')||section.citations.includes('user:custom');
-}
 type BuilderStep = 1 | 2 | 3;
 
 export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}:{githubCallback?:GithubCallback;onGithubCallbackDone?:()=>void;active?:boolean}){
@@ -167,7 +164,7 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
   const [draft,setDraft]=useState<Draft>(),[profile,setProfile]=useState<Profile>(emptyProfile),[sections,setSections]=useState<Section[]>([]);
   const [choices,setChoices]=useState<Record<string,string>>({}),[dirty,setDirty]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
-  const [preview,setPreview]=useState<{hash:string;payload:unknown}>(),[consent,setConsent]=useState(false),[partial,setPartial]=useState(false);
+  const [preview,setPreview]=useState<{hash:string;payload:unknown}>();
   const [activeStep,setActiveStep]=useState<BuilderStep>(1);
   const [previewOpen,setPreviewOpen]=useState(true);
   const alive=useRef(true),pending=useRef<{key:string;id:string}|undefined>(undefined);
@@ -306,7 +303,7 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
     const sectionsWithProjects=baseSections.filter(s=>!s.id.startsWith('repo-project-')&&!isRepoUses(s));
     setSections(repoProjects.length?[...sectionsWithProjects,...repoProjects]:sectionsWithProjects);
     setDirty(Boolean(d.profile_hydrated||legacySectionsChanged||restored||skillsChanged||repoProjectsChanged));
-    if(restored||d.id!==draft?.id||d.version!==draft?.version){setPreview(undefined);setConsent(false);}
+    if(restored||d.id!==draft?.id||d.version!==draft?.version){setPreview(undefined);}
   }
   async function run(task:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await task();}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Chưa hoàn tất yêu cầu.');}finally{if(alive.current)setBusy(false);}}
   async function saveCurrentDraft(){
@@ -360,7 +357,7 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
         // Keep local edits visible. The next explicit save will use the latest
         // version after the user has reviewed the conflict.
         setDraft(latest);
-        setPreview(undefined);setConsent(false);setDirty(true);
+        setPreview(undefined);setDirty(true);
         throw new Error('CV đã được thay đổi ở nơi khác. Nội dung bạn đang chỉnh sửa vẫn được giữ lại; hãy kiểm tra rồi bấm Lưu lại.');
       }
       throw error;
@@ -478,11 +475,14 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
     const names=[...new Set(value.split(/[\n,;]/).map(name=>name.trim()).filter(Boolean))];
     setProfile(previous=>({...previous,skills:[...previous.skills.filter(skill=>skill.category!==category||skill.source!=='user'),...names.map(name=>({name,category,source:'user' as const}))]}));changed();
   }
-  function changed(){editorEpoch.current++;setPdfUrl(undefined);setDirty(true);setPreview(undefined);setConsent(false);}
-  function addCustomSection(){
-    if(sections.length>=30)return;
-    setSections(old=>[...old,{id:`user-custom-${crypto.randomUUID()}`,title:'Mục tự khai mới',content:'',citations:['user:custom']}]);
-    changed();
+  function changed(){editorEpoch.current++;setPdfUrl(undefined);setDirty(true);setPreview(undefined);}
+  async function generateCv(){
+    if(!draft||!preview?.hash)return;
+    await call(`/cv-builder/drafts/${draft.id}/generate`,'POST',{
+      requestId:requestId('generate:'+draft.id+':'+draft.version+':'+preview.hash),
+      expectedVersion:draft.version,hash:preview.hash,acceptPartial:false,
+    },collection);
+    adopt(await read(draft.id,collection));
   }
   async function deleteGithubJobs(ids?:string[]){
     const prompt=ids
@@ -685,20 +685,6 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
           <label>Thành tích và hoạt động (tùy chọn)<textarea rows={5} maxLength={5000} value={profile.achievements} onChange={e=>{setProfile(p=>({...p,achievements:e.target.value}));changed();}}/></label>
           {draft.hasCv&&renderSectionEditor('projects')}
           {renderRepoProjectReview()}
-          <section className="cv-self-declared" aria-labelledby="cv-self-declared-title">
-            <div className="cv-self-declared-heading">
-              <div><span className="cv-section-kicker">TÙY CHỌN · BỔ SUNG THÔNG TIN</span><h3 id="cv-self-declared-title">Mục tự khai</h3><p>Thêm một phần riêng cho thông tin bạn muốn đưa vào CV nhưng không đến từ repo hoặc CV gốc.</p></div>
-              <button className="button secondary" type="button" disabled={sections.length>=30} onClick={addCustomSection}>+ Thêm mục tự khai</button>
-            </div>
-            <div className="cv-self-declared-content">
-              {sections.filter(isCustomSection).map(section=><article className="cv-self-declared-item" key={section.id}>
-                <div className="cv-self-declared-item-heading"><label>Tiêu đề mục<input value={section.title} maxLength={150} onChange={e=>{setSections(old=>old.map(item=>item.id===section.id?{...item,title:e.target.value}:item));changed();}}/></label><button className="link-button" type="button" onClick={()=>{setSections(old=>old.filter(item=>item.id!==section.id));changed();}}>Xóa mục</button></div>
-                <label>Nội dung<textarea rows={5} maxLength={10000} placeholder="Ví dụ: hoạt động cộng đồng, chứng chỉ, giải thưởng hoặc định hướng nghề nghiệp…" value={section.content} onChange={e=>{setSections(old=>old.map(item=>item.id===section.id?{...item,content:e.target.value}:item));changed();}}/></label>
-                <small>Nguồn: thông tin do bạn cung cấp</small>
-              </article>)}
-              {!sections.some(isCustomSection)&&<p className="cv-self-declared-empty">Chưa có mục tự khai. Bạn có thể thêm sau khi xác nhận kỹ năng.</p>}
-            </div>
-          </section>
         </section>
       </fieldset>
       <div className="cv-builder-step-actions">
@@ -707,14 +693,9 @@ export function CvBuilderPanel({githubCallback,onGithubCallbackDone,active=true}
       {activeStep===3&&<>
       <div className={`cv-builder-design-content cv-split${previewOpen?'':' cv-split--collapsed'}`}><div className="cv-split-main">{showPreviewButton}
       <CvAppearance key={draft.id} profile={profile} disabled={busy||Boolean(working)} dirty={dirty} onSave={()=>void run(saveCurrentDraft)} onLanguageChange={changeLanguage} onChange={patch=>{const next={...profile,...patch};if(JSON.stringify(next)!==JSON.stringify(profile)){setProfile(next);changed();}}}/>
-      {preview&&!dirty&&<div className="panel github-form"><h2>Duyệt dữ liệu gửi Google Gemini</h2><details><summary>Xem JSON chính xác</summary><pre>{JSON.stringify(preview.payload,null,2)}</pre></details>
-        {!preview.hash&&<p role="status">Đang kiểm tra dữ liệu đã lưu và quyền truy cập. Chờ xác nhận trước khi đồng ý gửi.</p>}
-        <label className="github-check"><input type="checkbox" disabled={!preview.hash} checked={consent} onChange={e=>setConsent(e.target.checked)}/>Tôi đồng ý gửi đúng dữ liệu trên để biên soạn CV.</label>
-        <label className="github-check"><input type="checkbox" checked={partial} onChange={e=>setPartial(e.target.checked)}/>Tôi chấp nhận dùng kết quả đọc một phần nếu repo có lỗi hoặc chạm giới hạn.</label>
-        <button className="button primary" disabled={busy||working||!consent} onClick={()=>void run(async()=>{await call(`/cv-builder/drafts/${draft.id}/generate`,'POST',{requestId:requestId('generate:'+draft.id+':'+draft.version+':'+preview.hash+':'+partial),expectedVersion:draft.version,hash:preview.hash,acceptPartial:partial},collection);adopt(await read(draft.id,collection));})}>Biên soạn CV</button>
-      </div>}
       {pdfUrl&&<iframe title="PDF preview" src={pdfUrl} style={{width:"100%",height:"70vh",border:0}}/>}
       <div className="panel github-form"><h2>Duyệt và xuất PDF</h2><p>Kiểm tra nội dung từng mục phía trên. PDF dùng đúng nội dung đã lưu và duyệt.</p>
+        {preview&&!dirty&&<button className="button primary" disabled={busy||working||!preview.hash} onClick={()=>void run(generateCv)}>Biên soạn CV với Gemini</button>}
         {dirty&&<div><p role="status">CV hoặc thiết kế có thay đổi chưa lưu. Lưu bản đang xem trước khi xác nhận và duyệt.</p><button className="button secondary" disabled={busy||working} onClick={()=>void run(saveCurrentDraft)}>Lưu thay đổi trước khi duyệt</button></div>}
         <button className="button primary" disabled={busy||working||!profileComplete||!sections.length} onClick={()=>void run(saveAndExportPdf)}>Lưu và tạo PDF A4</button>
         <button className="button secondary" disabled={busy||working||dirty||!profileComplete||!sections.length} onClick={()=>void run(async()=>{
