@@ -15,7 +15,8 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
   try {
     for (const [method, path] of [['GET', '/chat/contexts?kind=cv'], ['POST', '/chat/sessions'],
       ['GET', '/chat/sessions'], ['GET', `/chat/sessions/${id}`], ['DELETE', `/chat/sessions/${id}`],
-      ['POST', `/chat/sessions/${id}/messages`], ['GET','/github/status'], ['POST','/github/link'],
+      ['POST', `/chat/sessions/${id}/messages`], ['POST', `/chat/sessions/${id}/speech`],
+      ['POST', `/chat/sessions/${id}/transcriptions?language=vi&requestId=${id}`], ['GET','/github/status'], ['POST','/github/link'],
       ['POST','/github/callback'], ['GET','/github/repositories'], ['GET','/github/jobs'],
       ['POST','/github/jobs'], ['GET',`/github/jobs/${id}`], ['GET',`/github/jobs/${id}/status`], ['DELETE',`/github/jobs/${id}`],
       ['POST',`/github/jobs/${id}/preview`], ['POST',`/github/jobs/${id}/generate`],
@@ -29,6 +30,26 @@ test('advisor routes use fixed authenticated upstream with bounded allowlist', a
     assert.equal((await fetch(base + '/api/github/admin',{headers})).status,404);
     assert.equal((await fetch(base + '/api/github/callback',{headers})).status,404);
     assert.equal((await fetch(base + `/api/chat/sessions/${id}`, { method: 'PUT', headers })).status, 404);
+  } finally { await close(gateway); await close(backend); }
+});
+
+test('advisor transcription route accepts audio larger than the JSON request limit', async () => {
+  let received;
+  const backend = http.createServer(async (req, res) => {
+    const chunks = []; for await (const chunk of req) chunks.push(chunk);
+    received = { path: req.url, size: Buffer.concat(chunks).length, type: req.headers['content-type'] };
+    res.end('{}');
+  });
+  const gateway = createGateway({ checkAccess: async () => ({ role: 'user', blocked: false }), advisorPort: await listen(backend), verifyJwt: async () => ({ sub: 'test' }) });
+  const port = await listen(gateway);
+  const id = '00000000-0000-4000-8000-000000000001';
+  const body = Buffer.alloc(100 * 1024, 7);
+  try {
+    const reply = await fetch(`http://127.0.0.1:${port}/api/chat/sessions/${id}/transcriptions?language=vi`, {
+      method: 'POST', body, headers: { Authorization: 'Bearer synthetic', 'Content-Type': 'audio/webm' },
+    });
+    assert.equal(reply.status, 200);
+    assert.deepEqual(received, { path: `/chat/sessions/${id}/transcriptions?language=vi`, size: body.length, type: 'audio/webm' });
   } finally { await close(gateway); await close(backend); }
 });
 
