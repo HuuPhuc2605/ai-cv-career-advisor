@@ -8,13 +8,19 @@ import { useComparison } from './useComparison';
 import { DocumentCard } from './DocumentCard';
 import { DocumentReview } from './DocumentReview';
 import { ComparisonResults } from './ComparisonResults';
+import type { AskAdvisor } from './MatchingResults';
 import { CareerSelect } from './CareerSelect';
 import { CvSourceChooser } from './CvSourceChooser';
 import type { SavedCv } from './api';
 
 type TargetMode = 'jds' | 'career';
 
-export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: ParsedArtifact; jdSeed?: ParsedArtifact; active?: boolean }) {
+export function LiveMatchingPanel({ seed, jdSeed, active = true, onAsk }: {
+  seed?: ParsedArtifact;
+  jdSeed?: ParsedArtifact;
+  active?: boolean;
+  onAsk?: AskAdvisor;
+}) {
   const comparison = useComparison();
   const cv = useDocumentInput('cv', comparison.invalidate, seed);
   const jd1 = useDocumentInput('jd', comparison.invalidate, jdSeed);
@@ -180,7 +186,7 @@ export function LiveMatchingPanel({ seed, jdSeed, active = true }: { seed?: Pars
         <button className="button plain" onClick={() => setPreparationOpen(open => !open)}>{preparationOpen ? 'Thu gọn tài liệu' : 'Xem và chỉnh sửa tài liệu'}</button>
         <button className="button secondary" disabled={working || savedCvOpening} onClick={startNewComparison}><RefreshCw size={15} /> Tạo lượt mới</button>
       </div></div>
-      <ComparisonResults comparison={comparison.reply} careers={catalog} />
+      <ComparisonResults comparison={comparison.reply} careers={catalog} onAsk={onAsk} />
     </div>}
   </div>;
 }

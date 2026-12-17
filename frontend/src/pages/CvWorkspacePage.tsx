@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccountPanel } from '../features/account/AccountPanel';
 import { LiveChatPanel } from '../features/chat/LiveChatPanel';
 import { InterviewPracticePanel } from '../features/interview/InterviewPracticePanel';
@@ -9,6 +9,8 @@ import { HistoryPage } from './HistoryPage';
 import type { WorkspaceView } from './WorkspacePage';
 import type { ParsedArtifact } from '../shared/api/document-types';
 import type { AccountUser } from '../shared/api/client';
+import { createSession } from '../shared/api/advisor';
+import type { RequirementResult } from '../features/matching/contracts';
 import './workspace-ux.css';
 
 type CvWorkspacePageProps = {
@@ -35,6 +37,20 @@ export function CvWorkspacePage({
   const [matchingCv, setMatchingCv] = useState<ParsedArtifact>();
   const [matchingJd, setMatchingJd] = useState<ParsedArtifact>();
   const [matchingGeneration, setMatchingGeneration] = useState(0);
+  const [advisorLaunch, setAdvisorLaunch] = useState<{ sessionId: string; question: string } | null>(null);
+
+  useEffect(() => {
+    if (view === 'chat' && advisorLaunch) setAdvisorLaunch(null);
+  }, [view, advisorLaunch]);
+
+  async function askAboutRequirement(taskId: string, requirement: RequirementResult) {
+    const title = `Bổ sung: ${requirement.description}`.slice(0, 120);
+    const question = `Mình muốn bổ sung yêu cầu "${requirement.description}" vào CV. Kết quả đối chiếu ghi nhận: "${requirement.reason}". Hãy tư vấn cách trình bày dựa trên trải nghiệm thật của tôi; nếu thiếu thông tin hãy hỏi thêm, không tự tạo kỹ năng, kinh nghiệm hoặc thành tích.`;
+    const session = await createSession({ id: crypto.randomUUID(), title, context: { kind: 'matching', taskId } });
+    setAdvisorLaunch({ sessionId: session.id, question });
+    setChatTab('advisor');
+    onView('chat');
+  }
 
   return (
     <>
@@ -57,12 +73,14 @@ export function CvWorkspacePage({
           <button role="tab" aria-selected={chatTab==='advisor'} className={chatTab==='advisor'?'active':''} onClick={()=>setChatTab('advisor')}>Tư vấn AI</button>
         </div>
         <div hidden={chatTab!=='history'}><HistoryPage key={`${user.id}-chat-history`} active={chatTab==='history'} onContinue={(cv,jd)=>{setMatchingCv(cv);setMatchingJd(jd);setMatchingGeneration(generation=>generation+1);onView('analysis');}} /></div>
-        <div hidden={chatTab!=='advisor'}><LiveChatPanel key={`${user.id}-advisor`} /></div>
+        <div hidden={chatTab!=='advisor'}><LiveChatPanel key={`${user.id}-advisor`}
+          initialSessionId={advisorLaunch?.sessionId} initialQuestion={advisorLaunch?.question} /></div>
       </section>}
       <div hidden={view !== 'home'}>
         <LiveMatchingPanel
           key={`home-matching:${matchingGeneration}`}
           active={view === 'home'}
+          onAsk={askAboutRequirement}
         />
       </div>
       <div hidden={view !== 'analysis'}>
@@ -71,6 +89,7 @@ export function CvWorkspacePage({
           seed={matchingCv}
           jdSeed={matchingJd}
           active={view === 'analysis'}
+          onAsk={askAboutRequirement}
         />
       </div>
       <div hidden={view !== 'history'}>

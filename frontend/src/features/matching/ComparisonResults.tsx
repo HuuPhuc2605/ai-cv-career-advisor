@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, LoaderCircle, Trophy } from 'lucide-react';
 import type { Career, ComparisonItem, ComparisonResponse } from './contracts';
 import { MatchingResults, ReferenceInfo } from './MatchingResults';
+import type { AskAdvisor } from './MatchingResults';
 import { careerLabel } from './career-labels';
 
 function scoreLabel(score: number | null) {
@@ -18,7 +19,11 @@ function targetLabel(item: ComparisonItem) {
   return item.targetType === 'career' ? careerLabel(item.target) : item.target;
 }
 
-export function ComparisonResults({ comparison, careers }: { comparison: ComparisonResponse; careers: Career[] }) {
+export function ComparisonResults({ comparison, careers, onAsk }: {
+  comparison: ComparisonResponse;
+  careers: Career[];
+  onAsk?: AskAdvisor;
+}) {
   const [activeId, setActiveId] = useState('');
   const careerByReference = useMemo(() => new Map(careers.map(career => [career.referenceId, career])), [careers]);
   const rankedItems = comparison.state === 'RUNNING'
@@ -53,7 +58,8 @@ export function ComparisonResults({ comparison, careers }: { comparison: Compari
     <div id={`comparison-panel-${active.itemId}`} role="tabpanel" className="comparison-detail" tabIndex={-1}>
       {active.result ? <>
         {activeCareer && <div className="comparison-reference-strip panel"><strong>Ngữ cảnh nghề</strong><span>{careerLabel(activeCareer.title)}</span><ReferenceInfo reference={activeCareer} /></div>}
-        <MatchingResults result={active.result} target={targetLabel(active)} reference={activeCareer} />
+        <MatchingResults result={active.result} target={targetLabel(active)} reference={activeCareer}
+          taskId={active.taskId} onAsk={onAsk} />
       </> : active.state === 'FAILED' || active.state === 'CANCELLED' ? <div className="panel comparison-item-error" role="alert"><AlertCircle size={24} /><div><h3>Không hoàn tất mục tiêu này</h3><p>Mục tiêu này gặp lỗi riêng, không ảnh hưởng các kết quả còn lại.</p><code>{active.errorCode || 'MATCH_FAILED'}</code></div></div>
         : <div className="panel comparison-item-pending"><LoaderCircle className="parser-spinner" size={24} /><div><h3>Đang đối chiếu {targetLabel(active)}</h3><p>Hệ thống đang xử lý mục tiêu này. Các JD hoàn tất trước sẽ tiếp tục hiển thị trong danh sách.</p></div></div>}
     </div>

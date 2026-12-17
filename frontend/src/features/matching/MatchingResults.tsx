@@ -1,9 +1,10 @@
-import { CheckCircle2, AlertCircle, MinusCircle, Quote, Info } from 'lucide-react';
+import { CheckCircle2, AlertCircle, MinusCircle, Quote, Info, LoaderCircle, MessageCircle } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
-import type { Career, MatchResult, Outcome } from './contracts';
+import type { Career, MatchResult, Outcome, RequirementResult } from './contracts';
 
 const outcomes = { met: { label: 'Có bằng chứng đáp ứng', icon: CheckCircle2, tone: 'green' }, partial: { label: 'Bằng chứng chưa đủ', icon: AlertCircle, tone: 'amber' }, not_evidenced: { label: 'Chưa thấy bằng chứng', icon: MinusCircle, tone: 'neutral' } };
 const category: Record<string, string> = { skills: 'Kỹ năng', experience: 'Kinh nghiệm', education: 'Học vấn', other: 'Tiêu chí khác' };
+export type AskAdvisor = (taskId: string, requirement: RequirementResult) => Promise<void>;
 export function sourceLink(uri: string): string | null {
   try { const url = new URL(uri); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : null; } catch { return null; }
 }
@@ -15,10 +16,26 @@ export function ReferenceInfo({ reference }: { reference: Career }) {
     {reference.sourceKind === 'sample_jd' && <p className="caption">Yêu cầu của JD mẫu này không đại diện cho mọi vị trí cùng nghề.</p>}
   </div>;
 }
-export function MatchingResults({ result, target, reference }: { result: MatchResult; target: string; reference?: Career }) {
+export function MatchingResults({ result, target, reference, taskId, onAsk }: {
+  result: MatchResult;
+  target: string;
+  reference?: Career;
+  taskId?: string;
+  onAsk?: AskAdvisor;
+}) {
   const [filter, setFilter] = useState<Outcome | 'all'>('all');
   const [limit, setLimit] = useState(5);
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState('');
   const list = result.requirements.filter(r => filter === 'all' || r.outcome === filter);
+  async function askForAdvice(requirement: RequirementResult) {
+    if (!onAsk || !taskId || asking) return;
+    setAsking(true);
+    setAskError('');
+    try { await onAsk(taskId, requirement); }
+    catch (error) { setAskError(error instanceof Error ? error.message : 'Không thể mở Tư vấn AI.'); }
+    finally { setAsking(false); }
+  }
   return <section className="match-results" aria-label="Kết quả đối chiếu">
     <div className="panel match-score-panel"><div><span className="eyebrow">KẾT QUẢ ĐỐI CHIẾU</span><h2>{target}</h2>
       <p>Đối chiếu trên bản CV và tiêu chí bạn đã xác nhận.</p>{reference && <ReferenceInfo reference={reference} />}</div>
@@ -43,9 +60,15 @@ export function MatchingResults({ result, target, reference }: { result: MatchRe
       {r.verificationStatus === 'unsupported' && <p className="caption">Hệ thống chưa hỗ trợ xác minh đầy đủ điều kiện này. Cần kiểm tra thủ công.</p>}
       {r.evidence.length > 0 ? <div className="match-evidence"><h4><Quote size={16} /> Dẫn chứng trong CV</h4>{r.evidence.map((e, i) => <blockquote key={i}>{e.quote}</blockquote>)}</div>
         : <p className="caption">Chưa tìm thấy đoạn CV làm bằng chứng cho yêu cầu này.</p>}
+      {onAsk && taskId && r.outcome !== 'met' && <button type="button" className="button secondary match-ask-advisor"
+        disabled={asking} onClick={() => void askForAdvice(r)}>
+        {asking ? <LoaderCircle className="parser-spinner" size={17} /> : <MessageCircle size={17} />}
+        Hỏi Tư vấn AI cách bổ sung
+      </button>}
       <details><summary>Nguồn yêu cầu {reference?.sourceKind === 'sample_jd' ? 'trong JD mẫu' : reference ? 'trong danh mục tham chiếu' : 'trong JD'}</summary>
         {r.jdEvidence.map((e, i) => <blockquote key={i}>{e.quote}</blockquote>)}</details>
     </article>; })}
+    {askError && <p className="match-error" role="alert">{askError}</p>}
     {list.length > limit && <button className="button secondary" onClick={() => setLimit(count => count + 5)}>Xem thêm 5 yêu cầu</button>}
     <details className="panel match-policy"><summary>Lưu ý về cách đánh giá</summary>
       {Object.entries(result.categoryScores).map(([key, score]) => <p key={key}>{category[key] || key}: {score.toLocaleString('vi-VN')} / 100</p>)}
