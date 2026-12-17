@@ -26,8 +26,8 @@ export function CvSourceChooser({
       <div><span className="eyebrow">NGUỒN HỒ SƠ</span><h3>Chọn CV để đối chiếu</h3></div>
       <span className="caption">Dữ liệu chỉ thuộc tài khoản của bạn</span>
     </div>
-    <div className="cv-source-tabs" role="tablist" aria-label="Nguồn CV">
-      <button type="button" role="tab" aria-selected={!selectedName} disabled={disabled} onClick={onNew}>
+    <div className="cv-source-tabs" aria-label="Nguồn CV">
+      <button type="button" className="cv-source-upload-link" disabled={disabled} onClick={onNew}>
         <UploadCloud size={17} /> Tải CV mới
       </button>
       <span className="cv-source-or">hoặc</span>

@@ -11,6 +11,9 @@
 .cv-source-tabs button { cursor: pointer; }
 .cv-source-tabs button:hover, .cv-source-tabs button:focus-visible { border-color: var(--focus-border); background: var(--soft); }
 .cv-source-tabs button:disabled { cursor: wait; opacity: .6; }
+.cv-source-tabs .cv-source-upload-link { padding: 0; border: 0; border-radius: 4px; color: var(--primary); background: transparent; text-decoration: none; }
+.cv-source-tabs .cv-source-upload-link:hover, .cv-source-tabs .cv-source-upload-link:focus-visible { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.cv-source-tabs .cv-source-upload-link:disabled { cursor: wait; }
 .cv-source-saved-label { color: var(--muted); background: transparent; }
 .cv-source-or { color: var(--muted); font-size: 12px; }
 .cv-source-status, .cv-source-empty { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 13px; }
@@ -167,6 +170,6 @@
   .comparison-rank-grid { grid-template-columns: minmax(0, 1fr); }
   .cv-source-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .cv-source-tabs { align-items: stretch; flex-direction: column; }
-  .cv-source-tabs button, .cv-source-saved-label { justify-content: center; }
+  .cv-source-tabs button:not(.cv-source-upload-link), .cv-source-saved-label { justify-content: center; }
   .cv-source-or { text-align: center; }
 }
