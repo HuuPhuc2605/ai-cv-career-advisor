@@ -188,8 +188,8 @@ MigrationAdmin005 sauUserAdmin002.
 | `basis` | `explicit`, `implied` | Cách xác lập `met`; null khi chưa `met` |
 | `basisDetail` | chuỗi ≤ 300 | Suy luận đã dùng, ví dụ "ec2 ⇒ AWS" |
 
-Chỉ rubric ứng viên `condition-evidence-v3.1` (`app/services/jd_matcher_v31.py`) điền các trường này;
-runtime vẫn chạy v3 nên chúng là null. Không đổi RPC/SQL (kết quả lưu JSON). Frontend kiểm tra giá
+Chỉ rubric `condition-evidence-v3.1` (`app/services/jd_matcher_v31.py`) điền các trường này.
+Với v3.0.3 chúng là null. Không đổi RPC/SQL (kết quả lưu JSON). Frontend kiểm tra giá
 trị lúc chạy, sắp yêu cầu bắt buộc chưa đạt lên đầu và hiển thị "Còn thiếu…", "Suy ra từ CV…";
 Advisor đưa các trường khác null vào ngữ cảnh nguồn `match:<id>`.
 
@@ -215,3 +215,12 @@ schema hay RPC.
 kiện riêng (khớp tên dài nhất). Kết quả benchmark JD đợt 1–3 không đổi so với v3.0.2. Tiêu chí nghề từ
 catalog nay là danh sách từ khóa nối "or" (`catalog/career_labels.json`), mỗi dòng nguồn giữ `[ESCO: …]`.
 Không đổi schema hay RPC; v3.1 (ứng viên) giữ quy tắc cũ.
+
+## Đối chiếu JD cụ thể
+
+Runtime mặc định bật `JD_USE_V31=true` cho job mới thuộc `specific_jd`.
+Worker dùng bộ xác minh v3.1 với ngưỡng E5 0,87, không áp dụng margin.
+Chỉ `met` được cộng điểm. Khi đổi từ `partial` sang `met`, tổng điểm có thể thay đổi.
+Chế độ `career_reference` tiếp tục dùng v3.0.3 với ngưỡng và margin cấu hình riêng.
+Không tính lại kết quả đã lưu. Để quay về v3.0.3, đặt `JD_USE_V31=false` trong
+môi trường của Compose và tạo lại container matcher. Số liệu Silver chỉ phục vụ thử nghiệm, chưa có đánh giá chuyên gia.

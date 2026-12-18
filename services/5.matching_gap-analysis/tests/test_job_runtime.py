@@ -10,6 +10,32 @@ from test_jd_matching import documents, Encoder
 from app.services.jd_matcher import JdMatcher
 
 
+@pytest.mark.parametrize("enabled,mode,version,outcome", [
+    (True, "specific_jd", "v3.1", "met"),
+    (True, "career_reference", "v3.0.3", "partial"),
+    (False, "specific_jd", "v3.0.3", "partial"),
+])
+def test_rubric_selection_for_experience_without_years(enabled, mode, version, outcome):
+    cv, jd = documents("Skills: TypeScript", "Experience with TypeScript", ["TypeScript"])
+    store = Mock()
+    store.rpc.return_value = {"cv": cv.model_dump(by_alias=True), "jd": jd.model_dump(by_alias=True),
+                              "mode": mode}
+    JobProcessor(store, JdMatcher(Encoder()), use_v31=enabled).process({"taskId": "test", "attempt": 0})
+    result = store.rpc.call_args.kwargs["p_result"]
+    assert result["scoreVersion"] == "condition-evidence-" + version
+    assert result["requirements"][0]["outcome"] == outcome
+    assert result["mode"] == mode
+
+
+def test_v31_drops_weak_semantic_match_without_qualifying_evidence():
+    cv, jd = documents("Built UI components", "React", ["React"])
+    matcher = JdMatcher(Encoder([[.84]]))
+    assert matcher.match(cv, jd).requirements[0].outcome == "partial"
+    result = JobProcessor(Mock(), matcher, use_v31=True).specific_matcher.match(cv, jd)
+    assert result.requirements[0].outcome == "not_evidenced"
+    assert result.score == 0
+
+
 def test_attempt_must_be_nonnegative_integer():
     for value in [-1,True,"1"]:
         with pytest.raises(ValueError):

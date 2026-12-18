@@ -1,4 +1,4 @@
-"""Candidate verifier condition-evidence-v3.1 (offline evaluation; runtime still uses v3).
+"""Verifier for condition-evidence-v3.1.
 
 Changes from v3, each from a benchmark error class (docs/benchmark-plan.md):
 - Extra framing words ("kiến thức", "hands-on", "for data analysis") no longer void the check;

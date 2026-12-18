@@ -29,7 +29,7 @@ def create_app(runtime_factory=None, identity=current_user) -> FastAPI:
             encoder = E5Encoder(settings.model_path, settings.model_cpu_threads)
             runtime = MatcherRuntime(settings, store,
                 JobProcessor(store, JdMatcher(encoder, settings.jd_related_threshold),
-                             settings.matcher_inference_concurrency), encoder)
+                             settings.matcher_inference_concurrency, use_v31=settings.jd_use_v31), encoder)
         app.state.runtime = runtime
         try:
             await runtime.start()

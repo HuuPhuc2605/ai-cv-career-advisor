@@ -1,5 +1,4 @@
-"""Candidate matcher with rubric condition-evidence-v3.1. Offline evaluation only:
-app.jd_main keeps serving v3 until human labels confirm the change."""
+"""Rubric condition-evidence-v3.1 for benchmarks and opt-in specific JD jobs."""
 from app.services import requirement_verifier_v31 as v31
 from app.services.jd_matcher import JdMatcher as JdMatcherV3
 from app.services.text_rules import contained_terms
