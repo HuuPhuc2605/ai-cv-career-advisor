@@ -32,6 +32,7 @@ class JdMatcher:
     verify = staticmethod(verify_requirement)
     deny = staticmethod(denied)
     terms_of = staticmethod(named_terms)
+    require_verified_partial = False
 
     def __init__(self, encoder, related_threshold: float = .82, related_min_z: float | None = None,
                  related_margin: float | None = None):
@@ -93,19 +94,21 @@ class JdMatcher:
             description = requirement.description
             kind = category(description)
             mandatory = bool(re.search(r"\b(must|required|mandatory|bắt buộc|phải có|yêu cầu)\b", normalized(description)))
-            terms = self.terms_of(description, jd.skills)
-            candidates = [p for p in passages if not self.deny(p.quote)]
-            exact = [p for p in candidates if terms and all(contains(p.quote, s) for s in terms)]
             eligible = [i for i, passage in enumerate(passages) if not self.deny(passage.quote)]
             best = max(eligible, key=lambda i: float(scores[index][i])) if eligible else None
             similarity = float(scores[index][best]) if best is not None else 0.
             if not math.isfinite(similarity):
                 raise RuntimeError("Invalid model similarity")
             similarity = max(-1., min(1., similarity))
-            relevant = exact[:3]
-            if (not relevant and best is not None and similarity >= self.related_threshold
-                    and self.stands_out(scores[index], eligible, best)):
-                relevant = [passages[best]]
+            # Strict rubrics only accept citations returned by the condition verifier.
+            relevant = []
+            if not self.require_verified_partial:
+                terms = self.terms_of(description, jd.skills)
+                relevant = [passages[i] for i in eligible
+                            if terms and all(contains(passages[i].quote, s) for s in terms)][:3]
+                if (not relevant and best is not None and similarity >= self.related_threshold
+                        and self.stands_out(scores[index], eligible, best)):
+                    relevant = [passages[best]]
             outcome = "not_evidenced"
             reason = "Chưa thấy bằng chứng đáp ứng trong CV; không kết luận ứng viên không có năng lực này."
             points = 0.

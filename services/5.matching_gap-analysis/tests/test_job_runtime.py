@@ -11,7 +11,7 @@ from app.services.jd_matcher import JdMatcher
 
 
 @pytest.mark.parametrize("enabled,mode,version,outcome", [
-    (True, "specific_jd", "v3.1", "met"),
+    (True, "specific_jd", "v3.1.1", "met"),
     (True, "career_reference", "v3.0.3", "partial"),
     (False, "specific_jd", "v3.0.3", "partial"),
 ])

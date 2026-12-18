@@ -3,8 +3,35 @@ import pytest
 from app.schemas.jd_matching import Citation
 from app.services.jd_matcher import JdMatcher as JdMatcherV3
 from app.services.jd_matcher_v31 import JdMatcher as JdMatcherV31
+from app.services.jd_matcher_v31 import StrictJdMatcher
 from app.services.requirement_verifier_v31 import SCORE_VERSION, denied, verify_requirement
 from test_jd_matching import Encoder, documents
+
+
+@pytest.mark.parametrize('line,requirement,skills', [
+    ('Built mobile screens.', 'Knowledge of GraphQL', ['GraphQL']),
+    ('I have not worked with TypeScript yet.', 'TypeScript', ['TypeScript']),
+    ('Built landing pages for 5 local businesses.', "Bachelor's degree in IT", ['IT']),
+    ('No university degree.', "Bachelor's degree in IT", ['IT']),
+    ('Dự định học Docker.', 'Docker', ['Docker']),
+])
+def test_strict_partial_rejects_unsubstantiated_citations(line, requirement, skills):
+    cv, jd = documents(line, requirement, skills)
+    item = StrictJdMatcher(Encoder([[.99]])).match(cv, jd).requirements[0]
+    assert item.outcome == 'not_evidenced' and item.points == 0
+    assert item.evidence == [] and item.evidence_kind is None
+    assert item.gap != 'related_only'
+
+
+@pytest.mark.parametrize('line,requirement,skills,gap', [
+    ('1 year of Python', '3 years of Python', ['Python'], 'years_short'),
+    ('Built APIs with Python', 'Python and Docker', ['Python', 'Docker'], 'missing_part'),
+])
+def test_strict_partial_keeps_concrete_evidence(line, requirement, skills, gap):
+    cv, jd = documents(line, requirement, skills)
+    item = StrictJdMatcher(Encoder([[.12]])).match(cv, jd).requirements[0]
+    assert (item.outcome, item.gap, item.points) == ('partial', gap, 0)
+    assert item.evidence[0].quote == line
 
 
 def verify(description, lines, skills=()):

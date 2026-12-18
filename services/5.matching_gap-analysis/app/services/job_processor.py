@@ -5,7 +5,7 @@ import time
 import uuid
 from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.jd_matching import Document
-from app.services.jd_matcher_v31 import JdMatcher as JdMatcherV31
+from app.services.jd_matcher_v31 import StrictJdMatcher
 
 
 class MatchCommand(BaseModel):
@@ -17,7 +17,7 @@ class MatchCommand(BaseModel):
 class JobProcessor:
     def __init__(self, store, matcher, max_concurrency: int = 1, *, use_v31: bool = False):
         self.store, self.matcher = store, matcher
-        self.specific_matcher = JdMatcherV31(matcher.encoder) if use_v31 else matcher
+        self.specific_matcher = StrictJdMatcher(matcher.encoder) if use_v31 else matcher
         if max_concurrency < 1:
             raise ValueError("max_concurrency must be positive")
         # The database lease remains the authority for duplicate delivery. This
