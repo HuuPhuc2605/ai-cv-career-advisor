@@ -86,7 +86,7 @@ Trong feature chỉ tạo `components`, `api`, `hooks`, `types`, `schemas` khi c
 
 Component không gọi fetch trực tiếp. Feature API đi qua HTTP client chung và Gateway, không gọi trực tiếp các service nội bộ. TypeScript strict; kiểm tra dữ liệu API lúc chạy. Tách trạng thái server, trạng thái phiên xác thực và trạng thái UI; không đưa tất cả vào global store. Cache dữ liệu server gắn với user và phiên bản đầu vào.
 
-Thư viện router, cache, form, validation và bộ icon chưa chốt; chọn khi lập kế hoạch triển khai, tránh coi đây là dependency đã được cài.
+Frontend dùng React Router và lucide-react.
 
 ## 3. Trang và điều hướng
 
@@ -100,7 +100,7 @@ Thư viện router, cache, form, validation và bộ icon chưa chốt; chọn k
 | Chỉnh sửa và phiên bản | Chủ sở hữu phiên | So sánh, duyệt, lưu, xuất |
 | Tài khoản và dữ liệu | Đã đăng nhập | Hồ sơ, consent, xóa hồ sơ |
 
-Route guard hỗ trợ UX; backend kiểm tra ownership của tài liệu, phiên, chat, đề xuất và tệp xuất. ID trên URL không cấp quyền truy cập. Đường dẫn route cụ thể được chốt khi triển khai router.
+Route guard hỗ trợ UX; backend kiểm tra ownership của tài liệu, phiên, chat, đề xuất và tệp xuất. ID trên URL không cấp quyền truy cập. Các đường dẫn được khai báo trong src/app/navigation/paths.ts và src/app/App.tsx.
 
 ## 4. Xác thực
 
@@ -457,3 +457,9 @@ vạch) → "Đang chép lời…"; hành động phụ là nút plain 44 px ("N
 giọng nói) bên trái và form bên phải từ 1100 px, xếp chồng trên màn hẹp. Màu chỉ từ token `theme.css`; reduced motion tắt
 nhịp thở và chuyển tiếp. E2E `interview-voice.spec.ts` giả lập micro, phát âm thanh, giọng trình duyệt và đồng hồ.
 
+
+## Định tuyến frontend (2026-12-18)
+
+React Router dùng BrowserRouter. Khách truy cập trang chủ `/`, các trang `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` và trải nghiệm mẫu dưới `/demo`. Sau khi khôi phục phiên, hệ thống lấy quyền qua Gateway và đưa người dùng về đường dẫn nội bộ hợp lệ theo vai trò. Admin có lối vào `/admin/login` và khu vực riêng dưới `/admin`.
+
+Workspace dùng `/dashboard` cho luồng CV mới, `/cv` cho lịch sử, `/cv/builder` cho tạo CV và callback GitHub, `/matching` cho đối sánh, `/advisor` cho tư vấn và lịch sử, `/interview` cho phỏng vấn, `/profile` cho tài khoản. Tải lại khôi phục màn hình theo URL. Dữ liệu đang nhập chỉ ở bộ nhớ và có thể mất khi tải lại. Nginx phục vụ index.html cho đường dẫn SPA và giữ riêng proxy API.

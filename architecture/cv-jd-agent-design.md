@@ -707,3 +707,9 @@ loại khỏi payload Gemini và phải lưu/duyệt trước khi xuất PDF.
 
 Từ 2026-12-17, Advisor dùng bảng phát âm trong `app/pronunciation.py` riêng cho âm thanh Gemini. Với Gemini 3.8,
 `speechMetadata.style` theo ngôn ngữ của lượt hỏi, hướng dẫn phát âm thuật ngữ và chữ cái bằng tiếng Anh.
+
+## Định tuyến frontend (2026-12-18)
+
+React Router dùng BrowserRouter. Khách truy cập trang chủ `/`, các trang `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` và trải nghiệm mẫu dưới `/demo`. Sau khi khôi phục phiên, hệ thống lấy quyền qua Gateway và đưa người dùng về đường dẫn nội bộ hợp lệ theo vai trò. Admin có lối vào `/admin/login` và khu vực riêng dưới `/admin`.
+
+Workspace dùng `/dashboard` cho luồng CV mới, `/cv` cho lịch sử, `/cv/builder` cho tạo CV và callback GitHub, `/matching` cho đối sánh, `/advisor` cho tư vấn và lịch sử, `/interview` cho phỏng vấn, `/profile` cho tài khoản. Tải lại khôi phục màn hình theo URL. Dữ liệu đang nhập chỉ ở bộ nhớ và có thể mất khi tải lại. Nginx phục vụ index.html cho đường dẫn SPA và giữ riêng proxy API.

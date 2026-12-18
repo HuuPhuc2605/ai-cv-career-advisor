@@ -32,7 +32,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) test(`gi
   const connected = { value: false }, calls: Calls = { callback: [], link: 0, disconnect: [] };
   await mockApi(page, connected, calls);
   await page.goto('/?code=synthetic-only&state=synthetic-owner-bound-state');
-  await expect(page).toHaveURL('http://127.0.0.1:5174/');
+  await expect(page).toHaveURL(/\/cv\/builder$/);
   await expect(page.getByText('Đối chiếu GitHub với CV')).toHaveCount(0);
   const connection = page.getByRole('group', { name: 'Kết nối GitHub' });
   await expect(connection).toContainText('Đã liên kết demo');

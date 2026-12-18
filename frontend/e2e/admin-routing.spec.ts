@@ -91,3 +91,37 @@ test('Admin login entry has its own copy and logout returns there', async ({ pag
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(page.getByRole('heading', { name: 'Đăng nhập quản trị.' })).toBeVisible();
 });
+test('protected deep link survives login, reload and browser history', async ({ page }) => {
+  await identity(page, 'user', false);
+  await page.goto('/profile');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.locator('input[name=email]').fill('user@example.invalid');
+  await page.locator('input[name=password]').fill('Synthetic-password');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Tài khoản', level: 1, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Lịch sử CV', exact: true }).click();
+  await expect(page).toHaveURL(/\/cv$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/cv$/);
+});
+
+test('public routes, demo and unknown path', async ({ page }) => {
+  await identity(page, 'user', false);
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  await page.goBack();
+  await page.getByRole('button', { name: 'Quên mật khẩu?' }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await page.goto('/demo');
+  await page.getByRole('button', { name: 'Phiên bản CV' }).click();
+  await expect(page).toHaveURL(/\/demo\/versions$/);
+  await page.reload();
+  await expect(page.getByText('Demo tương tác')).toBeVisible();
+  await page.goto('/unknown');
+  await expect(page.getByRole('heading', { name: /404/ })).toBeVisible();
+});

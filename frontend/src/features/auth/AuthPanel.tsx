@@ -1,20 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { Brand } from '../../shared/ui/Brand';
 import { ThemeToggle } from '../../shared/ui/ThemeToggle';
 import { authApi, responseMessage } from './api';
 
-type Screen = 'login' | 'register' | 'otp' | 'forgot' | 'reset';
-export function AuthPanel({ onDemo, onBack, onAuthenticated, admin = false }: { onDemo: () => void; onBack: () => void; onAuthenticated: () => void; admin?: boolean }) {
-  const [screen, setScreen] = useState<Screen>('login');
+export type AuthScreen = 'login' | 'register' | 'otp' | 'forgot' | 'reset';
+export function AuthPanel({ screen, setScreen, onDemo, onBack, onAuthenticated, admin = false }: { screen: AuthScreen; setScreen: (next: AuthScreen) => void; onDemo: () => void; onBack: () => void; onAuthenticated: () => void; admin?: boolean }) {
   const [email, setEmail] = useState('');
+  const nextMessage = useRef('');
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
-  const titles: Record<Screen, string> = { login: 'Chào mừng bạn trở lại.', register: 'Bước tiến mới bắt đầu ở đây.', otp: 'Kiểm tra email của bạn.', forgot: 'Tìm lại quyền truy cập.', reset: 'Tạo mật khẩu mới.' };
-  function change(next: Screen) { setScreen(next); setMessage(''); setFailed(false); setVisible(false); }
+  const titles: Record<AuthScreen, string> = { login: 'Chào mừng bạn trở lại.', register: 'Bước tiến mới bắt đầu ở đây.', otp: 'Kiểm tra email của bạn.', forgot: 'Tìm lại quyền truy cập.', reset: 'Tạo mật khẩu mới.' };
+  useEffect(() => {
+    setMessage(nextMessage.current);
+    nextMessage.current = '';
+    setFailed(false);
+    setVisible(false);
+  }, [screen]);
+  function change(next: AuthScreen, notice = '') {
+    nextMessage.current = notice;
+    setScreen(next);
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -25,10 +34,10 @@ export function AuthPanel({ onDemo, onBack, onAuthenticated, admin = false }: { 
     setPending(true); setMessage(''); setFailed(false);
     try {
       if (screen === 'login') { await authApi.login(email, password); form.reset(); onAuthenticated(); }
-      else if (screen === 'register') { const result = await authApi.register(email, password, String(data.get('fullName'))); change('otp'); setMessage(responseMessage(result)); }
-      else if (screen === 'forgot') { const result = await authApi.forgot(email); change('reset'); setMessage(responseMessage(result)); }
-      else if (screen === 'otp') { const result = await authApi.verify(email, String(data.get('otp'))); change('login'); setMessage(responseMessage(result)); }
-      else { const result = await authApi.reset(email, String(data.get('otp')), password); change('login'); setMessage(responseMessage(result)); }
+      else if (screen === 'register') { const result = await authApi.register(email, password, String(data.get('fullName'))); change('otp', responseMessage(result)); }
+      else if (screen === 'forgot') { const result = await authApi.forgot(email); change('reset', responseMessage(result)); }
+      else if (screen === 'otp') { const result = await authApi.verify(email, String(data.get('otp'))); change('login', responseMessage(result)); }
+      else { const result = await authApi.reset(email, String(data.get('otp')), password); change('login', responseMessage(result)); }
     } catch (error) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Không thể hoàn tất yêu cầu.'); }
     finally { setPending(false); }
   }
